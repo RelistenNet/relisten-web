@@ -6,7 +6,8 @@
 // Every request has a timeout. A write that fails in transit (or on a 5xx) is
 // retried with the same body: its command and operation IDs make the retry
 // idempotent (the server replays its receipts), so it's never applied twice.
-// Reports carry no such ID, so they aren't retried.
+// Reports carry no such ID, so they aren't retried. Follows set a state, so
+// they're safe to retry too.
 //
 // Each write fetches its CSRF token first, so nothing is cached for the page's
 // life (a sign-out or a switch of account can't leave a stale one). That's a
@@ -72,6 +73,15 @@ export type PlaylistTransport = {
   setArchived(playlistId: string, archived: boolean): Promise<PlaylistArchivedWire>;
   /** Reports a public playlist (signed in; a reason of 1–300 characters). */
   report(publicCode: string, reason: string): Promise<void>;
+  /** Follows someone else's public playlist; following it again changes nothing. */
+  follow(publicCode: string): Promise<void>;
+  /** Stops following a playlist; succeeds if the follow (or the playlist) is already gone. */
+  unfollow(playlistId: string): Promise<void>;
+  /**
+   * Copies a public playlist into the listener's own, private. `commandId` makes
+   * a retry return the copy already made rather than a second one.
+   */
+  copy(publicCode: string, commandId: string): Promise<PlaylistCreatedWire>;
 };
 
 type Problem = { code?: string; detail?: string };
@@ -144,8 +154,11 @@ export function createPlaylistTransport({
       const { request_token } = (await csrf.json()) as { request_token: string };
       const res = await request(path, {
         method,
-        headers: { 'content-type': 'application/json', 'x-relisten-csrf': request_token },
-        body: JSON.stringify(body),
+        headers:
+          body === undefined
+            ? { 'x-relisten-csrf': request_token }
+            : { 'content-type': 'application/json', 'x-relisten-csrf': request_token },
+        body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (res.status >= 500) return { kind: 'transit', status: res.status };
       if (!res.ok) throw await errorFor(res);
@@ -199,6 +212,18 @@ export function createPlaylistTransport({
         // No idempotency key: a retry could file it twice.
         { tries: 1 }
       ),
+    // Following and unfollowing set a state, so a retry is harmless.
+    follow: (code) =>
+      write(`/v1/public-playlists/${encodeURIComponent(code)}/follow`, undefined, {
+        method: 'PUT',
+      }),
+    unfollow: (id) =>
+      write(`/v1/playlists/${encodeURIComponent(id)}/follow`, undefined, { method: 'DELETE' }),
+    copy: (code, commandId) =>
+      write(`/v1/public-playlists/${encodeURIComponent(code)}/copy`, {
+        contract_version: 1,
+        command_id: commandId,
+      }),
   };
 }
 

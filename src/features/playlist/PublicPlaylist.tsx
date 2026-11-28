@@ -2,25 +2,49 @@ import { href } from '@timber-js/app/routes';
 import { deny } from '@timber-js/app/server';
 import { METADATA_BASE } from '@/lib/constants';
 import { ogImageSearchParams } from '@/lib/searchParams/ogImageSearchParams';
-import { denyIfUnavailable, getPublicPlaylist } from '@/data/playlists';
+import { denyIfUnavailable, getPlaylistLibrary, getPublicPlaylist } from '@/data/playlists';
+import { sessionCookie } from '@/lib/session/sessionCookie';
+import FollowPlaylist from './FollowPlaylist';
 import { PLAYLIST_CARD_SIZE } from './PlaylistCard';
 import { PUBLIC_PLAYLISTS_CRUMB } from './PlaylistArticle';
 import PlaylistDetail from './PlaylistDetail';
-import ReportPlaylist from './ReportPlaylist';
+import { PublicPlaylistMenu } from './PlaylistMoreMenu';
 
 /** A published playlist, open to anyone with the link. Private, archived and taken-down ones are 404s. */
 export default async function PublicPlaylist({ publicCode }: { publicCode: string }) {
   const playlist = await getPublicPlaylist(publicCode).catch(denyIfUnavailable);
   if (!playlist) deny(404);
+  const signedIn = sessionCookie.get() !== null;
+  const following = signedIn && (await viewerFollows(playlist.playlistId));
   return (
     <PlaylistDetail
       playlist={playlist}
       publicPlaylistId={playlist.playlistId}
       crumb={PUBLIC_PLAYLISTS_CRUMB}
       byline={[`By ${playlist.creator}`]}
-      actions={<ReportPlaylist publicCode={publicCode} />}
+      actions={
+        <>
+          <FollowPlaylist
+            publicCode={publicCode}
+            playlistId={playlist.playlistId}
+            name={playlist.name}
+            following={following}
+            signedIn={signedIn}
+          />
+          <PublicPlaylistMenu publicCode={publicCode} name={playlist.name} signedIn={signedIn} />
+        </>
+      }
     />
   );
+}
+
+/**
+ * Whether the signed-in listener follows it. A User Service outage reads as not
+ * following, so the page still renders (and following again changes nothing).
+ */
+async function viewerFollows(playlistId: string): Promise<boolean> {
+  const library = await getPlaylistLibrary().catch(() => null);
+  return !!library?.followed.some((p) => p.playlist_id === playlistId);
 }
 
 export async function publicPlaylistMetadata({ publicCode }: { publicCode: string }) {

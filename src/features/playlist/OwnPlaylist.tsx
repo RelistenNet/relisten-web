@@ -5,6 +5,7 @@ import { denyIfUnavailable, getOwnPlaylist } from '@/data/playlists';
 import { signInPageHref } from '@/lib/searchParams/sessionSearchParams';
 import { PencilIcon } from 'lucide-react';
 import ArchiveControl from './ArchiveControl';
+import { OwnPlaylistMenu } from './PlaylistMoreMenu';
 import PublishControl from './PublishControl';
 import { OWN_PLAYLISTS_CRUMB } from './PlaylistArticle';
 import PlaylistDetail from './PlaylistDetail';
@@ -56,12 +57,6 @@ export default async function OwnPlaylist({
           <ArchiveControl playlistId={playlist.playlistId} archived />
         ) : (
           <>
-            <ArchiveControl playlistId={playlist.playlistId} archived={false} />
-            <PublishControl
-              playlistId={playlist.playlistId}
-              publicCode={publicCode}
-              takenDown={takenDown}
-            />
             <Link
               href={href('/playlists/[playlist]/edit', { playlist: playlistId })}
               className="header-action"
@@ -69,6 +64,12 @@ export default async function OwnPlaylist({
               <PencilIcon className="size-4" aria-hidden />
               Edit
             </Link>
+            <PublishControl
+              playlistId={playlist.playlistId}
+              publicCode={publicCode}
+              takenDown={takenDown}
+            />
+            <OwnPlaylistMenu playlistId={playlist.playlistId} name={playlist.name} />
           </>
         )
       }

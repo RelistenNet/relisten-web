@@ -128,7 +128,7 @@ export default function PlaylistArticle({
   view: PlaylistView;
   /** The byline's leading items ("By alice", a link back, "Published"). */
   byline?: ReactNode[];
-  /** At the top right, beside the title (Edit, Done). */
+  /** At the right of the play row, the main one first (Edit, Done, Follow). */
   actions?: ReactNode;
   slots?: ArticleSlots;
   /** Set on the public page only: plays started here are credited to the playlist. */
@@ -159,48 +159,53 @@ export default function PlaylistArticle({
       {/* ?text=full, read on the client: switching it renders nothing on the server. */}
       <FullTextScope>
         <article className="detail-page flex flex-col gap-6">
-          {/* The detail pages' header, as the playlists table has: the same width and layout. */}
-          <PageHeader
-            crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
-            title={slots?.title ?? view.name}
-            meta={
-              byline.some(Boolean)
-                ? [
-                    <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
-                      {byline.filter(Boolean).map((item, i) => (
-                        <span key={i}>
-                          {i > 0 && <span aria-hidden> · </span>}
-                          {item}
-                        </span>
-                      ))}
-                    </span>,
-                  ]
-                : undefined
-            }
-            stats={stats}
-            actions={actions}
-          >
-            <Prose
-              owner={{ kind: 'playlist' }}
-              blocks={view.description}
-              slots={slots}
-              className="-mt-1 max-w-measure text-text-secondary"
-            />
-          </PageHeader>
+          {/* The detail pages' header layout, at the column's width: its stats end where the
+              cards do, rather than out at the page's edge. */}
+          <div className="max-w-2xl">
+            <PageHeader
+              crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
+              title={slots?.title ?? view.name}
+              meta={
+                byline.some(Boolean)
+                  ? [
+                      <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
+                        {byline.filter(Boolean).map((item, i) => (
+                          <span key={i}>
+                            {i > 0 && <span aria-hidden> · </span>}
+                            {item}
+                          </span>
+                        ))}
+                      </span>,
+                    ]
+                  : undefined
+              }
+              stats={stats}
+            >
+              <Prose
+                owner={{ kind: 'playlist' }}
+                blocks={view.description}
+                slots={slots}
+                className="-mt-1 max-w-measure text-text-secondary"
+              />
+            </PageHeader>
+          </div>
 
-          {blocks.length === 0 && !slots ? (
-            <p className="text-text-muted">Nothing here yet.</p>
-          ) : (
-            // The header takes the detail pages' width; the tracks and writing keep the
-            // narrower column they were written for, at its left.
-            <div className="flex max-w-2xl flex-col gap-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {items.length > 0 && <ShowQueueActions playlist />}
-                {slots?.toolbar}
-                {!slots && hasLongProse(view) && <TextToggle />}
-              </div>
-              {/* Rows sit flush (spacing is rows too). Each row's rail cell is the first
-            column; from md up it hangs in the margin, so content lines up with the header. */}
+          {/* The tracks and writing keep the column they were written for, as the header does. */}
+          <div className="flex max-w-2xl flex-col gap-6">
+            {/* Playing on the left; the page's own actions (Edit, Follow) at the right. */}
+            <div className="flex flex-wrap items-center gap-2">
+              {items.length > 0 && <ShowQueueActions playlist />}
+              {slots?.toolbar}
+              {!slots && hasLongProse(view) && <TextToggle />}
+              {actions && (
+                <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>
+              )}
+            </div>
+            {blocks.length === 0 && !slots ? (
+              <p className="text-text-muted">Nothing here yet.</p>
+            ) : (
+              // Rows sit flush (spacing is rows too). Each row's rail cell is the first
+              // column; from md up it hangs in the margin, so content lines up with the header.
               <div className="flex flex-col md:-ml-rail">
                 {groups.map((group) =>
                   group.segmentId && group.tone ? (
@@ -248,8 +253,8 @@ export default function PlaylistArticle({
                   )
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </article>
       </FullTextScope>
     </SongQueueProvider>

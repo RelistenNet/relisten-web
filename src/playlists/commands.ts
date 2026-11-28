@@ -3,7 +3,13 @@
 // is safe. Tracks added together go in as one segment, so a run (Twist → Jam)
 // stays together under shuffle.
 
-import type { PlaylistEntryInputWire, PlaylistSummaryWire } from '@/domain/playlists';
+import { retargetLinks } from '@/domain/playlistOps';
+import type {
+  CreatePlaylistRequestWire,
+  PlaylistEntryInputWire,
+  PlaylistSnapshotWire,
+  PlaylistSummaryWire,
+} from '@/domain/playlists';
 import { newTypeId } from '@/domain/typeid';
 import { type PlaylistTransport, playlistTransport } from './transport';
 
@@ -93,4 +99,76 @@ export async function removeSegment(
       payload: { segment_id: segmentId },
     },
   ]);
+}
+
+/**
+ * Copies a public playlist (someone else's, or the listener's own) into their
+ * playlists, private, with its name as it is. The server makes the copy; the
+ * command ID is made once, so the transport's retries can't make two.
+ */
+export async function copyPublicPlaylist(
+  publicCode: string,
+  transport: PlaylistTransport = playlistTransport
+): Promise<{ playlistId: string }> {
+  const created = await transport.copy(publicCode, newTypeId('command'));
+  return { playlistId: created.playlist_id };
+}
+
+/** The name's limit (the editor's and the server's). */
+const NAME_LENGTH = 100;
+const COPY_SUFFIX = ' copy';
+
+/** "<name> copy", shortening the name rather than the suffix to fit. */
+export function copyName(name: string): string {
+  const room = NAME_LENGTH - COPY_SUFFIX.length;
+  return Array.from(name).slice(0, room).join('').trim() + COPY_SUFFIX;
+}
+
+/**
+ * The create request for a copy of one of the listener's playlists, named
+ * "<name> copy": its description, every segment in order with its intro, and
+ * every entry with its note, under fresh IDs (the server never accepts one it
+ * has seen). Timestamp links between its entries point at the copy's.
+ * Segments with neither entries nor an intro are dropped: one can't be empty.
+ */
+export function duplicateRequest(snapshot: PlaylistSnapshotWire): CreatePlaylistRequestWire {
+  const renamed = Object.fromEntries(
+    snapshot.segments.flatMap((segment) =>
+      segment.entries.map((entry) => [entry.entry_id, newTypeId('playlist_entry')])
+    )
+  );
+  const relink = (text: string | null | undefined) =>
+    text ? retargetLinks(text, renamed) : undefined;
+  const playlistId = newTypeId('playlist');
+  return {
+    contract_version: 1,
+    command_id: newTypeId('command'),
+    playlist_id: playlistId,
+    metadata: {
+      name: copyName(snapshot.metadata.name),
+      ...(snapshot.metadata.description && {
+        description: relink(snapshot.metadata.description),
+      }),
+    },
+    segments: snapshot.segments
+      .filter((segment) => segment.entries.length > 0 || segment.description)
+      .map((segment) => ({
+        segment_id: newTypeId('playlist_segment'),
+        ...(segment.description && { description: relink(segment.description) }),
+        entries: segment.entries.map((entry) => ({
+          entry_id: renamed[entry.entry_id],
+          ...(entry.track_id && { track_id: entry.track_id }),
+          ...(entry.description && { description: relink(entry.description) }),
+        })),
+      })),
+  };
+}
+
+/** Makes a copy of one of the listener's playlists, as it is on the server now. */
+export async function duplicatePlaylist(
+  playlistId: string,
+  transport: PlaylistTransport = playlistTransport
+): Promise<{ playlistId: string }> {
+  const created = await transport.create(duplicateRequest(await transport.snapshot(playlistId)));
+  return { playlistId: created.playlist_id };
 }

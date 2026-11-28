@@ -13,13 +13,8 @@ import { useOwnPlaylistRefresh } from './useOwnPlaylistRefresh';
  * readers (a published one too) and can't be edited or published until it's
  * back; both ways are one click, since both undo.
  */
-export default function ArchiveControl({
-  playlistId,
-  archived,
-}: {
-  playlistId: string;
-  archived: boolean;
-}) {
+/** Archives the playlist, or brings it back; `pending` while it's changing. */
+export function useArchiveToggle(playlistId: string, archived: boolean) {
   const showChange = useOwnPlaylistRefresh(playlistId);
   const [pending, startTransition] = useTransition();
 
@@ -46,6 +41,18 @@ export default function ArchiveControl({
       }
     });
 
+  return { toggle, pending };
+}
+
+/** The archive toggle as a header button (an archived playlist's Unarchive). */
+export default function ArchiveControl({
+  playlistId,
+  archived,
+}: {
+  playlistId: string;
+  archived: boolean;
+}) {
+  const { toggle, pending } = useArchiveToggle(playlistId, archived);
   const Icon = archived ? ArchiveRestoreIcon : ArchiveIcon;
   return (
     <button
