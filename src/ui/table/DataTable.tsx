@@ -63,7 +63,7 @@ type Props<Row> = {
   chipFilters?: string[];
 };
 
-const hideClass = { sm: 'max-sm:hidden', md: 'max-md:hidden' } as const;
+const hideClass = { sm: 'max-sm:hidden', md: 'max-md:hidden', lg: 'max-lg:hidden' } as const;
 const showClass = { sm: 'sm:hidden', md: 'md:hidden' } as const;
 const visibilityClass = <Row,>(col: Column<Row>) =>
   cn(col.hideBelow && hideClass[col.hideBelow], col.showBelow && showClass[col.showBelow]);
@@ -82,9 +82,14 @@ const BANDS = [
   { className: 'sm:hidden', hidden: (c: Column<unknown>) => !!c.hideBelow },
   {
     className: 'max-sm:hidden md:hidden',
-    hidden: (c: Column<unknown>) => c.hideBelow === 'md' || c.showBelow === 'sm',
+    hidden: (c: Column<unknown>) =>
+      c.hideBelow === 'md' || c.hideBelow === 'lg' || c.showBelow === 'sm',
   },
-  { className: 'max-md:hidden', hidden: (c: Column<unknown>) => !!c.showBelow },
+  {
+    className: 'max-md:hidden lg:hidden',
+    hidden: (c: Column<unknown>) => c.hideBelow === 'lg' || !!c.showBelow,
+  },
+  { className: 'max-lg:hidden', hidden: (c: Column<unknown>) => !!c.showBelow },
 ];
 const spanBandsOf = <Row,>(columns: Column<Row>[]) =>
   BANDS.map((b) => ({

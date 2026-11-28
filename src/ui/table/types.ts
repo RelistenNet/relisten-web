@@ -28,7 +28,7 @@ export type Column<Row> = {
    */
   width?: string;
   /** Hide on narrow screens. */
-  hideBelow?: 'sm' | 'md';
+  hideBelow?: 'sm' | 'md' | 'lg';
   /** Show only on narrow screens (a fallback for what a wider column holds). */
   showBelow?: 'sm' | 'md';
   /**

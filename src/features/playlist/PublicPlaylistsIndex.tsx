@@ -133,18 +133,32 @@ const columns: Column<PlaylistListRow>[] = [
     id: 'name',
     label: 'Playlist',
     cell: (p) => {
-      // Who made it and what it's about share one line, so the artists get a column.
-      const byline = [p.creator && `By ${p.creator}`, p.summary].filter(Boolean).join(' · ');
       return (
         <span className="flex min-w-0 flex-col">
           <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
             {p.name}
           </Link>
-          {byline && <span className="truncate text-sm text-text-muted">{byline}</span>}
-          {/* The artists' column is hidden on phones: name them here instead. */}
           {!!p.artists?.length && (
-            <span className="truncate text-xs text-text-muted sm:hidden">
-              <ArtistList artists={p.artists} />
+            <span className="truncate text-sm text-text-secondary">
+              {/* Linked on wider screens; on phones the row's own link is the tap target. */}
+              <span className="max-sm:hidden">
+                <ArtistList artists={p.artists} linked />
+              </span>
+              <span className="sm:hidden">
+                <ArtistList artists={p.artists} />
+              </span>
+            </span>
+          )}
+          {(p.creator || p.summary) && (
+            <span className="truncate text-sm text-text-muted">
+              {/* The author column is hidden on phones: name them here instead. */}
+              {p.creator && (
+                <span className="sm:hidden">
+                  By {p.creator}
+                  {p.summary && ' · '}
+                </span>
+              )}
+              {p.summary}
             </span>
           )}
         </span>
@@ -152,18 +166,11 @@ const columns: Column<PlaylistListRow>[] = [
     },
   },
   {
-    id: 'artists',
-    label: 'Artists',
-    width: 'w-44',
+    id: 'author',
+    label: 'Author',
+    width: 'w-36',
     hideBelow: 'sm',
-    cell: (p) =>
-      p.artists?.length ? (
-        <span className="text-text-secondary">
-          <ArtistList artists={p.artists} linked />
-        </span>
-      ) : (
-        '—'
-      ),
+    cell: (p) => <span className="block truncate text-text-secondary">{p.creator ?? '—'}</span>,
   },
   {
     id: 'status',
@@ -192,7 +199,7 @@ const columns: Column<PlaylistListRow>[] = [
     label: 'Length',
     align: 'right',
     width: 'w-28',
-    hideBelow: 'md',
+    hideBelow: 'lg',
     cell: (p) => (p.duration ? readableDuration(p.duration) : '—'),
   },
   {
@@ -214,7 +221,7 @@ const columns: Column<PlaylistListRow>[] = [
     firstDir: 'desc',
     align: 'right',
     width: 'w-24',
-    hideBelow: 'md',
+    hideBelow: 'lg',
     cell: (p) => count(p.followerCount),
   },
   {
@@ -234,7 +241,7 @@ const columns: Column<PlaylistListRow>[] = [
 const PUBLISHED_COLUMNS = [
   'play',
   'name',
-  'artists',
+  'author',
   'tracks',
   'duration',
   'plays',
