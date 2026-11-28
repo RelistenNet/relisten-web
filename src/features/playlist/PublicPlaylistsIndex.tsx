@@ -325,12 +325,11 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
                 All Playlists
               </Link>
             )}
-            {signedIn && (
-              <Link href={href('/playlists/new')} className="header-action-primary">
-                <PlusIcon className="size-4" aria-hidden />
-                New Playlist
-              </Link>
-            )}
+            {/* Signed out, the new playlist page signs them in first. */}
+            <Link href={href('/playlists/new')} className="header-action-primary">
+              <PlusIcon className="size-4" aria-hidden />
+              New Playlist
+            </Link>
           </>
         }
       />
