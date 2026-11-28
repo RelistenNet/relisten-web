@@ -27,6 +27,8 @@ export type Column<Row> = {
    * width to take the remaining space.
    */
   width?: string;
+  /** Classes for its cells, over the table's (`pr-0` for a button column, say). */
+  cellClassName?: string;
   /** Hide on narrow screens. */
   hideBelow?: 'sm' | 'md' | 'lg';
   /** Show only on narrow screens (a fallback for what a wider column holds). */

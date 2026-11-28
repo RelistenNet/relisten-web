@@ -166,7 +166,9 @@ const columns: Column<PlaylistListRow>[] = [
   // Play the whole playlist from the top, as a show table's rows play their show.
   {
     id: 'play',
-    width: 'w-14',
+    // Just the button: no padding after it, so it sits close to the cover.
+    width: 'w-11',
+    cellClassName: 'pr-0',
     label: 'Play',
     srOnlyLabel: true,
     cell: (p) => (

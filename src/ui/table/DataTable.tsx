@@ -331,7 +331,8 @@ export default function DataTable<Row>({
                                 // rest of the row) and the column the list is ranked by are full
                                 // strength; the rest are secondary.
                                 !col.width || sorted ? 'text-text-primary' : 'text-text-muted',
-                                visibilityClass(col)
+                                visibilityClass(col),
+                                col.cellClassName
                               )}
                             >
                               {i === 0 && rowLink && (
