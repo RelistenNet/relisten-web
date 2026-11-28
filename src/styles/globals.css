@@ -1072,3 +1072,118 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
 }
+
+/*
+ * A playlist's long text, compact (ClampedProse): a closed <details> whose content
+ * still shows, as a preview: its blocks run together, cut at two lines, the
+ * second fading out, its summary (Show More) under it. Open, it's all there as written, Show
+ * Less under it. The page's ?text=full (data-full-text) shows every one whole
+ * (and hides its summary: in-data-full-text:hidden, over the summary's own display).
+ */
+@layer components {
+  .prose-clamp {
+    display: flex;
+    flex-direction: column;
+    /*
+     * The first line whole, the second fading out across its letters (they sit in
+     * its middle: ~1.2lh to ~1.8lh), so it reads as a fade rather than a dim line.
+     */
+    --prose-clamp-fade: linear-gradient(
+      to bottom,
+      black 1.05lh,
+      rgb(0 0 0 / 0.85) 1.25lh,
+      rgb(0 0 0 / 0.6) 1.45lh,
+      rgb(0 0 0 / 0.35) 1.65lh,
+      rgb(0 0 0 / 0.12) 1.85lh,
+      transparent 2lh
+    );
+  }
+  .prose-clamp > summary {
+    order: 1;
+    margin-top: 0.25rem;
+  }
+  /*
+   * Closed, the summary reaches over the whole preview, so a click anywhere on it
+   * opens it (and hovering it lights Show More). Hidden with the summary when the
+   * text fits. Open, the text is the text's again: selectable, its links clickable.
+   */
+  .prose-clamp:not([open]) > summary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Over the preview, which its fade's mask paints as a layer of its own, later. */
+    z-index: 1;
+  }
+  /* Closed, still laid out (so find-in-page finds it, and opens it): cut, not hidden. */
+  .prose-clamp::details-content {
+    content-visibility: visible;
+  }
+  .prose-clamp:not([open]) > .prose-clamp-body {
+    max-height: 2lh;
+    overflow: hidden;
+    mask-image: var(--prose-clamp-fade);
+  }
+  /* Its paragraphs (lists, quotes) run on, a space apart, so the lines are all text. */
+  .prose-clamp:not([open]) > .prose-clamp-body * {
+    display: inline;
+  }
+  .prose-clamp:not([open]) > .prose-clamp-body > * + *::before {
+    content: ' ';
+  }
+
+  /*
+   * Where the browser can tell, the fade and Show More come only with text that runs
+   * past those lines: the body's scroll timeline is active only while it overflows.
+   * (Elsewhere every block the server guessed long gets them.)
+   */
+  @supports (animation-timeline: scroll()) {
+    .prose-clamp {
+      timeline-scope: --prose-clamp;
+    }
+    .prose-clamp > .prose-clamp-body {
+      scroll-timeline: --prose-clamp block;
+    }
+    .prose-clamp:not([open]) > .prose-clamp-body {
+      mask-image: none;
+      animation: prose-clamp-fade linear both;
+      animation-timeline: --prose-clamp;
+    }
+    .prose-clamp:not([open]) > summary {
+      height: 0;
+      margin-top: 0;
+      overflow: hidden;
+      visibility: hidden;
+      animation: prose-clamp-more linear both;
+      animation-timeline: --prose-clamp;
+    }
+  }
+
+  [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body {
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+  [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body * {
+    display: revert;
+  }
+  [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body > * + *::before {
+    content: none;
+  }
+}
+
+@keyframes prose-clamp-fade {
+  from,
+  to {
+    mask-image: var(--prose-clamp-fade);
+  }
+}
+
+@keyframes prose-clamp-more {
+  from,
+  to {
+    height: auto;
+    margin-top: 0.25rem;
+    visibility: visible;
+  }
+}

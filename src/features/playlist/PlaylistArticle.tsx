@@ -10,8 +10,10 @@ import {
   type ReactNode,
   ViewTransition,
 } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
 import cn from '@/lib/cn';
 import GuideProse, { type RenderSeek } from '@/lib/guideMarkdown/GuideProse';
+import { estimatedLines } from '@/lib/guideMarkdown/plain';
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
 import { numberFormat } from '@/lib/utils';
 import { ShowQueueActions } from '@/player/QueueButtons';
@@ -34,6 +36,7 @@ import type { PlaylistView } from './rows';
 import SeekLink from './SeekLink';
 import TrackCardPlayer from './TrackCardPlayer';
 import TrackLoadDot from '@/player/TrackLoadDot';
+import TextToggle, { FullTextScope } from './TextToggle';
 import { isTrackRow, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
 
 // A playlist, read like a post: a byline and lede, then the author's writing
@@ -153,98 +156,102 @@ export default function PlaylistArticle({
   return (
     // The whole article shares the queue: a timestamp in any prose plays from it.
     <SongQueueProvider label={view.name} items={items} playlistId={publicPlaylistId}>
-      <article className="detail-page flex flex-col gap-6">
-        {/* The detail pages' header, as the playlists table has: the same width and layout. */}
-        <PageHeader
-          crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
-          title={slots?.title ?? view.name}
-          meta={
-            byline.some(Boolean)
-              ? [
-                  <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
-                    {byline.filter(Boolean).map((item, i) => (
-                      <span key={i}>
-                        {i > 0 && <span aria-hidden> · </span>}
-                        {item}
-                      </span>
-                    ))}
-                  </span>,
-                ]
-              : undefined
-          }
-          stats={stats}
-          actions={actions}
-        >
-          <Prose
-            owner={{ kind: 'playlist' }}
-            blocks={view.description}
-            slots={slots}
-            className="-mt-1 max-w-measure text-text-secondary"
-          />
-        </PageHeader>
+      {/* ?text=full, read on the client: switching it renders nothing on the server. */}
+      <FullTextScope>
+        <article className="detail-page flex flex-col gap-6">
+          {/* The detail pages' header, as the playlists table has: the same width and layout. */}
+          <PageHeader
+            crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
+            title={slots?.title ?? view.name}
+            meta={
+              byline.some(Boolean)
+                ? [
+                    <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
+                      {byline.filter(Boolean).map((item, i) => (
+                        <span key={i}>
+                          {i > 0 && <span aria-hidden> · </span>}
+                          {item}
+                        </span>
+                      ))}
+                    </span>,
+                  ]
+                : undefined
+            }
+            stats={stats}
+            actions={actions}
+          >
+            <Prose
+              owner={{ kind: 'playlist' }}
+              blocks={view.description}
+              slots={slots}
+              className="-mt-1 max-w-measure text-text-secondary"
+            />
+          </PageHeader>
 
-        {blocks.length === 0 && !slots ? (
-          <p className="text-text-muted">Nothing here yet.</p>
-        ) : (
-          // The header takes the detail pages' width; the tracks and writing keep the
-          // narrower column they were written for, at its left.
-          <div className="flex max-w-2xl flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {items.length > 0 && <ShowQueueActions playlist />}
-              {slots?.toolbar}
-            </div>
-            {/* Rows sit flush (spacing is rows too). Each row's rail cell is the first
+          {blocks.length === 0 && !slots ? (
+            <p className="text-text-muted">Nothing here yet.</p>
+          ) : (
+            // The header takes the detail pages' width; the tracks and writing keep the
+            // narrower column they were written for, at its left.
+            <div className="flex max-w-2xl flex-col gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {items.length > 0 && <ShowQueueActions playlist />}
+                {slots?.toolbar}
+                {!slots && hasLongProse(view) && <TextToggle />}
+              </div>
+              {/* Rows sit flush (spacing is rows too). Each row's rail cell is the first
             column; from md up it hangs in the margin, so content lines up with the header. */}
-            <div className="flex flex-col md:-ml-rail">
-              {groups.map((group) =>
-                group.segmentId && group.tone ? (
-                  // A section's or group's rows together: its segment drags as one,
-                  // by its label.
-                  <div
-                    key={group.key}
-                    data-drag={dragAttr(slots?.drag?.(group))}
-                    className="group/box relative flex flex-col"
-                  >
-                    {slots && (
-                      <BoxFrame
-                        menu={slots.boxMenu?.({ segmentId: group.segmentId, tone: group.tone })}
-                        onAddText={
-                          slots.addText &&
-                          (() => {
-                            const after = group.rows.at(-1)?.key;
-                            if (group.segmentId && after)
-                              slots.addText?.({ segmentId: group.segmentId, after });
-                          })
-                        }
-                      />
-                    )}
-                    {group.rows.map((row) => (
-                      <Row key={row.key} row={row} slots={slots} animate={animate} />
-                    ))}
-                  </div>
-                ) : (
-                  <Fragment key={group.key}>
-                    {group.rows.map((row) => (
-                      <Row
-                        key={row.key}
-                        row={row}
-                        slots={slots}
-                        animate={animate}
-                        // A track in no group gets its own Add Text, as a group does.
-                        onAddText={
-                          row.kind === 'track' && slots?.addText
-                            ? () => slots.addText?.({ after: row.key })
-                            : undefined
-                        }
-                      />
-                    ))}
-                  </Fragment>
-                )
-              )}
+              <div className="flex flex-col md:-ml-rail">
+                {groups.map((group) =>
+                  group.segmentId && group.tone ? (
+                    // A section's or group's rows together: its segment drags as one,
+                    // by its label.
+                    <div
+                      key={group.key}
+                      data-drag={dragAttr(slots?.drag?.(group))}
+                      className="group/box relative flex flex-col"
+                    >
+                      {slots && (
+                        <BoxFrame
+                          menu={slots.boxMenu?.({ segmentId: group.segmentId, tone: group.tone })}
+                          onAddText={
+                            slots.addText &&
+                            (() => {
+                              const after = group.rows.at(-1)?.key;
+                              if (group.segmentId && after)
+                                slots.addText?.({ segmentId: group.segmentId, after });
+                            })
+                          }
+                        />
+                      )}
+                      {group.rows.map((row) => (
+                        <Row key={row.key} row={row} slots={slots} animate={animate} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Fragment key={group.key}>
+                      {group.rows.map((row) => (
+                        <Row
+                          key={row.key}
+                          row={row}
+                          slots={slots}
+                          animate={animate}
+                          // A track in no group gets its own Add Text, as a group does.
+                          onAddText={
+                            row.kind === 'track' && slots?.addText
+                              ? () => slots.addText?.({ after: row.key })
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </Fragment>
+                  )
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </article>
+          )}
+        </article>
+      </FullTextScope>
     </SongQueueProvider>
   );
 }
@@ -559,6 +566,8 @@ export function Prose({
   if (!editing && !blocks?.length) return null;
   const open = !editing && slots?.editProse ? () => slots.editProse?.(owner) : undefined;
   const pending = !editing && !!slots?.prosePending?.(owner);
+  // The read view's long text, cut to its first lines until opened (globals.css).
+  const clamp = !slots && isLongProse(blocks);
   return (
     <div
       className={cn(
@@ -590,26 +599,70 @@ export function Prose({
     >
       {children}
       {editing ?? (
-        <GuideProse
-          blocks={blocks ?? []}
-          renderSeek={renderSeek}
-          className={cn(
-            // Editable: outlined around the text, where its field will open (the
-            // block can be wider: a box's row). Drawn outside it, not padding or a
-            // margin: hovering (or focusing) moves nothing.
-            open &&
-              `
+        <ClampedProse clamp={clamp}>
+          <GuideProse
+            blocks={blocks ?? []}
+            renderSeek={renderSeek}
+            className={cn(
+              // Editable: outlined around the text, where its field will open (the
+              // block can be wider: a box's row). Drawn outside it, not padding or a
+              // margin: hovering (or focusing) moves nothing.
+              open &&
+                `
                 rounded-lg outline-offset-[5px] group-hover/prose:outline
                 group-hover/prose:outline-text-primary/15
                 group-focus-visible/prose:outline-2 group-focus-visible/prose:outline-accent
               `,
-            // Shown as written until the server renders it: the text dimmed, gently
-            // pulsing (its blocks, not this: the outline would all but vanish with it).
-            pending && '*:animate-pulse *:opacity-60 motion-reduce:*:animate-none'
-          )}
-        />
+              // Shown as written until the server renders it: the text dimmed, gently
+              // pulsing (its blocks, not this: the outline would all but vanish with it).
+              pending && '*:animate-pulse *:opacity-60 motion-reduce:*:animate-none',
+              clamp && 'prose-clamp-body'
+            )}
+          />
+        </ClampedProse>
       )}
     </div>
+  );
+}
+
+/** Whether any of the playlist's text may be cut on a compact page. */
+const hasLongProse = (view: PlaylistView) =>
+  isLongProse(view.description) ||
+  view.rows.some((r) => isLongProse(r.prose) || isLongProse(r.segment?.prose));
+
+/** About a phone's line, so text that runs long there is cut. */
+const PHONE_LINE_CHARACTERS = 45;
+/** Lines a compact page shows of a long block (as `.prose-clamp-body`'s max-height). */
+const CLAMP_LINES = 2;
+
+/** Whether prose may run past the compact page's lines (the browser decides for sure). */
+export const isLongProse = (blocks: GuideBlock[] | undefined) =>
+  !!blocks && estimatedLines(blocks, PHONE_LINE_CHARACTERS) > CLAMP_LINES;
+
+/**
+ * Long text, compact: a closed `<details>` whose content still shows, cut to its
+ * first lines, with Show More under it (globals.css, `.prose-clamp`). Opening it
+ * shows the rest; the page's `?text=full` shows every one's.
+ */
+function ClampedProse({ clamp, children }: { clamp: boolean; children: ReactNode }) {
+  if (!clamp) return children;
+  return (
+    // Raised over a card's play-anywhere overlay: a click on it is the text's.
+    <details className="prose-clamp group/clamp relative z-10">
+      <summary
+        className="
+          inline-flex w-fit cursor-pointer list-none items-center gap-0.5 text-xs
+          font-medium text-text-muted transition-colors select-none hover:text-accent
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+          in-data-full-text:hidden [&::-webkit-details-marker]:hidden
+        "
+      >
+        <span className="group-open/clamp:hidden">Show More</span>
+        <span className="hidden group-open/clamp:inline">Show Less</span>
+        <ChevronDownIcon className="size-3.5 group-open/clamp:rotate-180" aria-hidden />
+      </summary>
+      {children}
+    </details>
   );
 }
 

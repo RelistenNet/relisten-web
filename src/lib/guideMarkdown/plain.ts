@@ -37,3 +37,16 @@ export function oneLine(blocks: GuideBlock[]): string {
         : inline(b.children);
   return blocks.map(block).join(' ').replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * Roughly how many lines blocks take at `perLine` characters a line, a line's gap
+ * between blocks included: what the page can decide on the server, before the
+ * browser lays them out.
+ */
+export function estimatedLines(blocks: GuideBlock[], perLine: number): number {
+  return blocks.reduce(
+    (lines, block, i) =>
+      lines + (i > 0 ? 1 : 0) + Math.max(1, Math.ceil(oneLine([block]).length / perLine)),
+    0
+  );
+}
