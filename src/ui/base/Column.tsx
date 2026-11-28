@@ -24,15 +24,6 @@ export const columnHeading = (heading: React.ReactNode) =>
 const Column = ({ className, heading, children, variant = 'column' }: ColumnProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
 
-  // useEffect(() => {
-  //   // TODO: refactor this to not use raw query calls
-  //   Array.prototype.forEach.call(document.querySelectorAll('.column .active'), (activeRow) => {
-  //     activeRow.scrollIntoView({
-  //       block: 'center',
-  //     });
-  //   });
-  // }, []);
-
   return (
     <Flex
       ref={ref}

@@ -6,7 +6,6 @@ import { PropsWithChildren, useMemo } from 'react';
 import { Link, useSegmentParams } from '@timber-js/app/client';
 import { useFilterState } from '@/hooks/useFilterState';
 import { ArrowUp, ArrowDown } from 'lucide-react';
-import sortActiveBands from '@/lib/sortActiveBands';
 import Count from '@/ui/base/Count';
 import ColumnWithToggleControls from '@/ui/base/ColumnWithToggleControls';
 import PopularityBadge from '@/ui/base/PopularityBadge';
@@ -56,7 +55,7 @@ const YearsColumnWithControls = ({
   ];
 
   const processedYears = useMemo(() => {
-    let years = [...artistYears];
+    const years = [...artistYears];
 
     if (sortBy === 'popularity') {
       const dir = alphaAsc ? -1 : 1;
@@ -65,17 +64,12 @@ const YearsColumnWithControls = ({
         const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
         return dir * (bp - ap);
       });
-    } else {
-      if (artistSlug) {
-        years = sortActiveBands(artistSlug, years);
-      }
-      if (!alphaAsc) {
-        years.reverse();
-      }
+    } else if (!alphaAsc) {
+      years.reverse();
     }
 
     return years;
-  }, [artistYears, artistSlug, alphaAsc, sortBy]);
+  }, [artistYears, alphaAsc, sortBy]);
 
   return (
     <ColumnWithToggleControls

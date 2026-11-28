@@ -333,43 +333,13 @@ const transitionName = (key: string) => `pl-${key.replace(/[^\w-]/g, '-')}`;
 const dragAttr = (spec: DragSpec | undefined) => (spec ? JSON.stringify(spec) : undefined);
 
 /**
- * The editor's frame for a section or group, drawn over its rows (it takes no
- * room): a group's dashed outline, its label on the top border (which is what
- * drags the box), and its menu at the top-right corner.
+ * The editor's controls for a section or group, drawn over its rows (they take no
+ * room): its menu at the top-right corner and Add Text on its bottom edge. A group
+ * is moved from its menu (Move Group Up/Down); its rows drag on their own.
  */
-/**
- * Whether the editor draws each group's dashed outline and its label. Off for now
- * (hidden while we look at the editor without them): a group is still moved from
- * its menu (Move Group Up/Down), and its rows drag on their own.
- */
-const SHOW_GROUP_FRAME = false;
-
 function BoxFrame({ menu, onAddText }: { menu?: ReactNode; onAddText?: () => void }) {
-  // One frame for every group, tinted or not: the tint (on its rows) is what readers
-  // will see boxed, a group with writing in it; the outline is the editor's.
   return (
     <>
-      {SHOW_GROUP_FRAME && (
-        <>
-          <div
-            aria-hidden
-            className="
-          pointer-events-none absolute -inset-x-1 -inset-y-[3px] rounded-2xl border
-          border-dashed border-text-primary/20
-        "
-          />
-          <span
-            title="Drag to move"
-            className="
-          absolute -top-[9px] left-12 z-20 cursor-grab rounded-full bg-surface px-1.5
-          text-[10px] leading-[18px] font-semibold tracking-wide text-text-muted uppercase
-          select-none active:cursor-grabbing
-        "
-          >
-            Group
-          </span>
-        </>
-      )}
       {menu && <div className="absolute -top-4 right-1 z-20">{menu}</div>}
       {onAddText && <AddTextButton onClick={onAddText} reveal="box" />}
     </>
@@ -641,7 +611,7 @@ const PHONE_LINE_CHARACTERS = 45;
 const CLAMP_LINES = 2;
 
 /** Whether prose may run past the compact page's lines (the browser decides for sure). */
-export const isLongProse = (blocks: GuideBlock[] | undefined) =>
+const isLongProse = (blocks: GuideBlock[] | undefined) =>
   !!blocks && estimatedLines(blocks, PHONE_LINE_CHARACTERS) > CLAMP_LINES;
 
 /**

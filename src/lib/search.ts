@@ -3,7 +3,7 @@
 // /api/search route, and GlobalSearch (client).
 
 /** The result kinds the catalog returns that the app can link to. */
-export const SEARCH_KINDS = [
+const SEARCH_KINDS = [
   'artist',
   'song',
   'venue',

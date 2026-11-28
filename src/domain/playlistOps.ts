@@ -26,7 +26,7 @@ export function normalizeText(s: string | null | undefined): string | undefined 
   return value ? value : undefined;
 }
 
-export type Applied = { content: PlaylistContent; status: PlaylistOperationStatus };
+type Applied = { content: PlaylistContent; status: PlaylistOperationStatus };
 
 export function applyOp(content: PlaylistContent, op: PlaylistOp): Applied {
   const segments = content.segments;
@@ -186,7 +186,7 @@ export function applyOps(content: PlaylistContent, ops: readonly PlaylistOp[]): 
   return ops.reduce((c, op) => applyOp(c, op).content, content);
 }
 
-export type Inverse = {
+type Inverse = {
   /** Undoes `op` when applied, in order, right after it. Empty when `op` changes nothing. */
   ops: PlaylistOp[];
   /**

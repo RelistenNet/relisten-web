@@ -23,7 +23,7 @@ export type PlaybackState = {
   statuses: Record<string, LoadState>;
 };
 
-export type PlaybackEvent =
+type PlaybackEvent =
   | { type: 'PROGRESS'; key: string; currentTime: number; duration: number }
   | { type: 'PLAYING'; playing: boolean }
   | { type: 'VOLUME'; volume: number }

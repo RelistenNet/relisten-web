@@ -32,7 +32,7 @@ export class UserServiceError extends Error {
 }
 
 /** Thrown when the User Service is down/erroring for a request that carries a session cookie. */
-export class SessionUnavailableError extends Error {
+class SessionUnavailableError extends Error {
   constructor(cause: unknown) {
     super('The account service is temporarily unavailable.', { cause });
     this.name = 'SessionUnavailableError';

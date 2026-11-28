@@ -13,7 +13,7 @@ import { durationToHHMMSS } from '@/lib/utils';
 import { songRowItem, type SongRowSource } from '@/player/queue/items';
 
 /** What a card's player reads of its entry: the track, its show, the entry's queue key. */
-export type CardEntry = SongRowSource & { queueKey: string; track: PlayableTrack };
+type CardEntry = SongRowSource & { queueKey: string; track: PlayableTrack };
 
 /**
  * A track card's player parts, around what the server rendered (`children`: the

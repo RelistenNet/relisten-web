@@ -13,7 +13,7 @@ import { PlaylistWriteError } from '@/playlists/transport';
 // copied by the server (with its name); one of their own is re-created here as
 // "<name> copy", the way the app duplicates one.
 
-export type CopySource = { publicCode: string } | { playlistId: string };
+type CopySource = { publicCode: string } | { playlistId: string };
 
 /** Makes the copy (signed in) and opens it; `pending` while it's being made. */
 export function useCopyPlaylist(source: CopySource, name: string) {

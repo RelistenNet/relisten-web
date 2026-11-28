@@ -272,7 +272,7 @@ export async function ownPlaylistRows(owned: PlaylistSummaryWire[]): Promise<Pla
 /** The sorts the listing offers: last update, plays over the last 30 days, followers. */
 export type PublicPlaylistSort = 'recent' | 'plays' | 'followers';
 
-export type PublicPlaylistPage = {
+type PublicPlaylistPage = {
   rows: PlaylistListRow[];
   /** The next page's cursor (valid only with the same sort), or null on the last page. */
   nextCursor: string | null;

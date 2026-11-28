@@ -38,7 +38,7 @@ export type Props = ShowDateProps & {
 };
 
 /** Web Audio load state of a track ('LOADED' means it can play gaplessly). */
-export type TrackLoadState = 'NONE' | 'LOADING' | 'LOADED' | 'ERROR';
+type TrackLoadState = 'NONE' | 'LOADING' | 'LOADED' | 'ERROR';
 
 /** What's playing, from the player (src/ui doesn't read the player itself). */
 export type PlayingTrack = {

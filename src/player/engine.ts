@@ -55,13 +55,13 @@ export type QueueLike = {
   readonly tracks: readonly TrackInfo[];
 };
 
-export type QueueFactory = (callbacks: {
+type QueueFactory = (callbacks: {
   onProgress(info: TrackInfo): void;
   onError(error: Error): void;
   onPlayBlocked(): void;
 }) => QueueLike;
 
-export type SyncInput = {
+type SyncInput = {
   entries: EngineEntry[];
   currentKey: string | null;
 };

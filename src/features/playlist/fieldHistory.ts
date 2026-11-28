@@ -8,7 +8,7 @@ export type FieldState = { value: string; start: number; end: number };
 /** Typing within this long of the last keystroke joins the same undo step. */
 export const TYPING_GROUP_MS = 600;
 
-export type FieldHistory = {
+type FieldHistory = {
   past: FieldState[];
   present: FieldState;
   future: FieldState[];

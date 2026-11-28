@@ -10,7 +10,7 @@ export type GuideContext =
   | { kind: 'segment' | 'text' | 'playlist'; canSeek?: CanSeek };
 
 /** Whether a link may seek this entry (it's in the playlist and playable). Default: yes. */
-export type CanSeek = (entryId: string) => boolean;
+type CanSeek = (entryId: string) => boolean;
 
 /** Start or seek an entry, `seconds` in. */
 export type GuideSeek = { entryId: string; seconds: number };

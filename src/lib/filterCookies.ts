@@ -15,7 +15,7 @@ export type FilterState = {
   sortBy?: SortByMode;
 };
 
-export type FilterKey = string; // e.g., "/grateful-dead:filters" or "/grateful-dead/1977:filters"
+type FilterKey = string; // e.g., "/grateful-dead:filters" or "/grateful-dead/1977:filters"
 
 const COOKIE_PREFIX = 'relisten_filters_';
 

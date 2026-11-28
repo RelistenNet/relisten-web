@@ -30,7 +30,7 @@ const TIMEOUT_MS = 10_000;
 /** Tries per write: the first, then retries after a network error or a 5xx. */
 const ATTEMPTS = 3;
 
-export type PlaylistWriteErrorKind =
+type PlaylistWriteErrorKind =
   /** No session, or it expired. */
   | 'signed-out'
   /** Someone else changed the playlist first (`expected_revision` didn't match). */

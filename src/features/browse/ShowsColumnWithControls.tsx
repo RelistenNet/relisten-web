@@ -5,7 +5,6 @@ import { useFilterState } from '@/hooks/useFilterState';
 import type { ShowSummary } from '@/domain/types';
 import { useSegmentParams } from '@timber-js/app/client';
 import { Fragment, useMemo } from 'react';
-import sortActiveBands from '@/lib/sortActiveBands';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import { Link } from '@timber-js/app/client';
@@ -36,7 +35,7 @@ const ShowsColumnWithControls = ({
   shows,
   fullDate,
 }: ShowsColumnWithControlsProps) => {
-  const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleFilter, clearFilters } = useFilterState(
+  const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleSbd, clearFilters } = useFilterState(
     `${artistSlug}:shows`,
     'alpha'
   );
@@ -76,7 +75,7 @@ const ShowsColumnWithControls = ({
     {
       type: 'filter' as const,
       isActive: !!sbdOnly,
-      onToggle: () => toggleFilter('sbd'),
+      onToggle: toggleSbd,
       title: sbdOnly ? 'All Shows' : 'SBD Only',
       label: 'SBD',
     },
@@ -96,17 +95,12 @@ const ShowsColumnWithControls = ({
         const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
         return dir * (bp - ap);
       });
-    } else {
-      if (artistSlug) {
-        processedShows = sortActiveBands(artistSlug, processedShows);
-      }
-      if (!alphaAsc) {
-        processedShows.reverse();
-      }
+    } else if (!alphaAsc) {
+      processedShows.reverse();
     }
 
     return processedShows;
-  }, [shows, artistSlug, alphaAsc, sortBy, sbdOnly]);
+  }, [shows, alphaAsc, sortBy, sbdOnly]);
 
   // Each tour's header goes above its first show only.
   const tours: Record<string, true> = {};

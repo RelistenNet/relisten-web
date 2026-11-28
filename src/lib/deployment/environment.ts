@@ -1,5 +1,5 @@
 /** The public staging deployment: trusted builds against the production API and accounts. */
-export const STAGING_URL = 'https://soundcheck.relisten.net';
+const STAGING_URL = 'https://soundcheck.relisten.net';
 
 /** Public runtime context. Never pass process.env across the server boundary. */
 export type DeploymentEnvironment =

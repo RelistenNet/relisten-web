@@ -19,7 +19,7 @@ import {
 } from '@/ui/base/Menu';
 
 /** A page the menu links to, below the queue actions. */
-export type QueueMenuLink = { label: string; href: string };
+type QueueMenuLink = { label: string; href: string };
 
 /**
  * A track's or show's "⋯" menu: Play next, Add to queue, Add to Playlist, then
