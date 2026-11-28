@@ -38,7 +38,7 @@ export interface PlaylistSummaryWire {
   artist_ids?: string[];
 }
 
-export interface PublicPlaylistOwnerWire {
+interface PublicPlaylistOwnerWire {
   id: string;
   username: string;
 }
@@ -59,7 +59,7 @@ export interface LibrarySnapshotWire {
   followed_playlists: FollowedPlaylistHeadWire[];
 }
 
-export interface PlaylistEntryWire {
+interface PlaylistEntryWire {
   entry_id: string;
   /** Null for a text-only entry. */
   track_id: string | null;
@@ -67,14 +67,14 @@ export interface PlaylistEntryWire {
   description?: string | null;
 }
 
-export interface PlaylistSegmentWire {
+interface PlaylistSegmentWire {
   segment_id: string;
   rank: string;
   entries: PlaylistEntryWire[];
   description?: string | null;
 }
 
-export interface PlaylistMetadataWire {
+interface PlaylistMetadataWire {
   name: string;
   description?: string | null;
 }
@@ -105,7 +105,7 @@ export interface PublicPlaylistSnapshotWire {
 }
 
 /** One row of `GET /v1/public-playlists`: published, not archived or taken down, from an active owner. */
-export interface PublicPlaylistListItemWire {
+interface PublicPlaylistListItemWire {
   playlist_id: string;
   public_code: string;
   name: string;
@@ -201,7 +201,7 @@ export interface PlaylistEntryInputWire {
   description?: string;
 }
 
-export interface PlaylistSegmentInputWire {
+interface PlaylistSegmentInputWire {
   segment_id: string;
   entries: PlaylistEntryInputWire[];
   description?: string;
@@ -227,7 +227,7 @@ export interface PlaylistCreatedWire {
  * Where an entry moves: into an existing segment (after or before an entry in it,
  * else at its end), or into a new segment (after or before a segment, else last).
  */
-export type PlaylistEntryDestinationWire =
+type PlaylistEntryDestinationWire =
   | { segment_id: string; after_entry_id?: string; before_entry_id?: string }
   | { new_segment_id: string; after_segment_id?: string; before_segment_id?: string };
 
@@ -236,7 +236,7 @@ export type PlaylistEntryDestinationWire =
  * (null clears it); absent leaves it alone. Anchors that no longer exist fall
  * back to the end, as the server does.
  */
-export type PlaylistOperationPayloads = {
+type PlaylistOperationPayloads = {
   update_metadata: { name?: string; description?: string | null };
   insert_segment: {
     segment_id: string;
@@ -259,7 +259,7 @@ export type PlaylistOperationPayloads = {
   delete_entry: { entry_id: string };
 };
 
-export type PlaylistOperationType = keyof PlaylistOperationPayloads;
+type PlaylistOperationType = keyof PlaylistOperationPayloads;
 
 /** One operation, before it's sent: the envelope adds its id and base revision. */
 export type PlaylistOp = {

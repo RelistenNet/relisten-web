@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link } from '@timber-js/app/client';
 
-export type TodayIndexItem = {
+type TodayIndexItem = {
   name: string;
   anchor: string;
   count: number;

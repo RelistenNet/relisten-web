@@ -318,7 +318,7 @@ export function remove(state: QueueState, key: string): QueueState {
 export const nextUpKey = (trackId: string, id: string) => `next:${trackId}:${id}`;
 
 /** Whether an entry was added by the listener (Play Next, Add to Queue) rather than a context's own. */
-export const isNextUpKey = (key: string) => key.startsWith('next:');
+const isNextUpKey = (key: string) => key.startsWith('next:');
 
 function unqueued(state: QueueState, items: QueueItem[]): QueueItem[] {
   const taken = new Set(compose(state).map((i) => i.key));

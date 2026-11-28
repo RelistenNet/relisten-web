@@ -46,7 +46,7 @@ export type FieldAction = {
 };
 
 /** A track a timestamp can point into. */
-export type TimestampTarget = { entryId: string; title: string; duration?: number };
+type TimestampTarget = { entryId: string; title: string; duration?: number };
 
 const selection = (t: HTMLTextAreaElement) => ({ start: t.selectionStart, end: t.selectionEnd });
 

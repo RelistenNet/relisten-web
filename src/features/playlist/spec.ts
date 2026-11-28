@@ -4,7 +4,7 @@ import type { ShowRow } from '@/ui/shows/rows';
 // A playlist's entries in authored order, as rows the page lays out (blocks.ts).
 
 /** A segment with a description gets a heading row above its entries; others run on unheaded. */
-export type PlaylistSegmentHeading = {
+type PlaylistSegmentHeading = {
   id: string;
   /** As written: the editor edits this. */
   description: string;

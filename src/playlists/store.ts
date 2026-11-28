@@ -40,7 +40,7 @@ import {
 import { newTypeId } from '@/domain/typeid';
 import { PlaylistWriteError, type PlaylistTransport } from './transport';
 
-export type DraftStatus = 'saved' | 'saving' | 'error';
+type DraftStatus = 'saved' | 'saving' | 'error';
 
 /**
  * How a save ended, for whatever needs the server caught up with the screen

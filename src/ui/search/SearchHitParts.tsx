@@ -34,7 +34,7 @@ export function KindIcon({ kind, className }: { kind: SearchKind; className?: st
   return <Icon aria-hidden className={cn('size-4 shrink-0 text-text-muted', className)} />;
 }
 
-export function Excerpt({ runs, className }: { runs: ExcerptRun[]; className?: string }) {
+function Excerpt({ runs, className }: { runs: ExcerptRun[]; className?: string }) {
   return (
     <span className={cn('line-clamp-2 text-text-secondary', className)}>
       {runs.map((run, i) =>

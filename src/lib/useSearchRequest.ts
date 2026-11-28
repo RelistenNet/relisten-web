@@ -19,7 +19,7 @@ const REQUEST_DEBOUNCE_MS = 180;
 /** The server's whole budget, fallback included, plus a second for the trip. */
 const FETCH_TIMEOUT_MS = SEARCH_BUDGET_MS + 1_000;
 
-export type SearchRequest = { query: string; results: Promise<SearchResults> };
+type SearchRequest = { query: string; results: Promise<SearchResults> };
 
 function fetchSearch(query: string, scope: SearchScope): Promise<SearchResults> {
   return fetch(searchSearchParams.href('/api/search', { q: query, scope }), {

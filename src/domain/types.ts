@@ -3,7 +3,7 @@
 // stay inside src/data.
 //
 /** Plays and listening hours over a recent window. */
-export type PopularityWindow = { plays: number; hours: number; hotScore: number };
+type PopularityWindow = { plays: number; hours: number; hotScore: number };
 
 export type Popularity = {
   momentumScore?: number;

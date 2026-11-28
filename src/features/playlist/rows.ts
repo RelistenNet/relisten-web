@@ -8,7 +8,7 @@ import type { PlaylistRow, PlaylistTrackRow } from './spec';
 // builds them on the client from its draft, so an edit lays out at once.
 
 /** A track's row, without the entry it's in (a playlist can hold a track twice). */
-export type ResolvedTrack = Omit<
+type ResolvedTrack = Omit<
   PlaylistTrackRow,
   'id' | 'position' | 'segmentId' | 'description' | 'prose' | 'segment' | 'kind' | 'queueKey'
 >;
@@ -50,7 +50,7 @@ export type PlaylistView = {
  * The editor marks the prose pending, and once its edits are saved asks the
  * server for a new render when any of it is here. The one place that decides.
  */
-export type Unresolved = { prose: string[]; tracks: string[] };
+type Unresolved = { prose: string[]; tracks: string[] };
 
 export function unresolved(content: PlaylistContent, resolved: PlaylistResolved): Unresolved {
   const missing = new Set(resolved.missing);

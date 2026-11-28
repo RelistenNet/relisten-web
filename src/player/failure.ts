@@ -12,7 +12,7 @@
 //     blocked one and a bad format alike, so it's the weakest signal.
 // ---------------------------------------------------------------------------
 
-export type FailureInput = {
+type FailureInput = {
   /** The file as the API gives it (archive.org, phish.in, …), to name the source. */
   mp3Url: string;
   /** Whether it was fetched through Relisten's audio proxy. */
@@ -24,7 +24,7 @@ export type FailureInput = {
   mediaErrorCode?: number;
 };
 
-export type Failure = { description: string };
+type Failure = { description: string };
 
 const SOURCE_NAMES: Record<string, string> = {
   'archive.org': 'archive.org',

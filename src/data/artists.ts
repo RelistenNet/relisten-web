@@ -14,7 +14,7 @@ import { defineResource, MINUTES } from './resource';
 
 // Artists and their per-artist lists (years, songs, venues).
 
-export type ArtistDirectory = {
+type ArtistDirectory = {
   artists: Artist[];
   bySlug: Map<string, Artist>;
   byId: Map<string, Artist>;

@@ -4,7 +4,7 @@
 // Pure, so tested (markdownEdits.test.ts). The stored text is always exactly what
 // these produce: nothing reformats it later.
 
-export type Selection = { start: number; end: number };
+type Selection = { start: number; end: number };
 
 /** Replace `range` with `text`, then select `select` (absolute, in the new text). */
 export type TextEdit = { range: Selection; text: string; select: Selection };
