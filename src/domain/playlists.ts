@@ -100,8 +100,13 @@ export interface PublicPlaylistListItemWire {
   duration_seconds: number;
   updated_at: string;
   follower_count: number;
-  /** Plays started from the playlist over its last 30 materialized UTC days. */
-  recent_play_count: number;
+  /**
+   * Plays and hours started from the playlist, per window (48h, 7d, 30d, 1y),
+   * as of `popularity_as_of`. Absent or null when it has none.
+   */
+  popularity?: {
+    windows?: Partial<Record<'48h' | '7d' | '30d' | '1y', { plays: number }>>;
+  } | null;
   /**
    * Typed v4 ids (`artist_…`) of the artists its tracks belong to, most tracks
    * first. Absent from User Services older than the field.

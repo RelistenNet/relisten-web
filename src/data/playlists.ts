@@ -285,7 +285,7 @@ const publicPlaylistPageCached = timberCache.data(
         duration: p.duration_seconds,
         updatedAt: p.updated_at,
         followerCount: p.follower_count,
-        recentPlayCount: p.recent_play_count,
+        recentPlayCount: p.popularity?.windows?.['30d']?.plays ?? 0,
         artistIds: p.artist_ids ?? [],
       })),
       nextCursor: body.next_cursor,
