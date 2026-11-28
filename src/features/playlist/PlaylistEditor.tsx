@@ -727,12 +727,6 @@ export default function PlaylistEditor({
           slots={slots}
           actions={
             <>
-              <PublishControl
-                beforePublish={unsavedNow}
-                playlistId={initial.playlistId}
-                publicCode={publicCode}
-                takenDown={takenDown}
-              />
               <Link
                 href={viewHref}
                 // With a save on its way, the playlist's page would read the old
@@ -749,6 +743,12 @@ export default function PlaylistEditor({
               >
                 Done
               </Link>
+              <PublishControl
+                beforePublish={unsavedNow}
+                playlistId={initial.playlistId}
+                publicCode={publicCode}
+                takenDown={takenDown}
+              />
             </>
           }
         />

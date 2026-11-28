@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import type { PlaylistSnapshotWire } from '@/domain/playlists';
+import { copyName, duplicateRequest } from './commands';
+
+const A = 'playlist_entry_01aaaaaaaaaaaaaaaaaaaaaaaa';
+const B = 'playlist_entry_01bbbbbbbbbbbbbbbbbbbbbbbb';
+
+const snapshot: PlaylistSnapshotWire = {
+  history_generation: 'g',
+  playlist_id: 'playlist_01cccccccccccccccccccccccc',
+  revision: 7,
+  archived: false,
+  updated_at: '2026-11-01T00:00:00Z',
+  metadata: { name: 'Fall 77', description: `Start [here](#entry=${B}&t=2:00)` },
+  segments: [
+    {
+      segment_id: 'playlist_segment_1',
+      rank: 'a',
+      description: 'The opener',
+      entries: [
+        {
+          entry_id: A,
+          track_id: 'track_1',
+          rank: 'a',
+          description: `then [jam](#entry=${B}&t=9:10)`,
+        },
+        { entry_id: B, track_id: null, rank: 'b', description: 'A note' },
+      ],
+    },
+    { segment_id: 'playlist_segment_2', rank: 'b', entries: [], description: null },
+  ],
+};
+
+describe('duplicateRequest', () => {
+  it('copies every segment and entry under fresh IDs, links following them', () => {
+    const request = duplicateRequest(snapshot);
+    expect(request.playlist_id).not.toBe(snapshot.playlist_id);
+    expect(request.metadata.name).toBe('Fall 77 copy');
+    // The empty segment is dropped: the server refuses one.
+    expect(request.segments).toHaveLength(1);
+    const [segment] = request.segments;
+    expect(segment.segment_id).not.toBe('playlist_segment_1');
+    expect(segment.description).toBe('The opener');
+    const [a, b] = segment.entries;
+    expect([a.entry_id, b.entry_id]).not.toContain(A);
+    expect([a.entry_id, b.entry_id]).not.toContain(B);
+    expect(a.track_id).toBe('track_1');
+    expect(b).not.toHaveProperty('track_id');
+    expect(a.description).toBe(`then [jam](#entry=${b.entry_id}&t=9:10)`);
+    expect(request.metadata.description).toBe(`Start [here](#entry=${b.entry_id}&t=2:00)`);
+  });
+
+  it('shortens the name, not the suffix, to fit', () => {
+    expect(copyName('x'.repeat(100))).toBe(`${'x'.repeat(95)} copy`);
+  });
+
+  it('counts an emoji as two, as the editor does, without splitting one', () => {
+    const name = copyName(`${'🎵'.repeat(48)}abcd`);
+    expect(name.length).toBeLessThanOrEqual(100);
+    expect(name).toBe(`${'🎵'.repeat(47)} copy`);
+    expect(copyName('🎵'.repeat(50))).toBe(`${'🎵'.repeat(47)} copy`);
+  });
+});

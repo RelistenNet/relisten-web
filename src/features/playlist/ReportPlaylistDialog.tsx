@@ -1,8 +1,7 @@
 'use client';
 
 import { usePathname } from '@timber-js/app/client';
-import { FlagIcon } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod/v4';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
@@ -37,8 +36,16 @@ const ReportForm = z.object({
  */
 type ReportState = { error: string; signIn?: boolean; reason: string } | null;
 
-export default function ReportPlaylist({ publicCode }: { publicCode: string }) {
-  const [open, setOpen] = useState(false);
+/** The report form, in a dialog (opened from the public page's ⋯ menu). */
+export default function ReportPlaylistDialog({
+  publicCode,
+  open,
+  onOpenChange: setOpen,
+}: {
+  publicCode: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const pathname = usePathname();
   const [state, report, pending] = useActionState(
     async (_prev: ReportState, form: FormData): Promise<ReportState> => {
@@ -63,52 +70,46 @@ export default function ReportPlaylist({ publicCode }: { publicCode: string }) {
   );
 
   return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="header-action-quiet">
-        <FlagIcon className="size-4" aria-hidden />
-        Report
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <form action={report} className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>Report this playlist</DialogTitle>
-              <DialogDescription>
-                What’s wrong with it? Reports go to the Relisten team.
-              </DialogDescription>
-            </DialogHeader>
-            <textarea
-              name="reason"
-              defaultValue={state?.reason}
-              aria-label="Reason"
-              rows={4}
-              maxLength={300}
-              required
-              autoFocus
-              aria-invalid={!!state?.error}
-              className="
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <form action={report} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>Report this playlist</DialogTitle>
+            <DialogDescription>
+              What’s wrong with it? Reports go to the Relisten team.
+            </DialogDescription>
+          </DialogHeader>
+          <textarea
+            name="reason"
+            defaultValue={state?.reason}
+            aria-label="Reason"
+            rows={4}
+            maxLength={300}
+            required
+            autoFocus
+            aria-invalid={!!state?.error}
+            className="
                 w-full resize-none rounded-lg bg-surface-raised px-2.5 py-2 text-sm ring-1
                 ring-hairline outline-none focus:ring-accent
               "
-            />
-            {state?.error && (
-              <p role="alert" className="m-0 text-sm text-red-500">
-                {state.error}{' '}
-                {state.signIn && (
-                  <a href={signInHref(pathname)} className="underline underline-offset-2">
-                    Sign in
-                  </a>
-                )}
-              </p>
-            )}
-            <DialogFooter>
-              <Button type="submit" disabled={pending}>
-                {pending ? 'Sending…' : 'Report'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
+          />
+          {state?.error && (
+            <p role="alert" className="m-0 text-sm text-red-500">
+              {state.error}{' '}
+              {state.signIn && (
+                <a href={signInHref(pathname)} className="underline underline-offset-2">
+                  Sign in
+                </a>
+              )}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? 'Sending…' : 'Report'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

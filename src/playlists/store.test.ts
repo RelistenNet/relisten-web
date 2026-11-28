@@ -40,6 +40,9 @@ function fakeServer(start = content) {
     publish: vi.fn(),
     setArchived: vi.fn(),
     report: vi.fn(),
+    follow: vi.fn(),
+    unfollow: vi.fn(),
+    copy: vi.fn(),
     snapshot: vi.fn(
       async () =>
         ({
