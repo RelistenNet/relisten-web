@@ -20,8 +20,10 @@ export default function GuideProse({
 }) {
   if (!blocks.length) return null;
   return (
-    // Blocks are spaced by the gap above each one, so the first sits flush.
-    <div className={cn('[&>*+*]:mt-2', className)}>{renderBlocks(blocks, renderSeek)}</div>
+    // Blocks are spaced by the gap above each one, so the first sits flush. A line's
+    // height: the blank line between them in Markdown, so opening the text in its
+    // field (a textarea, where that line shows as written) moves nothing.
+    <div className={cn('[&>*+*]:mt-[1lh]', className)}>{renderBlocks(blocks, renderSeek)}</div>
   );
 }
 
@@ -56,7 +58,8 @@ function renderBlocks(blocks: GuideBlock[], renderSeek?: RenderSeek): ReactNode[
             start={block.start}
             // ml-0: the global `li` rule indents list items.
             className={cn(
-              'm-0 pl-5 [&>li]:ml-0 [&>li+li]:mt-0.5',
+              // Items flush, as their lines are in Markdown.
+              'm-0 pl-5 [&>li]:ml-0',
               block.ordered ? 'list-decimal' : 'list-disc'
             )}
           >
@@ -72,7 +75,7 @@ function renderBlocks(blocks: GuideBlock[], renderSeek?: RenderSeek): ReactNode[
         return (
           <blockquote
             key={i}
-            className="m-0 border-l-2 border-text-primary/15 pl-3 text-text-secondary [&>*+*]:mt-2"
+            className="m-0 border-l-2 border-text-primary/15 pl-3 text-text-secondary [&>*+*]:mt-[1lh]"
           >
             {renderBlocks(block.children, renderSeek)}
           </blockquote>

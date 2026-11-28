@@ -367,7 +367,7 @@ function BoxFrame({ menu, onAddText }: { menu?: ReactNode; onAddText?: () => voi
 /**
  * Add Text, on a box's or a track's bottom edge at the left (under the titles),
  * over the row below, so showing it (on hover, focus, and always on touch) moves
- * nothing. `reveal`: which hover shows it.
+ * nothing; hidden while a field in it is open. `reveal`: which hover shows it.
  */
 function AddTextButton({ onClick, reveal }: { onClick: () => void; reveal: 'box' | 'row' }) {
   return (
@@ -382,9 +382,10 @@ function AddTextButton({ onClick, reveal }: { onClick: () => void; reveal: 'box'
           hover:brightness-125 focus-visible:opacity-100 focus-visible:outline-2
           focus-visible:outline-accent pointer-coarse:opacity-100
         `,
+        // Not while a field in it is open: that's the text being written.
         reveal === 'box'
-          ? 'group-focus-within/box:opacity-100 group-hover/box:opacity-100'
-          : 'group-focus-within/row:opacity-100 group-hover/row:opacity-100'
+          ? 'group-focus-within/box:opacity-100 group-hover/box:opacity-100 group-has-[textarea]/box:hidden'
+          : 'group-focus-within/row:opacity-100 group-hover/row:opacity-100 group-has-[textarea]/row:hidden'
       )}
     >
       <span aria-hidden>+</span> Add Text
