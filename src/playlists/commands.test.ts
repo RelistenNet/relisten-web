@@ -53,4 +53,11 @@ describe('duplicateRequest', () => {
   it('shortens the name, not the suffix, to fit', () => {
     expect(copyName('x'.repeat(100))).toBe(`${'x'.repeat(95)} copy`);
   });
+
+  it('counts an emoji as two, as the editor does, without splitting one', () => {
+    const name = copyName(`${'🎵'.repeat(48)}abcd`);
+    expect(name.length).toBeLessThanOrEqual(100);
+    expect(name).toBe(`${'🎵'.repeat(47)} copy`);
+    expect(copyName('🎵'.repeat(50))).toBe(`${'🎵'.repeat(47)} copy`);
+  });
 });

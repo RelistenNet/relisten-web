@@ -118,10 +118,19 @@ export async function copyPublicPlaylist(
 const NAME_LENGTH = 100;
 const COPY_SUFFIX = ' copy';
 
-/** "<name> copy", shortening the name rather than the suffix to fit. */
+/**
+ * "<name> copy", shortening the name rather than the suffix to fit. Measured in
+ * UTF-16 units, as the editor's limit is (the server counts code points, which
+ * is never more), and cut between code points, so an emoji isn't split.
+ */
 export function copyName(name: string): string {
   const room = NAME_LENGTH - COPY_SUFFIX.length;
-  return Array.from(name).slice(0, room).join('').trim() + COPY_SUFFIX;
+  let kept = '';
+  for (const char of name) {
+    if (kept.length + char.length > room) break;
+    kept += char;
+  }
+  return kept.trim() + COPY_SUFFIX;
 }
 
 /**
