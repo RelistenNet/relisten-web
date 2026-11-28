@@ -11,6 +11,7 @@ import {
   type LibrarySnapshotWire,
   type PlaylistContent,
   type PlaylistSnapshotWire,
+  type PlaylistPopularityWire,
   type PlaylistSummaryWire,
   type PublicPlaylistListWire,
   type PublicPlaylistSnapshotWire,
@@ -214,29 +215,59 @@ export type PlaylistListRow = {
   status?: OwnPlaylistStatus;
 };
 
-export type PlaylistListArtist = { slug: string; name: string };
+export type PlaylistListArtist = { id: string; slug: string; name: string };
 
 /** A description as the listing shows it: one line of plain text, or absent. */
 const listingSummary = (description: string | null | undefined) =>
   (description && oneLine(sanitizeGuide(description, { kind: 'playlist' }))) || undefined;
 
-/** The listener's own playlists as listing rows, by id (their page shows their controls). */
-export const ownPlaylistRows = (owned: PlaylistSummaryWire[]): PlaylistListRow[] =>
-  owned.map((p) => ({
-    playlistId: p.playlist_id,
-    playlist: p.playlist_id,
-    name: p.name,
-    summary: listingSummary(p.description),
-    trackCount: p.track_count ?? p.entry_count,
-    updatedAt: p.updated_at,
-    status: p.taken_down
-      ? 'taken-down'
-      : p.archived
-        ? 'archived'
-        : p.published
-          ? 'published'
-          : 'private',
-  }));
+/** Plays over the last 30 days: none yet when it has no popularity snapshot. */
+const plays30d = (popularity: PlaylistPopularityWire | null | undefined) =>
+  popularity?.windows?.['30d']?.plays ?? 0;
+
+type ArtistNames = Map<string, { id: string; slug: string; name: string }>;
+
+/** Artists by id, named from the directory. An id it doesn't know (no slug) is left out. */
+const namedArtists = (ids: string[], byId: ArtistNames): PlaylistListArtist[] =>
+  ids.flatMap((id) => {
+    const a = byId.get(id);
+    return a ? [{ id: a.id, slug: a.slug, name: a.name }] : [];
+  });
+
+/** The artist directory's names by id, or none when it's down: rows render unnamed. */
+const artistNames = async (): Promise<ArtistNames> =>
+  (await getArtistDirectory().catch(() => null))?.byId ?? new Map();
+
+/**
+ * The listener's own playlists as listing rows, by id (their page shows their
+ * controls). Plays and followers only while it's public, as the public listing
+ * counts them.
+ */
+export async function ownPlaylistRows(owned: PlaylistSummaryWire[]): Promise<PlaylistListRow[]> {
+  const byId = owned.some((p) => p.artist_ids?.length) ? await artistNames() : new Map();
+  return owned.map((p) => {
+    const isPublic = p.follower_count != null;
+    return {
+      playlistId: p.playlist_id,
+      playlist: p.playlist_id,
+      name: p.name,
+      summary: listingSummary(p.description),
+      trackCount: p.track_count ?? p.entry_count,
+      duration: p.duration_seconds,
+      updatedAt: p.updated_at,
+      followerCount: p.follower_count ?? undefined,
+      recentPlayCount: isPublic ? plays30d(p.popularity) : undefined,
+      artists: p.artist_ids && namedArtists(p.artist_ids, byId),
+      status: p.taken_down
+        ? 'taken-down'
+        : p.archived
+          ? 'archived'
+          : p.published
+            ? 'published'
+            : 'private',
+    };
+  });
+}
 
 /** The sorts the listing offers: last update, plays over the last 30 days, followers. */
 export type PublicPlaylistSort = 'recent' | 'plays' | 'followers';
@@ -285,7 +316,7 @@ const publicPlaylistPageCached = timberCache.data(
         duration: p.duration_seconds,
         updatedAt: p.updated_at,
         followerCount: p.follower_count,
-        recentPlayCount: p.popularity?.windows?.['30d']?.plays ?? 0,
+        recentPlayCount: plays30d(p.popularity),
         artistIds: p.artist_ids ?? [],
       })),
       nextCursor: body.next_cursor,
@@ -316,16 +347,11 @@ export const getPublicPlaylistPage = requestCache(
       if (err instanceof UserServiceError && err.status === 422) return null;
       throw err;
     }
-    // The names are extra: without the directory the listing still renders, unnamed.
-    // An id the directory doesn't know (an artist without a slug) is left out.
-    const byId = (await getArtistDirectory().catch(() => null))?.byId ?? new Map();
+    const byId = await artistNames();
     return {
       rows: page.rows.map(({ artistIds, ...row }) => ({
         ...row,
-        artists: artistIds.flatMap((id) => {
-          const a = byId.get(id);
-          return a ? [{ slug: a.slug, name: a.name }] : [];
-        }),
+        artists: namedArtists(artistIds, byId),
       })),
       nextCursor: page.nextCursor,
     };

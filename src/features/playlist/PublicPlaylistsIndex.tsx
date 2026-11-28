@@ -1,3 +1,5 @@
+import { tz } from '@date-fns/tz';
+import { differenceInCalendarDays, formatDistanceToNowStrict } from 'date-fns';
 import { Fragment } from 'react';
 import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
@@ -84,7 +86,49 @@ const STATUS: Record<OwnPlaylistStatus, { label: string; icon: LucideIcon }> = {
 
 const playlistHref = (p: PlaylistListRow) =>
   href('/playlists/[playlist]', { playlist: p.playlist });
-const count = (n: number | undefined) => (n === undefined ? '—' : numberFormat.format(n));
+/** "—" where the count doesn't apply (not public); a zero dimmed, so the real counts stand out. */
+const count = (n: number | undefined) =>
+  n === undefined ? (
+    '—'
+  ) : n === 0 ? (
+    <span className="text-text-muted/40">0</span>
+  ) : (
+    numberFormat.format(n)
+  );
+
+/** In calendar days: "Today", "Yesterday", "3 days ago", then months and years; the date on hover. */
+const updated = (iso: string) => {
+  const date = new Date(iso);
+  // UTC days, as the date on hover is.
+  const days = differenceInCalendarDays(new Date(), date, { in: tz('UTC') });
+  const label =
+    days <= 0
+      ? 'Today'
+      : days === 1
+        ? 'Yesterday'
+        : days < 30
+          ? `${days} days ago`
+          : formatDistanceToNowStrict(date, { addSuffix: true, roundingMethod: 'floor' });
+  return (
+    <time dateTime={iso} title={dateFormat.format(date)}>
+      {label}
+    </time>
+  );
+};
+
+/** The main artist's cover, or a plain one while it names no artists. */
+function PlaylistCover({ artists }: { artists?: PlaylistListArtist[] }) {
+  const main = artists?.[0];
+  if (main) return <ArtistCover artist={main} size="sm" />;
+  return (
+    <div
+      aria-hidden
+      className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-hover text-text-muted"
+    >
+      <ListMusicIcon className="size-4" />
+    </div>
+  );
+}
 
 /** How many artists a row names before "+N". */
 const SHOWN_ARTISTS = 2;
@@ -134,33 +178,36 @@ const columns: Column<PlaylistListRow>[] = [
     label: 'Playlist',
     cell: (p) => {
       return (
-        <span className="flex min-w-0 flex-col">
-          <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
-            {p.name}
-          </Link>
-          {!!p.artists?.length && (
-            <span className="truncate text-sm text-text-secondary">
-              {/* Linked on wider screens; on phones the row's own link is the tap target. */}
-              <span className="max-sm:hidden">
-                <ArtistList artists={p.artists} linked />
-              </span>
-              <span className="sm:hidden">
-                <ArtistList artists={p.artists} />
-              </span>
-            </span>
-          )}
-          {(p.creator || p.summary) && (
-            <span className="truncate text-sm text-text-muted">
-              {/* The author column is hidden on phones: name them here instead. */}
-              {p.creator && (
-                <span className="sm:hidden">
-                  By {p.creator}
-                  {p.summary && ' · '}
+        <span className="flex min-w-0 items-center gap-3">
+          <PlaylistCover artists={p.artists} />
+          <span className="flex min-w-0 flex-col">
+            <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
+              {p.name}
+            </Link>
+            {!!p.artists?.length && (
+              <span className="truncate text-sm text-text-secondary">
+                {/* Linked on wider screens; on phones the row's own link is the tap target. */}
+                <span className="max-sm:hidden">
+                  <ArtistList artists={p.artists} linked />
                 </span>
-              )}
-              {p.summary}
-            </span>
-          )}
+                <span className="sm:hidden">
+                  <ArtistList artists={p.artists} />
+                </span>
+              </span>
+            )}
+            {(p.creator || p.summary) && (
+              <span className="truncate text-sm text-text-muted">
+                {/* The author column is hidden on phones: name them here instead. */}
+                {p.creator && (
+                  <span className="sm:hidden">
+                    By {p.creator}
+                    {p.summary && ' · '}
+                  </span>
+                )}
+                {p.summary}
+              </span>
+            )}
+          </span>
         </span>
       );
     },
@@ -233,7 +280,7 @@ const columns: Column<PlaylistListRow>[] = [
     align: 'right',
     width: 'w-32',
     hideBelow: 'sm',
-    cell: (p) => dateFormat.format(new Date(p.updatedAt)),
+    cell: (p) => updated(p.updatedAt),
   },
 ];
 
@@ -248,7 +295,20 @@ const PUBLISHED_COLUMNS = [
   'followers',
   'updated',
 ];
-const OWN_COLUMNS = ['play', 'name', 'status', 'tracks', 'updated'];
+// Their own: the same, with whether it's public in place of who made it (them).
+const OWN_COLUMNS = PUBLISHED_COLUMNS.map((id) => (id === 'author' ? 'status' : id));
+
+/**
+ * Their own, sorted by a column, most first as the User Service sorts. Plays
+ * and followers count only while it's public: the rest go last, by update.
+ */
+function sortOwn(rows: PlaylistListRow[], sort: string): PlaylistListRow[] {
+  if (sort === 'updated') return rows;
+  const key = (p: PlaylistListRow) =>
+    (sort === 'plays' ? p.recentPlayCount : p.followerCount) ?? -1;
+  // Stable: ties keep the library's most-recently-updated order.
+  return rows.toSorted((a, b) => key(b) - key(a));
+}
 
 type View = {
   rows: PlaylistListRow[];
@@ -269,18 +329,19 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
   const signedIn = sessionCookie.get() !== null;
 
   let view: View;
+  const sortId = params.sort?.replace(/^-/, '') ?? '';
   if (mine) {
-    // Most recently updated first, as the library comes; it has nothing else to sort by.
+    // The library comes whole, most recently updated first: sorted here, the same ways.
     const library = await getPlaylistLibrary().catch(denyIfUnavailable);
     if (!library) redirect(signInPageHref(myPlaylistsHref()));
+    const sort = Object.hasOwn(API_SORTS, sortId) ? sortId : 'updated';
     view = {
-      rows: ownPlaylistRows(library.owned),
-      sort: 'updated',
+      rows: sortOwn(await ownPlaylistRows(library.owned), sort),
+      sort,
       columns: OWN_COLUMNS,
       nextCursor: null,
     };
   } else {
-    const sortId = params.sort?.replace(/^-/, '') ?? '';
     const sort = Object.hasOwn(API_SORTS, sortId) ? sortId : spec.defaultSort.id;
     const page = await getPublicPlaylistPage(API_SORTS[sort], artist?.id, params.cursor).catch(
       denyIfUnavailable
@@ -337,16 +398,8 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
         <DataTable
           pathname={pathname}
           // Only the sort (and whose): a header link starts its order from the first page.
-          params={mine ? { scope: 'mine' } : { sort: params.sort }}
-          spec={
-            mine
-              ? {
-                  ...spec,
-                  sorts: { updated: spec.sorts.updated },
-                  defaultSort: { id: 'updated', dir: 'desc' },
-                }
-              : spec
-          }
+          params={mine ? { scope: 'mine', sort: params.sort } : { sort: params.sort }}
+          spec={mine ? { ...spec, defaultSort: { id: 'updated', dir: 'desc' } } : spec}
           result={result}
           columns={columns.filter((c) => view.columns.includes(c.id))}
           rowKey={(p) => p.playlistId}

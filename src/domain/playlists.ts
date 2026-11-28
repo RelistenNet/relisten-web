@@ -6,6 +6,14 @@ import { z } from 'zod/v4';
 // pages render the view built in src/features/playlist, not these.
 
 /** Only the fields the web reads; the contract has more. */
+/**
+ * Plays started from a playlist, per window (48h, 7d, 30d, 1y), as of the
+ * row's `popularity_as_of`.
+ */
+export interface PlaylistPopularityWire {
+  windows?: Partial<Record<'48h' | '7d' | '30d' | '1y', { plays: number }>>;
+}
+
 export interface PlaylistSummaryWire {
   playlist_id: string;
   name: string;
@@ -20,6 +28,14 @@ export interface PlaylistSummaryWire {
   public_code?: string | null;
   published?: boolean;
   taken_down?: boolean;
+  /** Set while it's public (published, not archived or taken down); null otherwise. */
+  follower_count?: number | null;
+  /** While it's public; absent or null when it has no snapshot yet. */
+  popularity?: PlaylistPopularityWire | null;
+  /** Seconds of its catalog tracks. Absent from User Services older than the field. */
+  duration_seconds?: number;
+  /** Typed ids (`artist_…`), most tracks first. Absent from User Services older than the field. */
+  artist_ids?: string[];
 }
 
 export interface PublicPlaylistOwnerWire {
@@ -100,13 +116,7 @@ export interface PublicPlaylistListItemWire {
   duration_seconds: number;
   updated_at: string;
   follower_count: number;
-  /**
-   * Plays and hours started from the playlist, per window (48h, 7d, 30d, 1y),
-   * as of `popularity_as_of`. Absent or null when it has none.
-   */
-  popularity?: {
-    windows?: Partial<Record<'48h' | '7d' | '30d' | '1y', { plays: number }>>;
-  } | null;
+  popularity?: PlaylistPopularityWire | null;
   /**
    * Typed v4 ids (`artist_…`) of the artists its tracks belong to, most tracks
    * first. Absent from User Services older than the field.
