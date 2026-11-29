@@ -416,3 +416,54 @@ describe('text whose block went elsewhere', () => {
     await expect(settled).resolves.toMatchObject({ kind: 'refused' });
   });
 });
+
+describe('ways out of a failed save', () => {
+  beforeEach(() => vi.useFakeTimers());
+  it('sends an undo made after a failed save, like an edit', async () => {
+    const server = fakeServer();
+    const store = createDraftStore(content, { transport: server.transport, newId: ids() });
+    store.edit(op('update_metadata', { name: 'Renamed' }));
+    await settle();
+    server.failNext(new PlaylistWriteError('unavailable'));
+    store.edit(op('delete_entry', { entry_id: 'e1' }));
+    await settle();
+    expect(store.getState().status).toBe('error');
+    store.undo(); // the delete
+    expect(store.getState().status).toBe('saving');
+    await settle();
+    expect(store.getState().status).toBe('saved');
+    expect(shape(server.server)).toBe(shape(store.getState().content));
+    expect(server.server.name).toBe('Renamed');
+  });
+
+  it.each([
+    ['archived', new PlaylistWriteError('archived', undefined, 409)],
+    ['not-found', new PlaylistWriteError('not-found', undefined, 404)],
+  ] as const)('stops, with nothing to retry, once the playlist is %s', async (reason, error) => {
+    const server = fakeServer();
+    const store = createDraftStore(content, { transport: server.transport, newId: ids() });
+    server.failNext(error);
+    store.edit(op('delete_entry', { entry_id: 'e1' }));
+    await settle();
+    expect(store.getState()).toMatchObject({ status: 'gone', gone: reason, canUndo: false });
+    // Still shown, but nothing more is taken or sent, and settling says why.
+    expect(shape(store.getState().content)).toBe('s2:e2');
+    expect(() => store.edit(op('update_metadata', { name: 'More' }))).toThrow();
+    const settled = store.settle();
+    await settle();
+    await expect(settled).resolves.toEqual({ kind: 'gone', reason });
+    expect(server.batches).toHaveLength(1);
+  });
+
+  it('stops when the playlist is gone by the time a conflict refetches it', async () => {
+    const server = fakeServer();
+    const store = createDraftStore(content, { transport: server.transport, newId: ids() });
+    server.failNext(new PlaylistWriteError('conflict'));
+    vi.mocked(server.transport.snapshot).mockRejectedValueOnce(
+      new PlaylistWriteError('not-found', undefined, 404)
+    );
+    store.edit(op('delete_entry', { entry_id: 'e1' }));
+    await settle();
+    expect(store.getState()).toMatchObject({ status: 'gone', gone: 'not-found' });
+  });
+});

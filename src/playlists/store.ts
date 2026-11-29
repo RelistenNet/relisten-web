@@ -7,7 +7,8 @@
 //   idle ──edit──▶ sending ──saved──▶ idle (or sending again, if more is queued)
 //                     │ ├──conflict──▶ rebasing ──▶ sending (replayed on the new base)
 //                     │ └──refused (422)──▶ idle (the batch is dropped; `refused` says so)
-//                     └──anything else──▶ failed ──retry or edit──▶ sending
+//                     ├──archived or not found──▶ gone (nothing more can be saved)
+//                     └──anything else──▶ failed ──retry, edit or undo──▶ sending
 //
 // Edits address IDs, not positions, so a batch replayed after someone else's
 // save still fits. One batch is in flight at a time; edits made meanwhile wait
@@ -40,7 +41,15 @@ import {
 import { newTypeId } from '@/domain/typeid';
 import { PlaylistWriteError, type PlaylistTransport } from './transport';
 
-type DraftStatus = 'saved' | 'saving' | 'error';
+/**
+ * `gone`: the playlist was archived or deleted elsewhere (or isn't this listener's
+ * any more). Nothing more can be saved, so there's nothing to retry: the way out is
+ * leaving the editor.
+ */
+type DraftStatus = 'saved' | 'saving' | 'error' | 'gone';
+
+/** Why nothing more can be saved, in `gone`. */
+export type GoneReason = 'archived' | 'not-found';
 
 /**
  * How a save ended, for whatever needs the server caught up with the screen
@@ -50,7 +59,8 @@ type DraftStatus = 'saved' | 'saving' | 'error';
 export type Settled =
   | { kind: 'saved' }
   | { kind: 'failed'; error: PlaylistWriteError }
-  | { kind: 'refused'; refusal: Refusal };
+  | { kind: 'refused'; refusal: Refusal }
+  | { kind: 'gone'; reason: GoneReason };
 
 /**
  * Text that didn't make it, handed back: refused (422: as written, the server won't
@@ -64,6 +74,8 @@ export type DraftState = {
   status: DraftStatus;
   /** Why the last save failed, while status is `error` (Retry sends it again). */
   error?: PlaylistWriteError;
+  /** Why nothing more can be saved, while status is `gone`. */
+  gone?: GoneReason;
   /**
    * The last batch the server refused, until the next edit: the editor says why
    * and reopens the text it came from. Nothing is left unsaved by it.
@@ -79,7 +91,8 @@ export type DraftStore = {
    * Applies edits now, in order, as one undo step, and sends them. Edits that
    * change nothing are left out. Throws PlaylistOpError, applying none of them,
    * for an edit the server would refuse outright (a text entry with no text, a
-   * nameless playlist). Returns the ones it applied: one that changed nothing here
+   * nameless playlist), and for any edit once the playlist is `gone`. Returns the
+   * ones it applied: one that changed nothing here
    * (its target or parent is gone) isn't among them.
    */
   edit(...ops: PlaylistOp[]): PlaylistOp[];
@@ -152,6 +165,7 @@ type Context = {
   conflicts: number;
   error?: PlaylistWriteError;
   refused?: Refusal;
+  gone?: GoneReason;
 };
 
 type Event =
@@ -162,6 +176,12 @@ type Event =
 
 const asWriteError = (err: unknown) =>
   err instanceof PlaylistWriteError ? err : new PlaylistWriteError('unavailable');
+
+/** Whether a save's error means nothing more can be saved, and why. */
+const goneReason = (err: unknown): GoneReason | undefined => {
+  const { kind } = asWriteError(err);
+  return kind === 'archived' || kind === 'not-found' ? kind : undefined;
+};
 
 /**
  * Applies operations as the server would, skipping one it would refuse. (A
@@ -210,6 +230,7 @@ function draftMachine(transport: PlaylistTransport) {
       conflict: ({ context }, error: unknown) =>
         asWriteError(error).kind === 'conflict' && context.conflicts < MAX_CONFLICTS,
       refused: (_, error: unknown) => asWriteError(error).kind === 'invalid',
+      gone: (_, error: unknown) => goneReason(error) !== undefined,
     },
     actions: {
       enqueue: assign(({ context, event }) =>
@@ -244,6 +265,13 @@ function draftMachine(transport: PlaylistTransport) {
       fail: assign(({ context }, error: unknown) => ({
         ...requeue(context),
         error: asWriteError(error),
+        conflicts: 0,
+      })),
+      // Kept on screen, as in `failed`, but there's nowhere to send them.
+      becomeGone: assign(({ context }, error: unknown) => ({
+        ...requeue(context),
+        gone: goneReason(error),
+        undo: [],
         conflicts: 0,
       })),
     },
@@ -318,6 +346,11 @@ function draftMachine(transport: PlaylistTransport) {
                 undo: [],
               })),
             },
+            {
+              guard: { type: 'gone', params: ({ event }) => event.error },
+              target: 'gone',
+              actions: { type: 'becomeGone', params: ({ event }) => event.error },
+            },
             { target: 'failed', actions: { type: 'fail', params: ({ event }) => event.error } },
           ],
         },
@@ -334,18 +367,28 @@ function draftMachine(transport: PlaylistTransport) {
               conflicts: context.conflicts + 1,
             })),
           },
-          onError: {
-            target: 'failed',
-            actions: { type: 'fail', params: ({ event }) => event.error },
-          },
+          onError: [
+            {
+              guard: { type: 'gone', params: ({ event }) => event.error },
+              target: 'gone',
+              actions: { type: 'becomeGone', params: ({ event }) => event.error },
+            },
+            { target: 'failed', actions: { type: 'fail', params: ({ event }) => event.error } },
+          ],
         },
       },
-      // Edits are kept, shown, and sent again on Retry or the next edit.
+      // Edits are kept, shown, and sent again on Retry, the next edit or an undo.
       failed: {
         on: {
           RETRY: 'sending',
           EDIT: { target: 'sending', actions: 'enqueue' },
+          UNDO: { target: 'sending', actions: 'enqueueUndo' },
         },
+      },
+      // Archived or deleted elsewhere: what's on screen stays, but nothing more is
+      // taken or sent (the store's edit() refuses first; these are the backstop).
+      gone: {
+        on: { EDIT: {}, UNDO: {}, RETRY: {} },
       },
     },
   });
@@ -355,11 +398,18 @@ type DraftActor = ActorRefFrom<ReturnType<typeof draftMachine>>;
 type DraftSnapshot = SnapshotFrom<ReturnType<typeof draftMachine>>;
 
 function stateOf(snapshot: DraftSnapshot): DraftState {
-  const { base, inflight, queue, undo, error, refused } = snapshot.context;
+  const { base, inflight, queue, undo, error, refused, gone } = snapshot.context;
   return {
     content: replay(replay(base, inflight), queue),
-    status: snapshot.matches('idle') ? 'saved' : snapshot.matches('failed') ? 'error' : 'saving',
+    status: snapshot.matches('idle')
+      ? 'saved'
+      : snapshot.matches('failed')
+        ? 'error'
+        : snapshot.matches('gone')
+          ? 'gone'
+          : 'saving',
     error: snapshot.matches('failed') ? error : undefined,
+    gone: snapshot.matches('gone') ? gone : undefined,
     refused,
     canUndo: undo.length > 0,
   };
@@ -404,6 +454,7 @@ function settled(actor: DraftActor): Promise<Settled> {
         );
       else if (s.matches('failed'))
         resolve({ kind: 'failed', error: error ?? new PlaylistWriteError('unavailable') });
+      else if (s.matches('gone')) resolve({ kind: 'gone', reason: s.context.gone ?? 'not-found' });
       else return false;
       return true;
     };
@@ -452,6 +503,10 @@ export function createDraftStore(
     edit(...ops) {
       // Worked out against what's shown, each op on top of the last; any refusal
       // throws before anything is sent.
+      if (actor.getSnapshot().matches('gone'))
+        throw new PlaylistOpError(
+          'This playlist was archived or removed elsewhere, so edits here can’t be saved.'
+        );
       let content = getState().content;
       const applied: PlaylistOp[] = [];
       const steps: UndoStep[] = [];

@@ -30,11 +30,13 @@ import { toast } from 'sonner';
 import { applyOp, PlaylistOpError } from '@/domain/playlistOps';
 import { type PlaylistContent, PlaylistName, type PlaylistOp } from '@/domain/playlists';
 import cn from '@/lib/cn';
+import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
 import { TOASTER_ID } from '@/player/toasts';
 import {
   createDraftStore,
   type DraftState,
   type DraftStore,
+  type GoneReason,
   type Refusal,
   type Settled,
 } from '@/playlists/store';
@@ -155,7 +157,14 @@ const tracksAt = (content: PlaylistContent, open: AddingTracks) =>
  */
 const REMOVED_TOAST = 'playlist-removed';
 
-const notify = (message: string) => toast.error(message, { toasterId: TOASTER_ID });
+/**
+ * The one toast saying the playlist is gone (archived or deleted elsewhere): an edit
+ * refused for it, then the editor closing, say it once between them, not twice.
+ */
+const GONE_TOAST = 'playlist-gone';
+
+const notify = (message: string, id?: string) =>
+  toast.error(message, { toasterId: TOASTER_ID, id });
 
 export default function PlaylistEditor({
   initial,
@@ -203,10 +212,10 @@ export default function PlaylistEditor({
     (waiting && reopenAt
       ? { ...reopenAt, draft: waiting.text, error: waiting.error, waiting: waiting.id }
       : null);
+  // How many wait, for what reads it outside a render (leaving, Done, the editor
+  // closing). Kept beside `unsent`, where it changes, not after a render: text
+  // handed over as the editor closes waits in a component that won't render again.
   const unsentCount = useRef(0);
-  useEffect(() => {
-    unsentCount.current = unsent.length;
-  }, [unsent]);
   /**
    * Whether what's on screen is all saved, once what's on its way settles; if not,
    * why. The one check before Publish and Done: a save that failed or was refused,
@@ -241,16 +250,33 @@ export default function PlaylistEditor({
         if (hit) wait({ ...hit, error: refused.error.detail, refused: refused.kind === 'refused' });
       }
     },
-    // Closed (the nav bar, Back, a link) with a save on its way: once it's in, the
-    // page now showing reads it again; if it didn't make it, say so.
+    // Closing (the nav bar, Back, a link), once open fields have handed their text
+    // over: text that couldn't land has nowhere to wait any more, so say so.
+    onClosing: () => {
+      if (unsentCount.current) notify('Some text you wrote wasn’t saved.');
+    },
+    // Closed with a save on its way: once it's in, the page now showing reads it
+    // again; if it didn't make it, say so.
     onClosed: (settled) => {
       const reason = unsavedReason(settled);
-      if (reason) notify(reason);
+      if (reason) notify(reason, settled.kind === 'gone' ? GONE_TOAST : undefined);
       else router.refresh();
     },
   });
   // The server's render of saved edits on its way back (router.refresh()).
   const refreshing = usePendingNavigation((to, from) => to.href === from.href);
+  // Whether the editor is still what's open: mounted, with no navigation away on its
+  // way. Done reads it after waiting on a save, so it never pulls you back.
+  const leaving = usePendingNavigation((to, from) => to.href !== from.href);
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = !leaving;
+    return () => {
+      here.current = false;
+    };
+  }, [leaving]);
+  // Archived or deleted elsewhere: nothing more saves, and this is the way out.
+  const exit = state.gone && goneExit(state.gone, viewHref);
 
   // The playlist as laid out. A move (anything that rearranges it: a drop, a menu's
   // move, a removal, an undo) is made in a transition typed MOVE: until that renders,
@@ -285,22 +311,17 @@ export default function PlaylistEditor({
       return store.edit(...ops.filter((op) => op !== null));
     } catch (err) {
       if (!(err instanceof PlaylistOpError)) throw err;
-      notify(err.message);
+      notify(err.message, store.getState().status === 'gone' ? GONE_TOAST : undefined);
       return [];
     }
   };
   const edit = (...ops: (PlaylistOp | null)[]) => asMove(() => apply(ops));
   const editText = (op: PlaylistOp) => apply([op]);
   const content = state.content;
+  // Not saving, and not about to on its own: failed (Retry), or gone.
+  const stuck = state.status === 'error' || state.status === 'gone';
   const root = useRef<HTMLDivElement>(null);
   useWarnBeforeLeaving(store, root, unsentCount);
-  // Leaving within the site with text that didn't make it: say so (it's not saved).
-  useEffect(
-    () => () => {
-      if (unsentCount.current) notify('Some text you wrote wasn’t saved.');
-    },
-    []
-  );
   // What's being dragged: the flow lays out its drop zones while it is.
   const [dragging, setDragging] = useState<DragSource | null>(null);
   // Where the composer is: after a row's key ('end' for the Add zone at the end).
@@ -357,6 +378,7 @@ export default function PlaylistEditor({
         ? { kind, owner: draft.from.owner }
         : { kind, after: draft.from.after, into: draft.from.into };
     const id = ++drafts.current;
+    unsentCount.current++;
     setUnsent((list) => [...list, { ...draft, from, id }]);
   };
 
@@ -385,7 +407,10 @@ export default function PlaylistEditor({
     // (the server would only refuse it again).
     if (draft && text === draft.text && (how === 'interrupted' || draft.refused)) return close();
     // Closed: it's done waiting (sent, kept anew below, or discarded).
-    if (draft) setUnsent((list) => list.filter((u) => u.id !== draft.id));
+    if (draft) {
+      unsentCount.current--;
+      setUnsent((list) => list.filter((u) => u.id !== draft.id));
+    }
     close();
     if (text === null) return;
     const op = toOp(store.getState().content, text);
@@ -543,11 +568,11 @@ export default function PlaylistEditor({
 
     editProse: (owner) => setEditing({ kind: 'prose', owner }),
 
-    saving: state.status !== 'error',
+    saving: !stuck,
 
     // Waiting on the server's render, unless saving it failed (the toolbar says so).
     prosePending: (owner) =>
-      state.status !== 'error' &&
+      !stuck &&
       view.unresolved.prose.includes(owner.kind === 'playlist' ? PLAYLIST_PROSE : owner.id),
 
     // A card's Edit menu, in the read view's ⋯ place.
@@ -697,7 +722,12 @@ export default function PlaylistEditor({
 
     toolbar: (
       <div className="flex items-center gap-2 text-sm">
-        <SaveStatus state={state} refreshing={refreshing} onRetry={() => store.retry()} />
+        <SaveStatus
+          state={state}
+          refreshing={refreshing}
+          exit={exit}
+          onRetry={() => store.retry()}
+        />
         {!content.description && (
           <button
             type="button"
@@ -728,13 +758,20 @@ export default function PlaylistEditor({
           actions={
             <>
               <Link
-                href={viewHref}
+                // Gone elsewhere, there's nothing to wait for: Done is the way out
+                // (and closing says what wasn't saved).
+                href={exit ? exit.href : viewHref}
                 // With a save on its way, the playlist's page would read the old
                 // version: wait for it. With anything unsaved, stay, saying why.
                 onNavigate={(e) => {
-                  if (store.getState().status === 'saved' && !unsent.length) return;
+                  const { status } = store.getState();
+                  if (status === 'gone' || (status === 'saved' && !unsent.length)) return;
                   e.preventDefault();
+                  // A save can take a while (retries): by the time it's in, you may
+                  // have gone elsewhere, and Done mustn't pull you back.
+                  const from = window.location.href;
                   void unsavedNow().then((reason) => {
+                    if (!here.current || window.location.href !== from) return;
                     if (reason) notify(reason);
                     else void router.push(viewHref);
                   });
@@ -774,6 +811,8 @@ function unsavedReason(settled: Settled): string | null {
   switch (settled.kind) {
     case 'saved':
       return null;
+    case 'gone':
+      return `${GONE_MESSAGE[settled.reason]}: your latest edits weren’t saved.`;
     case 'refused':
       return `Your latest edit wasn’t saved: ${settled.refusal.error.detail ?? 'it was refused'}.`;
     case 'failed':
@@ -781,6 +820,21 @@ function unsavedReason(settled: Settled): string | null {
         ? 'Your latest edits aren’t saved: sign in, then Retry.'
         : 'Your latest edits aren’t saved yet. Retry them first.';
   }
+}
+
+const GONE_MESSAGE: Record<GoneReason, string> = {
+  'archived': 'This playlist was archived elsewhere',
+  'not-found': 'This playlist was deleted, or isn’t yours to edit',
+};
+
+/**
+ * Where to go once the playlist can't be edited: its page, archived (where it can
+ * be unarchived), or your playlists, when it's gone.
+ */
+function goneExit(reason: GoneReason, viewHref: string) {
+  return reason === 'archived'
+    ? { href: viewHref, label: 'Open Playlist' }
+    : { href: myPlaylistsHref(), label: 'My Playlists' };
 }
 
 /**
@@ -795,11 +849,14 @@ function useStoreEvents(
   handlers: {
     onSaved: () => void;
     onRefused: (refused: Refusal) => void;
+    /** Closing, after open fields have handed their text over. */
+    onClosing: () => void;
     onClosed: (settled: Settled) => void;
   }
 ) {
   const onSaved = useEffectEvent(handlers.onSaved);
   const onRefused = useEffectEvent(handlers.onRefused);
+  const onClosing = useEffectEvent(handlers.onClosing);
   const onClosed = useEffectEvent(handlers.onClosed);
   useEffect(() => {
     let previous = store.getState();
@@ -815,6 +872,7 @@ function useStoreEvents(
       // still on its way.
       // oxlint-disable-next-line react-hooks/exhaustive-deps -- the fields open now, on purpose
       for (const handOver of openFieldsRef.current) handOver();
+      onClosing();
       if (store.getState().status !== 'saved') void store.settle().then(onClosed);
     };
   }, [store, openFieldsRef]);
@@ -849,29 +907,34 @@ function useWarnBeforeLeaving(
 function SaveStatus({
   state,
   refreshing,
+  exit,
   onRetry,
 }: {
   state: DraftState;
   /** Saved, and the server's render of it is on its way. */
   refreshing: boolean;
+  /** Where to go once it's gone (archived or deleted elsewhere). */
+  exit?: { href: string; label: string } | false;
   onRetry: () => void;
 }) {
+  if (state.status === 'gone' && state.gone && exit)
+    return (
+      <span role="status" className="flex items-center gap-2 text-red-500">
+        {GONE_MESSAGE[state.gone]}: edits here can’t be saved.
+        <Link href={exit.href} className="underline underline-offset-2">
+          {exit.label}
+        </Link>
+      </span>
+    );
   if (state.status === 'error') {
-    const kind = state.error?.kind;
     const message =
-      kind === 'signed-out'
-        ? 'Signed out: sign in to save'
-        : kind === 'archived'
-          ? 'Archived playlists can’t be edited'
-          : 'Couldn’t save';
+      state.error?.kind === 'signed-out' ? 'Signed out: sign in to save' : 'Couldn’t save';
     return (
       <span role="status" className="flex items-center gap-2 text-red-500">
         {message}
-        {kind !== 'archived' && (
-          <button type="button" onClick={onRetry} className="underline underline-offset-2">
-            Retry
-          </button>
-        )}
+        <button type="button" onClick={onRetry} className="underline underline-offset-2">
+          Retry
+        </button>
       </span>
     );
   }
