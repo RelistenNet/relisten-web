@@ -237,7 +237,7 @@ export default function MarkdownField({
           setCount(characterCount(t.value));
         }}
         className="
-          block [field-sizing:content] w-full resize-none rounded-lg bg-text-primary/[0.04] px-2
+          block field-sizing-content w-full resize-none rounded-lg bg-text-primary/4 px-2
           py-1 ring-1 ring-hairline outline-none focus:ring-accent
           aria-invalid:ring-red-500/60
         "
@@ -389,7 +389,7 @@ function TimestampRow({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 rounded-lg bg-text-primary/[0.04] p-2 text-sm"
+      className="flex flex-wrap items-center gap-2 rounded-lg bg-text-primary/4 p-2 text-sm"
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault();

@@ -116,11 +116,11 @@ export default async function ShowDetail({
             />
             {/* On lg, size-contained so the row takes the tracks' height alone: the tapes stretch to
             it at most, sticky under the 50px nav bar and the page's margin, and scroll past it. */}
-            <div className="lg:[contain:size]">
+            <div className="lg:contain-[size]">
               <div
                 className="
               flex flex-col overflow-hidden rounded-xl border border-hairline
-              bg-text-primary/[0.015] shadow-sm
+              bg-text-primary/1.5 shadow-sm
               lg:sticky lg:top-6 lg:max-h-[min(100%,calc(100dvh-50px-3rem))]
               [&_.relisten-column]:min-h-0
             "

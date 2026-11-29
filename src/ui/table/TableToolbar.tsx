@@ -89,7 +89,7 @@ export default function TableToolbar({ params, filters, searchPlaceholder }: Pro
           // The browser's clear button is replaced by ours, which shares the ring's spot.
           className={cn(
             FIELD,
-            'w-full pr-9 pl-9 placeholder:text-text-muted',
+            'w-full px-9 placeholder:text-text-muted',
             '[&::-webkit-search-cancel-button]:appearance-none'
           )}
         />

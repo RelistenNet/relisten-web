@@ -100,7 +100,7 @@ const ColumnWithToggleControls = ({
       {subHeader}
       <Flex ref={scrollContainerRef} column className="flex-1 overflow-x-hidden overflow-y-auto">
         {filteredCount !== undefined && totalCount !== undefined && filteredCount < totalCount && (
-          <div className="mx-2 my-2 flex items-center justify-between rounded bg-accent/10 px-3 py-1.5 text-xs text-accent">
+          <div className="m-2 flex items-center justify-between rounded bg-accent/10 px-3 py-1.5 text-xs text-accent">
             <span>
               {filteredCount === 0
                 ? `All ${simplePluralize('row', hiddenRows)} hidden`

@@ -703,7 +703,7 @@ function TrackCell({
         box?.tone !== 'section' && 'bg-text-primary/[0.035]',
         `
           group/cell items-start transition-colors
-          hover:bg-text-primary/[0.06]
+          hover:bg-text-primary/6
           has-[[data-current-track]]:bg-accent/10 [&_a,&_button]:relative [&_a,&_button]:z-10
         `
       )}

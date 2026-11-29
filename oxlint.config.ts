@@ -15,6 +15,8 @@ export default defineConfig({
       rules: {
         'no-console': ['warn', { allow: ['error', 'warn', 'info', 'debug'] }],
         // Let `oxlint --fix` wrap long class strings (JSX attributes and JS strings).
+        'tailwindcss/enforce-canonical': 'warn',
+        'tailwindcss/enforce-shorthand': 'warn',
         'tailwindcss/enforce-consistent-line-wrapping': [
           'warn',
           { printWidth: 100, wrapLines: 'overWidth', wrapStrings: 'all' },

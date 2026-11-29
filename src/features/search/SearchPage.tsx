@@ -65,7 +65,7 @@ function ScopeTabs({
 }) {
   return (
     // Scrolls sideways on a phone rather than wrapping, so the results never move down.
-    <nav aria-label="Result type" className="-mx-4 [scrollbar-width:none] overflow-x-auto px-4">
+    <nav aria-label="Result type" className="-mx-4 scrollbar-none overflow-x-auto px-4">
       <div className="inline-flex gap-1 rounded-md border border-hairline bg-surface-recessed p-0.5">
         {SEARCH_SCOPES.map((s) => {
           const count = s === 'all' ? undefined : counts[s];

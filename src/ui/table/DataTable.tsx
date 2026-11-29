@@ -179,7 +179,7 @@ export default function DataTable<Row>({
       <TablePending className="flex flex-col gap-3">
         {controls && pager('Pagination, top')}
 
-        <div className="overflow-x-auto rounded-xl border border-hairline bg-text-primary/[0.015] shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-hairline bg-text-primary/1.5 shadow-sm">
           <div className="inline-block min-w-full align-middle">
             {/* Fixed layout: column widths come from the <colgroup>, not the rows on
                 screen, so paging, sorting, and filtering never shift them. */}
@@ -283,7 +283,7 @@ export default function DataTable<Row>({
                               colSpan={band.span}
                               className={cn(
                                 `
-                                  h-9 border-b border-hairline bg-text-primary/[0.04] px-3
+                                  h-9 border-b border-hairline bg-text-primary/4 px-3
                                   text-left text-[11px] font-semibold tracking-wide
                                   text-column-subheader-text uppercase
                                 `,
@@ -304,15 +304,15 @@ export default function DataTable<Row>({
                         className={cn(
                           // Links and buttons in cells sit above the row-wide link.
                           `
-                          even:bg-text-primary/[0.02] hover:bg-text-primary/[0.05]
+                          even:bg-text-primary/2 hover:bg-text-primary/5
                           [&_a,&_button,&_[tabindex]]:relative [&_a,&_button,&_[tabindex]]:z-10
                         `,
                           // The current track's row (its play button says so): tinted, with an
                           // accent bar on the left edge, as in the browse column. A queued
                           // track's row gets a faint bar.
                           `
-                          has-[[data-current-track]]:bg-accent/10
-                          has-[[data-current-track]]:hover:bg-accent/15
+                          has-data-current-track:bg-accent/10
+                          has-data-current-track:hover:bg-accent/15
                           [&:has([data-current-track])>td:first-child]:shadow-[inset_4px_0_0_var(--color-accent)]
                           [&:has([data-queued-track])>td:first-child]:shadow-[inset_4px_0_0_color-mix(in_oklab,var(--color-accent)_35%,transparent)]
                         `,

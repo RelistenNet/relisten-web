@@ -60,8 +60,8 @@ export default function PageHeader({
                   <Link
                     href={c.href}
                     className="
-                      -mx-1 inline-flex items-center gap-0.5 rounded px-1 py-1 text-text-muted
-                      transition-colors hover:text-accent
+                      -mx-1 inline-flex items-center gap-0.5 rounded p-1
+                      text-text-muted transition-colors hover:text-accent
                     "
                   >
                     {c.label}

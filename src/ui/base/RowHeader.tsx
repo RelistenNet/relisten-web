@@ -13,7 +13,7 @@ const RowHeader = ({ height, children, variant = 'column' }: RowHeaderProps) => 
     className={
       variant === 'panel'
         ? `
-          min-h-9 items-center justify-between border-b border-hairline bg-text-primary/[0.04]
+          min-h-9 items-center justify-between border-b border-hairline bg-text-primary/4
           px-3 text-[11px] font-semibold tracking-wide text-column-subheader-text uppercase
         `
         : `

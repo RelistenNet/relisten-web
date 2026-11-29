@@ -51,7 +51,7 @@ export default function YearChart({ counts, hrefFor, selectedYear, noun }: Props
               {/* The whole column is the hover target, so short bars are as easy to hit as tall ones. */}
               <Tooltip
                 align="top"
-                className="flex h-full w-full items-end"
+                className="flex size-full items-end"
                 contentClassName="tabular-nums whitespace-nowrap"
                 content={
                   <>

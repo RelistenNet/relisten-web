@@ -1013,9 +1013,9 @@ function TitleInput({
         }
       }}
       className="
-        -mx-1 block [field-sizing:content] w-[calc(100%+0.5rem)] resize-none overflow-hidden
-        rounded-md bg-transparent px-1 text-balance outline-none hover:bg-text-primary/[0.04]
-        focus:bg-text-primary/[0.04] focus:ring-1 focus:ring-accent
+        -mx-1 block field-sizing-content w-[calc(100%+0.5rem)] resize-none overflow-hidden
+        rounded-md bg-transparent px-1 text-balance outline-none hover:bg-text-primary/4
+        focus:bg-text-primary/4 focus:ring-1 focus:ring-accent
       "
     />
   );
@@ -1214,7 +1214,7 @@ function AddRow({
       className="
         flex w-full items-center gap-card-gap rounded-xl border border-dashed
         border-text-primary/15 py-card-y pr-1.5 pl-card-x text-[15px] text-text-muted
-        transition-colors hover:border-text-primary/30 hover:bg-text-primary/[0.03]
+        transition-colors hover:border-text-primary/30 hover:bg-text-primary/3
         hover:text-text-primary focus:border-solid focus:border-accent/60 focus:text-text-primary
         focus:outline-none
       "

@@ -200,7 +200,7 @@ function PlayerInner() {
             onPointerDown={updateVolume}
           >
             <div
-              className="pointer-events-none absolute right-0 bottom-0 left-0 bg-text-muted"
+              className="pointer-events-none absolute inset-x-0 bottom-0 bg-text-muted"
               style={{
                 height: `${volume * 100}%`,
               }}

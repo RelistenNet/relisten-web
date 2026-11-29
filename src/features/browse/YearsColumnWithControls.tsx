@@ -27,7 +27,7 @@ const YearsColumnWithControls = ({
   const params = useSegmentParams() as Record<string, string | string[] | undefined>;
   const currentYear = unwrapSegment(params.year);
 
-  const dirIcon = alphaAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
   const toggles = [
     {

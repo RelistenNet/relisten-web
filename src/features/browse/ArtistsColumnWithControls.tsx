@@ -86,7 +86,7 @@ const ArtistsColumnWithControls = ({
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const archiveArtists = useArchiveArtists();
 
-  const dirIcon = alphaAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
   const toggles = [
     {

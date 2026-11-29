@@ -94,9 +94,9 @@ const TodayIndex = ({ items }: TodayIndexProps) => {
               >
                 {isActive && mode !== 'default' ? (
                   sortDir === 'asc' ? (
-                    <ArrowUp className="h-3 w-3" />
+                    <ArrowUp className="size-3" />
                   ) : (
-                    <ArrowDown className="h-3 w-3" />
+                    <ArrowDown className="size-3" />
                   )
                 ) : null}
                 <span>{label}</span>

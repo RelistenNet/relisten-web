@@ -118,8 +118,8 @@ export function MenuInput({
       <Menu.Input
         className={cn(
           `
-            w-full rounded-md bg-transparent px-1.5 py-1.5 text-base outline-none
-            placeholder:text-text-muted data-highlighted:bg-surface-hover sm:text-sm
+            w-full rounded-md bg-transparent p-1.5 text-base
+            outline-none placeholder:text-text-muted data-highlighted:bg-surface-hover sm:text-sm
           `,
           className
         )}

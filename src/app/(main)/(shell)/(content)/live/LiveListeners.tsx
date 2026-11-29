@@ -156,7 +156,7 @@ function ArtistRow({ artist }: { artist: LiveArtist }) {
             {topShow.venueName && ` · ${topShow.venueName}`}
             {/* Next to the date it describes, so truncating the venue never hides it. */}
             {topShow.isOnThisDay && (
-              <Tag variant="success" className="py-0 hidden sm:inline-flex">
+              <Tag variant="success" className="hidden py-0 sm:inline-flex">
                 Today in History
               </Tag>
             )}

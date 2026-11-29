@@ -43,7 +43,7 @@ const ShowsColumnWithControls = ({
   const currentMonth = unwrapSegment(params.month);
   const currentDay = unwrapSegment(params.day);
 
-  const dirIcon = alphaAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
   const toggles = [
     {
@@ -139,7 +139,7 @@ const ShowsColumnWithControls = ({
                     </div>
                   )}
                 </div>
-                <div className="flex min-w-[20%] flex-col self-stretch justify-between text-right text-xxs text-foreground-muted">
+                <div className="flex min-w-[20%] flex-col justify-between self-stretch text-right text-xxs text-foreground-muted">
                   <PopularityBadge popularity={show.popularity} align="right" />
                   <div>{durationToHHMMSS(avgDuration ?? undefined)}</div>
                   <Count unit="tape" value={show.tapes} />

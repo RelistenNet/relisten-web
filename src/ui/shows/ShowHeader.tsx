@@ -41,7 +41,7 @@ export default function ShowHeader({
 
   const venueContent = venue?.name && (
     <>
-      <MapPinIcon className="h-3 w-3 shrink-0 text-text-muted" />
+      <MapPinIcon className="size-3 shrink-0 text-text-muted" />
       <span className="truncate">{venue.name}</span>
     </>
   );
