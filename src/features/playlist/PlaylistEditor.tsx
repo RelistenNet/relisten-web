@@ -157,7 +157,14 @@ const tracksAt = (content: PlaylistContent, open: AddingTracks) =>
  */
 const REMOVED_TOAST = 'playlist-removed';
 
-const notify = (message: string) => toast.error(message, { toasterId: TOASTER_ID });
+/**
+ * The one toast saying the playlist is gone (archived or deleted elsewhere): an edit
+ * refused for it, then the editor closing, say it once between them, not twice.
+ */
+const GONE_TOAST = 'playlist-gone';
+
+const notify = (message: string, id?: string) =>
+  toast.error(message, { toasterId: TOASTER_ID, id });
 
 export default function PlaylistEditor({
   initial,
@@ -252,7 +259,7 @@ export default function PlaylistEditor({
     // again; if it didn't make it, say so.
     onClosed: (settled) => {
       const reason = unsavedReason(settled);
-      if (reason) notify(reason);
+      if (reason) notify(reason, settled.kind === 'gone' ? GONE_TOAST : undefined);
       else router.refresh();
     },
   });
@@ -304,7 +311,7 @@ export default function PlaylistEditor({
       return store.edit(...ops.filter((op) => op !== null));
     } catch (err) {
       if (!(err instanceof PlaylistOpError)) throw err;
-      notify(err.message);
+      notify(err.message, store.getState().status === 'gone' ? GONE_TOAST : undefined);
       return [];
     }
   };
