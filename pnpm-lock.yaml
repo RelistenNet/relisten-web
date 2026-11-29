@@ -326,6 +326,9 @@ importers:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
+      '@timber-js/oxlint-plugin':
+        specifier: 0.1.1
+        version: 0.1.1(oxlint@1.95.0)
       '@types/mdast':
         specifier: ^4.0.4
         version: 4.0.4
@@ -2630,6 +2633,12 @@ packages:
         optional: true
       zod:
         optional: true
+
+  '@timber-js/oxlint-plugin@0.1.1':
+    resolution: {integrity: sha512-oUNo8Ei0QTBS/Pz/VYEr2CjaVg60VZOSzwrIS6KJA9zcxMT8DL2SEBOlQb5J9MJbNa+infvmZBYirkmFHLS3pg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      oxlint: '>=1.93.0'
 
   '@ts-morph/common@0.29.1':
     resolution: {integrity: sha512-P6hGYQ+taPsxmoY4svs0uFNiaLdOPDE+F5FqTBwoA76x8HmEggQXbEhSo78ZsyrGzUxbQfdr/5P7lHYUHF0r2Q==}
@@ -6245,6 +6254,10 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - react-server-dom-webpack
+
+  '@timber-js/oxlint-plugin@0.1.1(oxlint@1.95.0)':
+    dependencies:
+      oxlint: 1.95.0
 
   '@ts-morph/common@0.29.1':
     dependencies:

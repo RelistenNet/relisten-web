@@ -2,11 +2,17 @@ import { defineConfig, type OxlintConfig } from 'oxlint';
 import base from '@switz/lint-config/oxlint' with { type: 'json' };
 import react from '@switz/lint-config/oxlint/react' with { type: 'json' };
 import tailwind from '@switz/lint-config/oxlint/tailwind' with { type: 'json' };
+import timber from '@timber-js/oxlint-plugin/recommended.json' with { type: 'json' };
 
 export default defineConfig({
   // JSON imports widen rule severities to strings; keep the shared runtime config intact.
   ...(base as unknown as OxlintConfig),
-  extends: [react as OxlintConfig, tailwind as unknown as OxlintConfig],
+  extends: [
+    react as OxlintConfig,
+    tailwind as unknown as OxlintConfig,
+    // The preset's jsPlugins path is relative to its own file; load the plugin by package name.
+    { ...(timber as unknown as OxlintConfig), jsPlugins: ['@timber-js/oxlint-plugin'] },
+  ],
   overrides: [
     ...((base as unknown as OxlintConfig).overrides ?? []),
     {
