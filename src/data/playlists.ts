@@ -193,10 +193,11 @@ export type PlaylistListRow = {
   summary?: string;
   /** The username of the listener who made it. */
   creator?: string;
-  trackCount: number;
+  /** Absent for a followed one: the library names it, nothing more. */
+  trackCount?: number;
   /** Seconds. */
   duration?: number;
-  updatedAt: string;
+  updatedAt?: string;
   followerCount?: number;
   /** Plays started from it over the last 30 days. */
   recentPlayCount?: number;
@@ -228,6 +229,25 @@ const namedArtists = (ids: string[], byId: ArtistNames): PlaylistListArtist[] =>
 /** The artist directory's names by id, or none when it's down: rows render unnamed. */
 const artistNames = async (): Promise<ArtistNames> =>
   (await getArtistDirectory().catch(() => null))?.byId ?? new Map();
+
+/**
+ * The published playlists the listener follows, as listing rows by share code.
+ * The library gives only the name and owner. Ones no longer available (unpublished,
+ * archived, taken down) carry no name and are left out: the caller counts them.
+ */
+export const followedPlaylistRows = (followed: FollowedPlaylistHeadWire[]): PlaylistListRow[] =>
+  followed.flatMap((p) =>
+    p.available && p.public_code && p.name
+      ? [
+          {
+            playlistId: p.playlist_id,
+            playlist: p.public_code,
+            name: p.name,
+            creator: p.owner?.username,
+          },
+        ]
+      : []
+  );
 
 /**
  * The listener's own playlists as listing rows, by id (their page shows their

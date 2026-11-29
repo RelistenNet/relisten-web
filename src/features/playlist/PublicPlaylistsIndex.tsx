@@ -16,6 +16,7 @@ import {
 import { findArtistBySlug } from '@/data/artists';
 import {
   denyIfUnavailable,
+  followedPlaylistRows,
   getPlaylistLibrary,
   getPublicPlaylistPage,
   ownPlaylistRows,
@@ -25,10 +26,11 @@ import {
   type PublicPlaylistSort,
 } from '@/data/playlists';
 import {
+  followingPlaylistsHref,
   myPlaylistsHref,
   publicPlaylistsSearchParams,
 } from '@/lib/searchParams/publicPlaylistsSearchParams';
-import { signInPageHref } from '@/lib/searchParams/sessionSearchParams';
+import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { numberFormat } from '@/lib/utils';
 import { PlayPlaylistButton } from '@/player/QueueButtons';
@@ -43,8 +45,9 @@ import PlaylistScopeTabs from './PlaylistScopeTabs';
 
 // The playlists listing, one table for every view: every published playlist
 // (/playlists), those with an artist's tracks (/artists/phish/playlists), or
-// the signed-in listener's own (?scope=mine). Published ones come a page at a
-// time from the User Service, sorted and paged there; the listener's own come
+// the signed-in listener's own (?scope=mine), or the published ones they follow
+// (?scope=following). Published ones come a page at a time from the User
+// Service, sorted and paged there; the listener's own and followed ones come
 // from their library, whole. A column shows only where its source has the
 // field: the library has no creator (it’s them), artists, length, plays or
 // followers.
@@ -241,7 +244,7 @@ const columns: Column<PlaylistListRow>[] = [
     label: 'Tracks',
     align: 'right',
     width: 'w-20',
-    cell: (p) => numberFormat.format(p.trackCount),
+    cell: (p) => (p.trackCount === undefined ? '—' : numberFormat.format(p.trackCount)),
   },
   {
     id: 'duration',
@@ -282,7 +285,7 @@ const columns: Column<PlaylistListRow>[] = [
     align: 'right',
     width: 'w-32',
     hideBelow: 'sm',
-    cell: (p) => updated(p.updatedAt),
+    cell: (p) => (p.updatedAt ? updated(p.updatedAt) : '—'),
   },
 ];
 
@@ -299,6 +302,8 @@ const PUBLISHED_COLUMNS = [
 ];
 // Their own: the same, with whether it's public in place of who made it (them).
 const OWN_COLUMNS = PUBLISHED_COLUMNS.map((id) => (id === 'author' ? 'status' : id));
+// Followed: the library names each one and its author, nothing more.
+const FOLLOWING_COLUMNS = ['play', 'name', 'author'];
 
 /**
  * Their own, sorted by a column, most first as the User Service sorts. Plays
@@ -312,6 +317,8 @@ function sortOwn(rows: PlaylistListRow[], sort: string): PlaylistListRow[] {
   return rows.toSorted((a, b) => key(b) - key(a));
 }
 
+const META = { all: 'Shared by listeners', mine: 'Your Playlists', following: 'Following' };
+
 type View = {
   rows: PlaylistListRow[];
   /** The sorted column. */
@@ -319,6 +326,8 @@ type View = {
   columns: string[];
   /** The next page's cursor (published only), or null on the last page. */
   nextCursor: string | null;
+  /** Followed playlists no longer available, left out of the rows (following only). */
+  unavailable?: number;
 };
 
 export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?: string }) {
@@ -327,15 +336,27 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
     publicPlaylistsSearchParams.get(),
   ]);
   if (artistSlug && !artist) deny(404);
-  const mine = !artistSlug && params.scope === 'mine';
+  const scope = artistSlug ? 'all' : params.scope;
+  const mine = scope === 'mine';
   const signedIn = sessionCookie.get() !== null;
 
   let view: View;
   const sortId = params.sort?.replace(/^-/, '') ?? '';
-  if (mine) {
+  if (scope === 'following') {
+    const library = await getPlaylistLibrary().catch(denyIfUnavailable);
+    if (!library) redirect(signInHref(followingPlaylistsHref()));
+    const rows = followedPlaylistRows(library.followed);
+    view = {
+      rows,
+      sort: '',
+      columns: FOLLOWING_COLUMNS,
+      nextCursor: null,
+      unavailable: library.followed.length - rows.length,
+    };
+  } else if (mine) {
     // The library comes whole, most recently updated first: sorted here, the same ways.
     const library = await getPlaylistLibrary().catch(denyIfUnavailable);
-    if (!library) redirect(signInPageHref(myPlaylistsHref()));
+    if (!library) redirect(signInHref(myPlaylistsHref()));
     const sort = Object.hasOwn(API_SORTS, sortId) ? sortId : 'updated';
     view = {
       rows: sortOwn(await ownPlaylistRows(library.owned), sort),
@@ -375,10 +396,8 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
         crumbs={[artist ? artistCrumb(artist) : ALL_ARTISTS_CRUMB]}
         cover={artist && <ArtistCover artist={artist} />}
         title="Playlists"
-        meta={[artist ? undefined : mine ? 'Your Playlists' : 'Shared by listeners']}
-        aside={
-          !artistSlug && signedIn ? <PlaylistScopeTabs scope={mine ? 'mine' : 'all'} /> : undefined
-        }
+        meta={[artist ? undefined : META[scope]]}
+        aside={!artistSlug && signedIn ? <PlaylistScopeTabs scope={scope} /> : undefined}
         actions={
           <>
             {/* An artist's listing links out to every artist's. */}
@@ -400,7 +419,7 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
         <DataTable
           pathname={pathname}
           // Only the sort (and whose): a header link starts its order from the first page.
-          params={mine ? { scope: 'mine', sort: params.sort } : { sort: params.sort }}
+          params={scope === 'all' ? { sort: params.sort } : { scope, sort: params.sort }}
           spec={mine ? { ...spec, defaultSort: { id: 'updated', dir: 'desc' } } : spec}
           result={result}
           columns={columns.filter((c) => view.columns.includes(c.id))}
@@ -410,6 +429,13 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
           noun="playlist"
           controls={false}
         />
+        {!!view.unavailable && (
+          <p className="mb-0 text-sm text-text-muted">
+            {view.unavailable === 1
+              ? '1 playlist you follow is no longer available.'
+              : `${numberFormat.format(view.unavailable)} playlists you follow are no longer available.`}
+          </p>
+        )}
         {(params.cursor || view.nextCursor) && (
           <nav aria-label="Pages" className="flex items-center justify-between gap-3">
             {params.cursor ? (

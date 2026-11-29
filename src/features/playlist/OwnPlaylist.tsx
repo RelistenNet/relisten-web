@@ -2,7 +2,7 @@ import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
 import { deny, redirect } from '@timber-js/app/server';
 import { denyIfUnavailable, getOwnPlaylist } from '@/data/playlists';
-import { signInPageHref } from '@/lib/searchParams/sessionSearchParams';
+import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { PencilIcon } from 'lucide-react';
 import ArchiveControl from './ArchiveControl';
 import { OwnPlaylistMenu } from './PlaylistMoreMenu';
@@ -28,7 +28,7 @@ export default async function OwnPlaylist({
 }) {
   const pathname = href('/playlists/[playlist]', { playlist: playlistId });
   const result = await getOwnPlaylist(playlistId).catch(denyIfUnavailable);
-  if (result.kind === 'signed-out') redirect(signInPageHref(pathname));
+  if (result.kind === 'signed-out') redirect(signInHref(pathname));
   if (result.kind === 'missing') deny(404);
   const { playlist, archived, publicCode, takenDown } = result;
   // Archived and taken-down playlists have no public page (PublicPlaylist's 404s).

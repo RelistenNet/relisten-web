@@ -2,7 +2,14 @@ import 'server-only';
 
 import { cache } from 'react';
 import { deny } from '@timber-js/app/server';
-import type { AccountProfile, SessionNavigation, SessionNavigationResult } from '@/domain/account';
+import type {
+  AccountDeletionResult,
+  AccountProfile,
+  SessionNavigation,
+  SessionNavigationResult,
+  UsernameChangeResult,
+} from '@/domain/account';
+import { newTypeId } from '@/domain/typeid';
 import {
   CSRF_HEADER,
   USER_SERVICE_TIMEOUT_MS,
@@ -136,8 +143,7 @@ export async function getCurrentUser(): Promise<AccountProfile | null> {
 /** The outcome of a failed call. On `expired` the dead session cookies are dropped. */
 function failed(status: number, path: string): SessionNavigationResult {
   if (status === 401) {
-    sessionCookie.delete();
-    csrfCookie.delete();
+    clearSessionCookies();
     return { kind: 'expired' };
   }
   console.error(`[session] ${path} responded ${status}`);
@@ -145,33 +151,41 @@ function failed(status: number, path: string): SessionNavigationResult {
 }
 
 /**
- * POST a session-ending call (sign-out, switch account) with a CSRF token. Actions
- * only. Never throws: every outcome is a result.
+ * An unsafe User Service call with a fresh CSRF token. Actions only. A refused
+ * token request comes back as that response; network failures throw.
  *
  * The antiforgery cookie lasts a browser session while the web session cookie
  * persists, so after a browser restart the User Service mints a fresh one with the
- * token. It goes straight into the POST, never to the browser. The User Service
- * clears the session and CSRF cookies on success; we clear them ourselves rather
- * than relay its Set-Cookie headers, so no cookie from that response, or from
- * anything between us and it, reaches the browser.
+ * token. It goes straight into the call, never to the browser: no cookie from these
+ * responses, or from anything between us and the User Service, reaches the browser.
+ */
+async function csrfFetch(path: string, init: RequestInit): Promise<Response> {
+  const csrf = await userServiceFetch('/api/user/v1/csrf');
+  if (!csrf.ok) return csrf;
+  const { request_token } = (await csrf.json()) as { request_token: string };
+  const csrfValue = setCookieValue(csrf.headers, csrfCookie.name) ?? csrfCookie.get();
+  const headers = new Headers(init.headers);
+  headers.set(CSRF_HEADER, request_token);
+  return userServiceFetch(path, { ...init, headers }, csrfValue);
+}
+
+/** Drop the session and CSRF cookies: the session has ended, one way or another. */
+function clearSessionCookies() {
+  sessionCookie.delete();
+  csrfCookie.delete();
+}
+
+/**
+ * POST a session-ending call (sign-out, switch account). Never throws: every
+ * outcome is a result. The User Service clears the session and CSRF cookies on
+ * success; we clear them ourselves rather than relay its Set-Cookie headers.
  */
 async function endSession(path: string): Promise<SessionNavigationResult> {
-  const csrfPath = '/api/user/v1/csrf';
   try {
-    const csrf = await userServiceFetch(csrfPath);
-    if (!csrf.ok) return failed(csrf.status, csrfPath);
-    const { request_token } = (await csrf.json()) as { request_token: string };
-    const csrfValue = setCookieValue(csrf.headers, csrfCookie.name) ?? csrfCookie.get();
-
-    const res = await userServiceFetch(
-      path,
-      { method: 'POST', headers: { [CSRF_HEADER]: request_token } },
-      csrfValue
-    );
+    const res = await csrfFetch(path, { method: 'POST' });
     if (!res.ok) return failed(res.status, path);
     const { navigation_url } = (await res.json()) as SessionNavigation;
-    sessionCookie.delete();
-    csrfCookie.delete();
+    clearSessionCookies();
     return { kind: 'navigate', url: navigation_url };
   } catch (err) {
     console.error(`[session] ${path} failed`, err);
@@ -185,3 +199,84 @@ export const switchAccountSession = (returnTo: string) =>
   endSession(
     sessionReturnSearchParams.href('/auth/session/switch-account', { return_to: returnTo })
   );
+
+/** A refused account call's RFC 7807 body: `code` names the reason (AccountErrorCodes). */
+type AccountProblem = { code?: string; retry_at?: string | null };
+
+/**
+ * Rename, or keep the generated name by sending it back (`username` = the current
+ * one), which marks it reviewed without starting the 30-day cooldown.
+ * `expectedVersion` is the profile's username_version. Never throws.
+ */
+export async function changeUsername(
+  expectedVersion: number,
+  username: string
+): Promise<UsernameChangeResult> {
+  const path = '/v1/me';
+  try {
+    const res = await csrfFetch(path, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contract_version: 1,
+        command_id: newTypeId('command'),
+        expected_username_version: expectedVersion,
+        username,
+      }),
+    });
+    if (res.ok)
+      return { kind: 'changed', username: ((await res.json()) as AccountProfile).username };
+    if (res.status === 401) {
+      clearSessionCookies();
+      return { kind: 'expired' };
+    }
+    if (res.status === 403) return { kind: 'forbidden' };
+    const problem = (await res.json().catch(() => ({}))) as AccountProblem;
+    switch (problem.code) {
+      case 'invalid_username':
+        return { kind: 'invalid' };
+      case 'username_unavailable':
+        return { kind: 'taken' };
+      case 'username_change_too_soon':
+        return { kind: 'too-soon', retryAt: problem.retry_at ?? null };
+      case 'username_version_stale':
+        return { kind: 'stale' };
+    }
+    console.error(`[session] ${path} responded ${res.status}`, problem.code);
+    return { kind: 'unavailable' };
+  } catch (err) {
+    console.error(`[session] ${path} failed`, err);
+    return { kind: 'unavailable' };
+  }
+}
+
+/**
+ * Ask the User Service to delete the account. It is deleted in the background;
+ * the session ends now, so its cookies are dropped. Never throws.
+ */
+export async function deleteAccount(): Promise<AccountDeletionResult> {
+  const path = '/v1/account-deletions';
+  try {
+    // An empty JSON body: no Apple code to revoke with, which the User Service allows.
+    const res = await csrfFetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    if (res.ok) {
+      clearSessionCookies();
+      return { kind: 'deleting' };
+    }
+    // Already deleting, or the session is gone.
+    if (res.status === 401) {
+      clearSessionCookies();
+      return { kind: 'expired' };
+    }
+    if (res.status === 403) return { kind: 'forbidden' };
+    console.error(`[session] ${path} responded ${res.status}`, await res.text().catch(() => ''));
+    return { kind: 'unavailable' };
+  } catch (err) {
+    console.error(`[session] ${path} failed`, err);
+    return { kind: 'unavailable' };
+  }
+}
