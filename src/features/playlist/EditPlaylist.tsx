@@ -1,7 +1,7 @@
 import { href } from '@timber-js/app/routes';
 import { deny, redirect } from '@timber-js/app/server';
 import { denyIfUnavailable, getOwnPlaylist } from '@/data/playlists';
-import { signInPageHref } from '@/lib/searchParams/sessionSearchParams';
+import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { PencilIcon } from 'lucide-react';
 import { loadPlaylistResolved } from './load';
 import { OWN_PLAYLISTS_CRUMB } from './PlaylistArticle';
@@ -16,7 +16,7 @@ export default async function EditPlaylist({ playlistId }: { playlistId: string 
   const pathname = href('/playlists/[playlist]/edit', { playlist: playlistId });
   const viewHref = href('/playlists/[playlist]', { playlist: playlistId });
   const result = await getOwnPlaylist(playlistId).catch(denyIfUnavailable);
-  if (result.kind === 'signed-out') redirect(signInPageHref(pathname));
+  if (result.kind === 'signed-out') redirect(signInHref(pathname));
   if (result.kind === 'missing') deny(404);
   if (result.archived) redirect(viewHref);
   const resolved = await loadPlaylistResolved(result.playlist);

@@ -1,5 +1,7 @@
 import { defineSearchParams } from '@timber-js/app/search-params';
+import { href } from '@timber-js/app/routes';
 import { z } from 'zod/v4';
+import { SIGN_IN_PROVIDERS, type SignInProvider } from '@/domain/account';
 
 /**
  * `return_to` on the User Service's browser-session routes. Those paths are served
@@ -8,9 +10,27 @@ import { z } from 'zod/v4';
  */
 export const sessionReturnSearchParams = defineSearchParams({ return_to: z.string() });
 
-/** Same-origin entry point for sign-in; safe to use as a plain <a href>. */
-export const signInHref = (returnTo: string) =>
-  sessionReturnSearchParams.href('/auth/session/start', { return_to: returnTo });
+const startSearchParams = defineSearchParams({
+  return_to: z.string(),
+  provider: z.enum(SIGN_IN_PROVIDERS),
+  select_account: z.stringbool().optional(),
+});
+
+/**
+ * Starts sign-in with `provider`, coming back to `returnTo`. Only the sign-in page
+ * links here: everything else sends the visitor to `signInHref`, where they choose.
+ * `selectAccount` asks Google for its account chooser (after Switch Account).
+ */
+export const providerSignInHref = (
+  provider: SignInProvider,
+  returnTo: string,
+  selectAccount = false
+) =>
+  startSearchParams.href('/auth/session/start', {
+    return_to: returnTo,
+    provider,
+    select_account: selectAccount || undefined,
+  });
 
 /**
  * A path on this site: one leading slash, so never another origin ("//evil.com",
@@ -21,13 +41,23 @@ const SameOriginPath = z
   .max(2048)
   .refine((path) => /^\/(?![/\\])/.test(path));
 
-/** `/account`, signed out: where to go back to once signed in. */
-export const accountSearchParams = defineSearchParams({ return_to: SameOriginPath.optional() });
+/**
+ * `/account`, signed out. `return_to`: where to go back to once signed in.
+ * `select_account`: the visitor just chose Switch Account.
+ */
+export const accountSearchParams = defineSearchParams({
+  return_to: SameOriginPath.optional(),
+  select_account: z.stringbool().optional(),
+});
 
 /**
- * Relisten's own sign-in page (/account), returning to `returnTo` once signed in.
- * For pages that send a signed-out visitor away on their own; a Sign In link the
- * visitor clicks can go straight to `signInHref`.
+ * Relisten's sign-in page (/account), returning to `returnTo` once signed in. A
+ * plain link (no client JS); every Sign In goes here so the visitor picks Apple
+ * or Google.
  */
-export const signInPageHref = (returnTo: string) =>
+export const signInHref = (returnTo: string) =>
   accountSearchParams.href('/account', { return_to: returnTo });
+
+/** Where Switch Account lands once the old session is gone: the sign-in page, with Google's chooser. */
+export const switchAccountReturnHref = () =>
+  accountSearchParams.href('/account', { return_to: href('/account'), select_account: true });

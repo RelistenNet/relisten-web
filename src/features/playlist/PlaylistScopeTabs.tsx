@@ -5,10 +5,11 @@ import { publicPlaylistsSearchParams } from '@/lib/searchParams/publicPlaylistsS
 const TABS = [
   { scope: 'all', label: 'All Playlists' },
   { scope: 'mine', label: 'My Playlists' },
+  { scope: 'following', label: 'Following' },
 ] as const;
 
-/** Every published playlist, or the signed-in listener's own: the listing's two views. */
-export default function PlaylistScopeTabs({ scope }: { scope: 'all' | 'mine' }) {
+/** Every published playlist, the signed-in listener's own, or the ones they follow. */
+export default function PlaylistScopeTabs({ scope }: { scope: (typeof TABS)[number]['scope'] }) {
   return (
     <nav
       aria-label="Whose playlists"

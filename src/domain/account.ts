@@ -5,6 +5,10 @@ export interface AccountProfile {
   username: string;
 }
 
+/** The ways to sign in, as the User Service's `/auth/session/start?provider=` names them. */
+export const SIGN_IN_PROVIDERS = ['apple', 'google'] as const;
+export type SignInProvider = (typeof SIGN_IN_PROVIDERS)[number];
+
 export interface SessionNavigation {
   navigation_url: string;
 }
