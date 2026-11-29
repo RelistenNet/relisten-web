@@ -15,9 +15,8 @@ export interface AccountProfile {
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
 
 /**
- * The outcome of a rename (or keeping the generated name). `forbidden`: a web
- * session from before renames were allowed on web, or a CSRF failure; signing in
- * again fixes both.
+ * The outcome of a rename (or keeping the generated name). `forbidden`: the User
+ * Service refused the session (a CSRF failure); signing in again fixes it.
  */
 export type UsernameChangeResult =
   | { kind: 'changed'; username: string }
