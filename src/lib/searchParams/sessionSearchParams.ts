@@ -56,11 +56,13 @@ const SameOriginPath = z.string().max(2048).refine(isSameOriginPath);
 
 /**
  * `/account`, signed out. `return_to`: where to go back to once signed in.
- * `select_account`: the visitor just chose Switch Account.
+ * `select_account`: the visitor just chose Switch Account. `deleted`: they just
+ * deleted their account.
  */
 export const accountSearchParams = defineSearchParams({
   return_to: SameOriginPath.optional(),
   select_account: z.stringbool().optional(),
+  deleted: z.stringbool().optional(),
 });
 
 /**

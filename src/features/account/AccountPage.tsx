@@ -9,6 +9,7 @@ import {
   myPlaylistsHref,
 } from '@/lib/searchParams/publicPlaylistsSearchParams';
 import { numberFormat } from '@/lib/utils';
+import { DeleteAccountForm, KeepUsernameButton, UsernameForm } from './AccountSettings';
 import SessionForms from './SessionForms';
 import SignInButtons from './SignInButtons';
 
@@ -19,10 +20,27 @@ const loadLibrary = (): Promise<PlaylistLibrary | null> =>
     return null;
   });
 
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** The date a rename is allowed again, while the 30-day cooldown runs; else null. */
+function renameLockedUntil(availableAt: string | null): string | null {
+  if (!availableAt) return null;
+  const at = new Date(availableAt);
+  return at.getTime() > Date.now() ? dateFormat.format(at) : null;
+}
+
+const SECTION_TITLE = 'mb-0 text-lg font-bold';
+
 /**
  * Signed out: Relisten's sign-in page. Apple and Google buttons come back to
  * `return_to` (a page that sent the visitor here) or here. Signed in: the
- * username, Switch Account / Sign Out, and counts of the listener's playlists.
+ * username, Switch Account / Sign Out, a prompt to review a generated username,
+ * counts of the listener's playlists, the username field and Delete Account.
  */
 export default async function AccountPage() {
   // Both read the session cookie: fetched together, not one after the other.
@@ -61,13 +79,78 @@ export default async function AccountPage() {
         <SessionForms />
       </section>
 
+      {user.username_review_needed && (
+        <section
+          aria-label="Your username"
+          className="
+            flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border
+            border-relisten-500/45 bg-surface-raised px-5 py-4
+          "
+        >
+          <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
+            <p className="mb-0 font-medium">
+              We picked <strong>{user.username}</strong> as your username.
+            </p>
+            <p className="mb-0 text-sm text-text-secondary">
+              It shows on playlists you publish. Keep it, or choose your own.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-start gap-2">
+            <a
+              href="#username"
+              className="
+                flex h-10 items-center rounded-lg bg-relisten-500 px-4 text-sm font-medium
+                text-relisten-950 no-underline hover:opacity-90
+              "
+            >
+              Change Username
+            </a>
+            <KeepUsernameButton />
+          </div>
+        </section>
+      )}
+
       <PlaylistCounts library={library} />
+
+      <section aria-labelledby="settings-title" className="flex flex-col gap-4">
+        <h2 id="settings-title" className={SECTION_TITLE}>
+          Settings
+        </h2>
+        <UsernameForm
+          // The saved name after a rename (the page renders again), not the stale field.
+          key={user.username}
+          username={user.username}
+          lockedUntil={
+            user.username_review_needed
+              ? null
+              : renameLockedUntil(user.username_change_available_at)
+          }
+        />
+      </section>
+
+      <details className="group rounded-xl border border-hairline px-5 py-4">
+        <summary className="cursor-pointer font-medium text-destructive marker:text-text-muted">
+          Delete Account
+        </summary>
+        <div className="mt-3 flex flex-col gap-4">
+          <p className="mb-0 text-sm leading-normal text-text-secondary">
+            This deletes your Relisten account on the web and in the app: your username, your
+            playlists (published ones too), your favorites and your listening history. It
+            can&rsquo;t be undone.
+          </p>
+          <DeleteAccountForm username={user.username} />
+        </div>
+      </details>
     </div>
   );
 }
 
 function SignIn() {
-  const { return_to: returnTo, select_account: selectAccount = false } = accountSearchParams.get();
+  const {
+    return_to: returnTo,
+    select_account: selectAccount = false,
+    deleted = false,
+  } = accountSearchParams.get();
   // After Switch Account, return_to is /account itself: no Back link.
   const fromPage = returnTo && !selectAccount ? returnTo : undefined;
 
@@ -80,6 +163,11 @@ function SignIn() {
         max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-4
       "
     >
+      {deleted && (
+        <p role="status" className="mb-0 rounded-[10px] bg-surface-elevated px-3.5 py-3 text-sm">
+          Your account is being deleted. You&rsquo;ve been signed out.
+        </p>
+      )}
       <div className="flex flex-col gap-2">
         {fromPage && (
           <Link
