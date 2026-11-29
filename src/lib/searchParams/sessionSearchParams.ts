@@ -32,14 +32,27 @@ export const providerSignInHref = (
     select_account: selectAccount || undefined,
   });
 
+const ORIGIN = 'https://relisten.invalid';
+
 /**
- * A path on this site: one leading slash, so never another origin ("//evil.com",
- * "/\\evil.com"). Anything else parses to undefined (timber's search params never throw).
+ * A path on this site, as the User Service's ApplicationReturnPath accepts it:
+ * one leading slash, no backslash, control character or fragment, and still on
+ * this origin once a browser resolves it. Browsers strip tabs and newlines, so
+ * "/\t/evil.com" would otherwise become "//evil.com". It is rendered as a link
+ * (Back), so this is checked here, not left to the User Service.
  */
-const SameOriginPath = z
-  .string()
-  .max(2048)
-  .refine((path) => /^\/(?![/\\])/.test(path));
+export function isSameOriginPath(path: string): boolean {
+  if (!path.startsWith('/') || path.startsWith('//') || /[\\\p{Cc}]/u.test(path)) return false;
+  try {
+    const url = new URL(path, ORIGIN);
+    return url.origin === ORIGIN && url.hash === '' && !path.includes('#');
+  } catch {
+    return false;
+  }
+}
+
+/** Anything but a same-origin path parses to undefined (timber's search params never throw). */
+const SameOriginPath = z.string().max(2048).refine(isSameOriginPath);
 
 /**
  * `/account`, signed out. `return_to`: where to go back to once signed in.
