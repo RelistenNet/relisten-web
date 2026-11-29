@@ -5,7 +5,7 @@ import FootnotesFooter from '@/features/blog/FootnotesFooter';
 import { getAuthor } from '@/lib/blog/authors';
 import getPosts, { getPost } from '@/lib/blog/getPosts';
 import { Link } from '@timber-js/app/client';
-import { deny, getSegmentParams } from '@timber-js/app/server';
+import { deny, getSegmentParams, type PageOptions } from '@timber-js/app/server';
 import { format, parseISO } from 'date-fns';
 import { SEGMENT_PATH } from './$segment';
 
@@ -142,9 +142,11 @@ export async function metadata() {
   };
 }
 
-export const dynamic = 'force-static';
+// Rendered at build time for every post; an unknown slug renders (and 404s)
+// on request.
+export const pageOptions = { prerender: true } satisfies PageOptions;
 
-export async function generateStaticParams() {
+export async function generateStaticSegmentParams() {
   return getPosts(true).map((post) => ({
     slug: post.slug,
   }));

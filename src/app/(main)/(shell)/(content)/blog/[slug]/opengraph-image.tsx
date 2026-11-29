@@ -1,6 +1,6 @@
 /* oxlint-disable react/no-unknown-property */
 import { ImageResponse } from 'takumi-js/response';
-import getPosts, { getPost } from '@/lib/blog/getPosts';
+import { getPost } from '@/lib/blog/getPosts';
 import { getAuthor } from '@/lib/blog/authors';
 import { CARD_COLORS as C, RuledLabel, loadCardFonts } from '@/lib/cardStyle';
 import { format, parseISO } from 'date-fns';
@@ -59,8 +59,4 @@ export default async function OGImage() {
     </div>,
     { ...size, fonts }
   );
-}
-
-export async function generateStaticParams() {
-  return getPosts(true).map((post) => ({ slug: post.slug }));
 }
