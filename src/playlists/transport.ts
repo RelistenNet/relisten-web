@@ -55,6 +55,21 @@ export class PlaylistWriteError extends Error {
   }
 }
 
+/**
+ * What to tell the listener when a playlist write fails: `signedOut` without a
+ * session, the server's own explanation when it gave one (a refusal: retrying
+ * won't help, so "try again" would be wrong), and `fallback` otherwise. Only a
+ * 4xx carries a `detail`; the network, timeouts and 5xx never do.
+ */
+export function writeErrorMessage(
+  err: unknown,
+  { signedOut, fallback }: { signedOut: string; fallback: string }
+): string {
+  if (!(err instanceof PlaylistWriteError)) return fallback;
+  if (err.kind === 'signed-out') return signedOut;
+  return err.detail || fallback;
+}
+
 export type PlaylistTransport = {
   library(): Promise<LibrarySnapshotWire>;
   snapshot(playlistId: string): Promise<PlaylistSnapshotWire>;

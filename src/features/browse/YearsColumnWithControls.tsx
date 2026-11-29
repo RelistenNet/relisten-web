@@ -2,7 +2,7 @@
 
 import { href } from '@timber-js/app/routes';
 import type { YearSummary } from '@/domain/types';
-import { PropsWithChildren, useMemo } from 'react';
+import { PropsWithChildren } from 'react';
 import { Link, useSegmentParams } from '@timber-js/app/client';
 import { useFilterState } from '@/hooks/useFilterState';
 import { ArrowUp, ArrowDown } from 'lucide-react';
@@ -54,22 +54,17 @@ const YearsColumnWithControls = ({
     },
   ];
 
-  const processedYears = useMemo(() => {
-    const years = [...artistYears];
-
-    if (sortBy === 'popularity') {
-      const dir = alphaAsc ? -1 : 1;
-      years.sort((a, b) => {
-        const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
-        const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
-        return dir * (bp - ap);
-      });
-    } else if (!alphaAsc) {
-      years.reverse();
-    }
-
-    return years;
-  }, [artistYears, alphaAsc, sortBy]);
+  const processedYears = [...artistYears];
+  if (sortBy === 'popularity') {
+    const dir = alphaAsc ? -1 : 1;
+    processedYears.sort((a, b) => {
+      const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
+      const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
+      return dir * (bp - ap);
+    });
+  } else if (!alphaAsc) {
+    processedYears.reverse();
+  }
 
   return (
     <ColumnWithToggleControls

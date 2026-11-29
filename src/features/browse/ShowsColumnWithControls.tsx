@@ -4,7 +4,7 @@ import { href } from '@timber-js/app/routes';
 import { useFilterState } from '@/hooks/useFilterState';
 import type { ShowSummary } from '@/domain/types';
 import { useSegmentParams } from '@timber-js/app/client';
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import { Link } from '@timber-js/app/client';
@@ -81,26 +81,17 @@ const ShowsColumnWithControls = ({
     },
   ];
 
-  const processedShows = useMemo(() => {
-    let processedShows = [...shows];
-
-    if (sbdOnly) {
-      processedShows = processedShows.filter((show) => show.sbd);
-    }
-
-    if (sortBy === 'popularity') {
-      const dir = alphaAsc ? -1 : 1;
-      processedShows.sort((a, b) => {
-        const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
-        const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
-        return dir * (bp - ap);
-      });
-    } else if (!alphaAsc) {
-      processedShows.reverse();
-    }
-
-    return processedShows;
-  }, [shows, alphaAsc, sortBy, sbdOnly]);
+  const processedShows = sbdOnly ? shows.filter((show) => show.sbd) : [...shows];
+  if (sortBy === 'popularity') {
+    const dir = alphaAsc ? -1 : 1;
+    processedShows.sort((a, b) => {
+      const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
+      const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
+      return dir * (bp - ap);
+    });
+  } else if (!alphaAsc) {
+    processedShows.reverse();
+  }
 
   // Each tour's header goes above its first show only.
   const tours: Record<string, true> = {};

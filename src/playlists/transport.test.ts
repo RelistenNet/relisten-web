@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPlaylistTransport, PlaylistWriteError } from './transport';
+import { createPlaylistTransport, PlaylistWriteError, writeErrorMessage } from './transport';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -151,5 +151,31 @@ describe('the CSRF endpoint failing on the way', () => {
       .catch((e: unknown) => e);
     expect((error as PlaylistWriteError).kind).toBe('signed-out');
     expect(refused.calls).toHaveLength(1);
+  });
+});
+
+describe('writeErrorMessage', () => {
+  const say = { signedOut: 'Sign in.', fallback: 'Try again.' };
+
+  it('asks a signed-out listener to sign in, whatever the server said', () => {
+    expect(writeErrorMessage(new PlaylistWriteError('signed-out', 'Session expired'), say)).toBe(
+      'Sign in.'
+    );
+  });
+
+  it('passes on a refusal’s explanation, since retrying won’t help', () => {
+    for (const kind of ['invalid', 'archived', 'not-found'] as const) {
+      expect(writeErrorMessage(new PlaylistWriteError(kind, 'Names can be short.'), say)).toBe(
+        'Names can be short.'
+      );
+    }
+  });
+
+  it('falls back without an explanation, or for anything that isn’t a write error', () => {
+    expect(writeErrorMessage(new PlaylistWriteError('unavailable', undefined, 503), say)).toBe(
+      'Try again.'
+    );
+    expect(writeErrorMessage(new PlaylistWriteError('invalid'), say)).toBe('Try again.');
+    expect(writeErrorMessage(new TypeError('boom'), say)).toBe('Try again.');
   });
 });

@@ -15,7 +15,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import cn from '@/lib/cn';
 import { reportStaleAction, TOASTER_ID } from '@/player/toasts';
-import { PlaylistWriteError, playlistTransport } from '@/playlists/transport';
+import { playlistTransport, writeErrorMessage } from '@/playlists/transport';
 import { Button } from '@/ui/base/shadcn/button';
 import {
   Dialog,
@@ -100,11 +100,10 @@ export default function PublishControl({
       } catch (err) {
         if (reportStaleAction(err)) return;
         notify.error(
-          err instanceof PlaylistWriteError && err.kind === 'signed-out'
-            ? 'Sign in to publish.'
-            : err instanceof PlaylistWriteError && err.detail
-              ? err.detail
-              : `Couldn’t ${published ? 'publish' : 'unpublish'} it. Try again in a moment.`
+          writeErrorMessage(err, {
+            signedOut: 'Sign in to publish.',
+            fallback: `Couldn’t ${published ? 'publish' : 'unpublish'} it. Try again in a moment.`,
+          })
         );
       }
     });

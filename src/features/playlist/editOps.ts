@@ -1,4 +1,4 @@
-import { type NewId, normalizeText } from '@/domain/playlistOps';
+import { findEntry, type NewId, normalizeText } from '@/domain/playlistOps';
 import type { PlaylistContent, PlaylistContentSegment, PlaylistOp } from '@/domain/playlists';
 import { newTypeId } from '@/domain/typeid';
 import type { ProseOwner } from './flow';
@@ -6,14 +6,6 @@ import type { ProseOwner } from './flow';
 // The editor's menu actions as operations (docs/playlist-editing.md). Authors
 // never pick a storage shape: where they act decides it. Pure, so the moves at
 // segment boundaries are tested (editOps.test.ts).
-
-function locate(content: PlaylistContent, entryId: string) {
-  for (const [si, segment] of content.segments.entries()) {
-    const ei = segment.entries.findIndex((e) => e.id === entryId);
-    if (ei >= 0) return { segment, si, ei };
-  }
-  return undefined;
-}
 
 /**
  * Moves an entry one place up or down. Inside its segment it swaps with its
@@ -28,9 +20,9 @@ export function moveEntry(
   direction: -1 | 1,
   newId: NewId = newTypeId
 ): PlaylistOp | null {
-  const at = locate(content, entryId);
+  const at = findEntry(content, entryId);
   if (!at) return null;
-  const { segment, si, ei } = at;
+  const { segment, segmentIndex: si, entryIndex: ei } = at;
   const neighbor = segment.entries[ei + direction];
   if (neighbor) {
     return {
@@ -77,7 +69,7 @@ export function moveToOwnGroup(
   entryId: string,
   newId: NewId = newTypeId
 ): PlaylistOp | null {
-  const at = locate(content, entryId);
+  const at = findEntry(content, entryId);
   if (!at || at.segment.entries.length === 1) return null;
   return {
     operation_type: 'move_entry',
@@ -116,8 +108,8 @@ export function saveProse(
     case 'segment':
       return segmentProse(content, owner.id, value);
     case 'note': {
-      const entry = locate(content, owner.id);
-      if (!entry || entry.segment.entries[entry.ei].description === value) return null;
+      const found = findEntry(content, owner.id);
+      if (!found || found.entry.description === value) return null;
       return {
         operation_type: 'update_entry',
         payload: { entry_id: owner.id, description: value ?? null },
@@ -127,8 +119,8 @@ export function saveProse(
       // A prose-only segment's text, or a text entry's.
       if (content.segments.some((s) => s.id === owner.id))
         return segmentProse(content, owner.id, value);
-      const entry = locate(content, owner.id);
-      if (!entry || entry.segment.entries[entry.ei].description === value) return null;
+      const found = findEntry(content, owner.id);
+      if (!found || found.entry.description === value) return null;
       return value
         ? { operation_type: 'update_entry', payload: { entry_id: owner.id, description: value } }
         : { operation_type: 'delete_entry', payload: { entry_id: owner.id } };
@@ -219,7 +211,7 @@ export function hasProseOwner(content: PlaylistContent, owner: ProseOwner): bool
   return (
     owner.kind === 'playlist' ||
     content.segments.some((s) => s.id === owner.id) ||
-    (owner.kind !== 'segment' && locate(content, owner.id) !== undefined)
+    (owner.kind !== 'segment' && findEntry(content, owner.id) !== undefined)
   );
 }
 
@@ -234,8 +226,7 @@ export function sourceOf(content: PlaylistContent, owner: ProseOwner): string {
     case 'note': {
       const segment = content.segments.find((s) => s.id === owner.id);
       if (segment) return segment.description ?? '';
-      const at = locate(content, owner.id);
-      return at?.segment.entries[at.ei].description ?? '';
+      return findEntry(content, owner.id)?.entry.description ?? '';
     }
   }
 }

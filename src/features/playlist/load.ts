@@ -11,14 +11,9 @@ import { songRowItem } from '@/player/queue/items';
 import { showRow, type ArtistsById } from '@/ui/shows/rows';
 import { PLAYLIST_PROSE, type PlaylistResolved, type PlaylistView, playlistView } from './rows';
 
-export type { PlaylistView } from './rows';
-
-/** A playlist's view, and what it was built from (the editor rebuilds it from its draft). */
-export async function loadPlaylistView(
-  playlist: PlaylistContent
-): Promise<{ view: PlaylistView; resolved: PlaylistResolved }> {
-  const resolved = await loadPlaylistResolved(playlist);
-  return { view: playlistView(playlist, resolved), resolved };
+/** A playlist's view: its tracks and prose resolved, laid out. */
+export async function loadPlaylistView(playlist: PlaylistContent): Promise<PlaylistView> {
+  return playlistView(playlist, await loadPlaylistResolved(playlist));
 }
 
 /** What the editor lays out its draft from: the playlist's tracks and prose, resolved. */

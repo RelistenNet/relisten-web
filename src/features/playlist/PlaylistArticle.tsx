@@ -48,8 +48,6 @@ import { isTrackRow, type PlaylistOtherRow, type PlaylistTrackRow } from './spec
 // (src/lib/guideMarkdown); their timestamps play. No server imports and no
 // hooks: it renders on either side.
 
-export type { GapAt, ProseOwner } from './flow';
-
 /** The editor's controls. Each is optional; the read pages pass none. */
 export type ArticleSlots = {
   /** In place of the title's text (an input). */
@@ -520,22 +518,20 @@ const renderSeek: RenderSeek = (seek, label, href) => (
 );
 
 /**
- * What the author wrote, in the prose voice. Children go first (the rail). The
- * editor's slots can replace the text (while it's being edited) and add a menu;
- * with neither and no text, nothing renders.
+ * What the author wrote, in the prose voice. The editor's slots can replace the
+ * text (while it's being edited) and add a menu; with neither and no text,
+ * nothing renders.
  */
 export function Prose({
   owner,
   blocks,
   slots,
   className,
-  children,
 }: {
   owner: ProseOwner;
   blocks?: GuideBlock[];
   slots?: ArticleSlots;
   className?: string;
-  children?: ReactNode;
 }) {
   const editing = slots?.prose?.(owner);
   if (!editing && !blocks?.length) return null;
@@ -572,7 +568,6 @@ export function Prose({
         },
       })}
     >
-      {children}
       {editing ?? (
         <ClampedProse clamp={clamp}>
           <GuideProse

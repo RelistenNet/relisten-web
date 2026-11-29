@@ -6,13 +6,13 @@ import { songRowItem } from '@/player/queue/items';
 import { playlistBlocks } from './blocks';
 import { resolvePlaylist } from './load';
 import { playlistView as viewOf, unresolved } from './rows';
+import { isTrackRow } from './spec';
 
 const playlistView = (
   playlist: PlaylistContent,
   catalog: PlaylistCatalog,
   artists: Map<string, Artist>
 ) => viewOf(playlist, resolvePlaylist(playlist, catalog, artists));
-import { isTrackRow } from './spec';
 
 const artists = new Map<string, Artist>([
   ['artist_gd', { id: 'artist_gd', slug: 'grateful-dead', name: 'Grateful Dead' } as Artist],

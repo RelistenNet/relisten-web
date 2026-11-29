@@ -4,7 +4,7 @@ import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { reportStaleAction, TOASTER_ID } from '@/player/toasts';
-import { PlaylistWriteError, playlistTransport } from '@/playlists/transport';
+import { playlistTransport, writeErrorMessage } from '@/playlists/transport';
 import { refreshPublicPlaylist } from './publishActions';
 import { useOwnPlaylistRefresh } from './useOwnPlaylistRefresh';
 
@@ -31,11 +31,10 @@ export function useArchiveToggle(playlistId: string, archived: boolean) {
       } catch (err) {
         if (reportStaleAction(err)) return;
         toast.error(
-          err instanceof PlaylistWriteError && err.kind === 'signed-out'
-            ? 'Sign in to change it.'
-            : err instanceof PlaylistWriteError && err.detail
-              ? err.detail
-              : `Couldn’t ${archived ? 'unarchive' : 'archive'} it. Try again in a moment.`,
+          writeErrorMessage(err, {
+            signedOut: 'Sign in to change it.',
+            fallback: `Couldn’t ${archived ? 'unarchive' : 'archive'} it. Try again in a moment.`,
+          }),
           { toasterId: TOASTER_ID }
         );
       }

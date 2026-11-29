@@ -17,18 +17,13 @@ import {
   type PublicPlaylistSnapshotWire,
   toPlaylistContent,
 } from '@/domain/playlists';
-import {
-  USER_SERVICE_TIMEOUT_MS,
-  USER_SERVICE_URL,
-  userServiceRoutingHeaders,
-} from '@/lib/session/config';
 import { oneLine } from '@/lib/guideMarkdown/plain';
 import { sanitizeGuide } from '@/lib/guideMarkdown/sanitize';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { toTrack } from './adapters';
 import { getArtistDirectory } from './artists';
 import { MINUTES } from './resource';
-import { UserServiceError, userServiceFetch } from './session';
+import { publicUserServiceFetch, UserServiceError, userServiceFetch } from './session';
 import { toShowSummary } from './summaries';
 
 // Playlists live in the User Service (docs/browser-session.md). A listener's own
@@ -154,11 +149,7 @@ export type PublicPlaylist = PlaylistContent & { publicCode: string; creator: st
 const publicPlaylistCached = timberCache.data(
   async (code: string): Promise<PublicPlaylist | null> => {
     const path = `/v1/public-playlists/${encodeURIComponent(code)}`;
-    const res = await fetch(`${USER_SERVICE_URL}${path}`, {
-      headers: { accept: 'application/json', ...userServiceRoutingHeaders() },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(USER_SERVICE_TIMEOUT_MS),
-    });
+    const res = await publicUserServiceFetch(path);
     // Missing, private, archived and taken down all read the same.
     if (res.status === 404) return null;
     if (!res.ok) throw new UserServiceError(res.status, path);
@@ -298,11 +289,7 @@ const publicPlaylistPageCached = timberCache.data(
     const query = new URLSearchParams({ sort, limit: String(LISTING_PAGE_SIZE) });
     if (artist) query.set('artist', artist);
     if (cursor) query.set('cursor', cursor);
-    const res = await fetch(`${USER_SERVICE_URL}/v1/public-playlists?${query}`, {
-      headers: { accept: 'application/json', ...userServiceRoutingHeaders() },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(USER_SERVICE_TIMEOUT_MS),
-    });
+    const res = await publicUserServiceFetch(`/v1/public-playlists?${query}`);
     if (!res.ok) throw new UserServiceError(res.status, '/v1/public-playlists');
     const body = (await res.json()) as PublicPlaylistListWire;
     return {

@@ -15,7 +15,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** The page's queue for this playlist. A public one credits its plays to it. */
 async function queueFor(content: PlaylistContent, playlistId?: string): Promise<QueueContext> {
-  const { view } = await loadPlaylistView(content);
+  const view = await loadPlaylistView(content);
   const items = view.rows.flatMap((r) => (isTrackRow(r) ? (songRowItem(r) ?? []) : []));
   return playlistId ? { label: view.name, items, playlistId } : { label: view.name, items };
 }

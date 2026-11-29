@@ -4,11 +4,12 @@
 // stays together under shuffle.
 
 import { retargetLinks } from '@/domain/playlistOps';
-import type {
-  CreatePlaylistRequestWire,
-  PlaylistEntryInputWire,
-  PlaylistSnapshotWire,
-  PlaylistSummaryWire,
+import {
+  type CreatePlaylistRequestWire,
+  PLAYLIST_NAME_MAX,
+  type PlaylistEntryInputWire,
+  type PlaylistSnapshotWire,
+  type PlaylistSummaryWire,
 } from '@/domain/playlists';
 import { newTypeId } from '@/domain/typeid';
 import { type PlaylistTransport, playlistTransport } from './transport';
@@ -114,8 +115,6 @@ export async function copyPublicPlaylist(
   return { playlistId: created.playlist_id };
 }
 
-/** The name's limit (the editor's and the server's). */
-const NAME_LENGTH = 100;
 const COPY_SUFFIX = ' copy';
 
 /**
@@ -124,7 +123,7 @@ const COPY_SUFFIX = ' copy';
  * is never more), and cut between code points, so an emoji isn't split.
  */
 export function copyName(name: string): string {
-  const room = NAME_LENGTH - COPY_SUFFIX.length;
+  const room = PLAYLIST_NAME_MAX - COPY_SUFFIX.length;
   let kept = '';
   for (const char of name) {
     if (kept.length + char.length > room) break;

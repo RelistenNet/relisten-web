@@ -187,12 +187,15 @@ export function toPlaylistContent(
 
 // ---- Writes (RelistenApi: Playlists/PlaylistRequests.cs, PlaylistResponses.cs) ----
 
+/** The longest name the server takes (the editor's fields stop there too). */
+export const PLAYLIST_NAME_MAX = 100;
+
 /** The server's rule for a playlist's name: 1–100 characters, trimmed. */
 export const PlaylistName = z
   .string()
   .trim()
   .min(1, 'Give it a name.')
-  .max(100, 'Names can be up to 100 characters.');
+  .max(PLAYLIST_NAME_MAX, `Names can be up to ${PLAYLIST_NAME_MAX} characters.`);
 
 export interface PlaylistEntryInputWire {
   entry_id: string;

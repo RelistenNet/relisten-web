@@ -3,7 +3,7 @@
 import cn from '@/lib/cn';
 import { todayIndexSearchParams } from '@/lib/searchParams/todayIndexSearchParams';
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Link } from '@timber-js/app/client';
 
 type TodayIndexItem = {
@@ -27,6 +27,13 @@ type TodayIndexProps = {
   items: TodayIndexItem[];
 };
 
+function sortItems(items: TodayIndexProps['items'], mode: SortMode, dir: 'asc' | 'desc') {
+  const comparator = sortComparators[mode];
+  if (!comparator) return items;
+  const sorted = [...items].sort(comparator);
+  return dir === 'asc' ? sorted : sorted.reverse();
+}
+
 const TodayIndex = ({ items }: TodayIndexProps) => {
   const [{ order: sortMode, dir: sortDir, anchor: rawAnchor }, setParams] =
     todayIndexSearchParams.useQueryStates({ shallow: true, scroll: false });
@@ -44,12 +51,7 @@ const TodayIndex = ({ items }: TodayIndexProps) => {
     }
   };
 
-  const sortedItems = useMemo(() => {
-    const comparator = sortComparators[sortMode];
-    if (!comparator) return items;
-    const sorted = [...items].sort(comparator);
-    return sortDir === 'asc' ? sorted : sorted.reverse();
-  }, [items, sortMode, sortDir]);
+  const sortedItems = sortItems(items, sortMode, sortDir);
 
   // The artist in the URL, scrolled to: on load, after the index switches
   // table pages, and after a click on this page.

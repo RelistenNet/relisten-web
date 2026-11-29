@@ -323,14 +323,7 @@ export function inverse(
  */
 export function remapIds(op: PlaylistOp, renamed: Record<string, string>): PlaylistOp {
   if (Object.keys(renamed).length === 0) return op;
-  const walk = (value: unknown): unknown => {
-    if (typeof value === 'string') return renamed[value] ?? retargetLinks(value, renamed);
-    if (Array.isArray(value)) return value.map(walk);
-    if (value && typeof value === 'object')
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v)]));
-    return value;
-  };
-  return walk(op) as PlaylistOp;
+  return mapStrings(op, (value) => renamed[value] ?? retargetLinks(value, renamed));
 }
 
 /**
@@ -339,8 +332,13 @@ export function remapIds(op: PlaylistOp, renamed: Record<string, string>): Playl
  */
 export function retargetOpLinks(op: PlaylistOp, renamed: Record<string, string>): PlaylistOp {
   if (Object.keys(renamed).length === 0) return op;
+  return mapStrings(op, (value) => retargetLinks(value, renamed));
+}
+
+/** `op` with every string in it (at any depth) passed through `map`. */
+function mapStrings(op: PlaylistOp, map: (value: string) => string): PlaylistOp {
   const walk = (value: unknown): unknown => {
-    if (typeof value === 'string') return retargetLinks(value, renamed);
+    if (typeof value === 'string') return map(value);
     if (Array.isArray(value)) return value.map(walk);
     if (value && typeof value === 'object')
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v)]));
@@ -469,7 +467,8 @@ function segmentIndex(content: PlaylistContent, id: string): number {
   return content.segments.findIndex((s) => s.id === id);
 }
 
-function findEntry(content: PlaylistContent, id: string) {
+/** An entry and where it is: its segment, and both indexes. */
+export function findEntry(content: PlaylistContent, id: string) {
   for (const [segmentIndex, segment] of content.segments.entries()) {
     const entryIndex = segment.entries.findIndex((e) => e.id === id);
     if (entryIndex >= 0)
