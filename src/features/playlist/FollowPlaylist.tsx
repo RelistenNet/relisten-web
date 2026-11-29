@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import cn from '@/lib/cn';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { reportStaleAction, TOASTER_ID } from '@/player/toasts';
-import { PlaylistWriteError, playlistTransport } from '@/playlists/transport';
+import { playlistTransport, writeErrorMessage } from '@/playlists/transport';
 
 // Following someone else's public playlist (RelistenApi
 // docs/design/2026-11-18-playlist-sharing.md) puts it in the listener's library,
@@ -58,11 +58,10 @@ export default function FollowPlaylist({
       } catch (err) {
         if (reportStaleAction(err)) return;
         toast.error(
-          err instanceof PlaylistWriteError && err.kind === 'signed-out'
-            ? 'Sign in to follow playlists.'
-            : err instanceof PlaylistWriteError && err.detail
-              ? err.detail
-              : `Couldn’t ${follow ? 'follow' : 'unfollow'} it. Try again in a moment.`,
+          writeErrorMessage(err, {
+            signedOut: 'Sign in to follow playlists.',
+            fallback: `Couldn’t ${follow ? 'follow' : 'unfollow'} it. Try again in a moment.`,
+          }),
           { toasterId: TOASTER_ID }
         );
       }

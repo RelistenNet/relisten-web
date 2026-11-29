@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { z } from 'zod/v4';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { TOASTER_ID } from '@/player/toasts';
-import { PlaylistWriteError, playlistTransport } from '@/playlists/transport';
+import { PlaylistWriteError, playlistTransport, writeErrorMessage } from '@/playlists/transport';
 import { Button } from '@/ui/base/shadcn/button';
 import {
   Dialog,
@@ -59,11 +59,12 @@ export default function ReportPlaylistDialog({
         toast.success('Thanks. We’ll take a look.', { toasterId: TOASTER_ID });
         return null;
       } catch (err) {
-        if (err instanceof PlaylistWriteError && err.kind === 'signed-out')
-          return { error: 'Sign in to report a playlist.', signIn: true, reason };
-        if (err instanceof PlaylistWriteError && err.kind === 'invalid' && err.detail)
-          return { error: err.detail, reason };
-        return { error: 'Couldn’t send that. Try again in a moment.', reason };
+        const error = writeErrorMessage(err, {
+          signedOut: 'Sign in to report a playlist.',
+          fallback: 'Couldn’t send that. Try again in a moment.',
+        });
+        const signIn = err instanceof PlaylistWriteError && err.kind === 'signed-out';
+        return { error, signIn, reason };
       }
     },
     null

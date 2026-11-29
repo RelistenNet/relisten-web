@@ -150,36 +150,14 @@ function QueueButton({
  */
 export function PlayShowButton({ showId, name }: { showId: string; name: string }) {
   const isCurrent = useCurrentItem()?.showId === showId;
-  const isPlaying = useIsPlaying() && isCurrent;
-  const [pending, startTransition] = useTransition();
-
-  const play = () => {
-    if (pending) return;
-    if (isCurrent) return togglePlayPause();
-    startTransition(async () => {
-      if (!(await playShowById(showId))) toast.error(SHOW_FAILED, { toasterId: TOASTER_ID });
-    });
-  };
-
-  const Icon = pending ? LoaderCircleIcon : isPlaying ? Pause : Play;
-  const button = (
-    <button
-      type="button"
-      onClick={play}
-      // aria-disabled, not disabled: disabling the focused button would drop keyboard focus.
-      aria-disabled={pending}
-      aria-label={`${isPlaying ? 'Pause' : 'Play'} ${name}`}
-      aria-pressed={isCurrent}
-      className={cn(BUTTON, 'text-accent')}
-    >
-      <Icon className={cn('size-4 shrink-0', pending && 'animate-spin')} aria-hidden />
-    </button>
-  );
-  // Always the same wrapper, so the button keeps its identity (and focus) as it becomes current.
   return (
-    <Tooltip content={isCurrent ? null : 'Play (replaces queue)'} align="top">
-      {button}
-    </Tooltip>
+    <RowPlayButton
+      name={name}
+      isCurrent={isCurrent}
+      start={async () => {
+        if (!(await playShowById(showId))) toast.error(SHOW_FAILED, { toasterId: TOASTER_ID });
+      }}
+    />
   );
 }
 
@@ -202,38 +180,57 @@ export function PlayPlaylistButton({
   const isCurrent = useQueue(
     (q) => q.current?.from === 'context' && q.context?.playlistId === playlistId
   );
+  return (
+    <RowPlayButton
+      name={name}
+      isCurrent={isCurrent}
+      start={async () => {
+        // A superseded load (another Play, or something else played meanwhile) says nothing.
+        if ((await playPlaylist(playlist)) === 'failed') {
+          toast.error(PLAYLIST_FAILED, { toasterId: TOASTER_ID });
+        }
+      }}
+    />
+  );
+}
+
+/**
+ * A table row's play button: `start` (in a transition, spinning while it loads)
+ * replaces the queue; once it's `isCurrent`, it pauses and resumes instead.
+ */
+function RowPlayButton({
+  name,
+  isCurrent,
+  start,
+}: {
+  name: string;
+  isCurrent: boolean;
+  start: () => Promise<void>;
+}) {
   const isPlaying = useIsPlaying() && isCurrent;
   const [pending, startTransition] = useTransition();
 
   const play = () => {
     if (pending) return;
     if (isCurrent) return togglePlayPause();
-    startTransition(async () => {
-      // A superseded load (another Play, or something else played meanwhile) says nothing.
-      if ((await playPlaylist(playlist)) === 'failed') {
-        toast.error(PLAYLIST_FAILED, { toasterId: TOASTER_ID });
-      }
-    });
+    startTransition(start);
   };
 
   const Icon = pending ? LoaderCircleIcon : isPlaying ? Pause : Play;
-  const button = (
-    <button
-      type="button"
-      onClick={play}
-      // aria-disabled, not disabled: disabling the focused button would drop keyboard focus.
-      aria-disabled={pending}
-      aria-label={`${isPlaying ? 'Pause' : 'Play'} ${name}`}
-      aria-pressed={isCurrent}
-      className={cn(BUTTON, 'text-accent')}
-    >
-      <Icon className={cn('size-4 shrink-0', pending && 'animate-spin')} aria-hidden />
-    </button>
-  );
   // Always the same wrapper, so the button keeps its identity (and focus) as it becomes current.
   return (
     <Tooltip content={isCurrent ? null : 'Play (replaces queue)'} align="top">
-      {button}
+      <button
+        type="button"
+        onClick={play}
+        // aria-disabled, not disabled: disabling the focused button would drop keyboard focus.
+        aria-disabled={pending}
+        aria-label={`${isPlaying ? 'Pause' : 'Play'} ${name}`}
+        aria-pressed={isCurrent}
+        className={cn(BUTTON, 'text-accent')}
+      >
+        <Icon className={cn('size-4 shrink-0', pending && 'animate-spin')} aria-hidden />
+      </button>
     </Tooltip>
   );
 }

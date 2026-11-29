@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PlaylistBlock, PlaylistTrackGroupRow } from './blocks';
+import type { PlaylistBlock } from './blocks';
+import { prose, track } from './__fixtures__/rows';
 import { type FlowRow, flowRows, SPACE } from './flow';
-
-const track = (id: string, segmentId: string) =>
-  ({ id, segmentId, kind: 'track' }) as unknown as PlaylistTrackGroupRow;
-const prose = [{ type: 'paragraph' as const, children: [{ type: 'text' as const, value: 'x' }] }];
 
 // Intro text | section s1 (its intro, a, b) | loose: c, d (group s2), e (alone, s3) | closing text
 const blocks: PlaylistBlock[] = [

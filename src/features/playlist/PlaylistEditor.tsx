@@ -28,7 +28,12 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { applyOp, PlaylistOpError } from '@/domain/playlistOps';
-import { type PlaylistContent, PlaylistName, type PlaylistOp } from '@/domain/playlists';
+import {
+  PLAYLIST_NAME_MAX,
+  type PlaylistContent,
+  PlaylistName,
+  type PlaylistOp,
+} from '@/domain/playlists';
 import cn from '@/lib/cn';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
 import { TOASTER_ID } from '@/player/toasts';
@@ -65,8 +70,8 @@ import PlaylistArticle, {
   MOVE,
   type ArticleSlots,
   type PlaylistCrumb,
-  type ProseOwner,
 } from './PlaylistArticle';
+import type { ProseOwner } from './flow';
 import {
   needsServer,
   PLAYLIST_PROSE,
@@ -585,7 +590,7 @@ export default function PlaylistEditor({
         onIntro={() => setEditing({ kind: 'prose', owner: { kind: 'segment', id: row.segmentId } })}
         onAddBelow={() => setEditing({ kind: 'composer', after: row.id })}
         onAddTracksBelow={() => setEditing({ kind: 'tracks', after: row.id })}
-        onEdit={(op) => edit(op)}
+        onEdit={edit}
         // Worked out when the menu opens, not for every row on every render.
         moves={() => ({
           up: moveEntry(content, row.id, -1),
@@ -600,10 +605,10 @@ export default function PlaylistEditor({
       />
     ),
 
-    // A section's or group's menu, at its box's corner.
     // Add Text: the composer after a lone track, or at a group's end (its text going into it).
     addText: ({ segmentId, after }) => setEditing({ kind: 'composer', after, into: segmentId }),
 
+    // A section's or group's menu, at its box's corner.
     boxMenu: ({ segmentId }) => (
       <BoxMenu
         hasIntro={!!content.segments.find((s) => s.id === segmentId)?.description}
@@ -611,7 +616,7 @@ export default function PlaylistEditor({
           up: moveSegmentBy(content, segmentId, -1),
           down: moveSegmentBy(content, segmentId, 1),
         })}
-        onEdit={(op) => edit(op)}
+        onEdit={edit}
         onIntro={() => setEditing({ kind: 'prose', owner: { kind: 'segment', id: segmentId } })}
         onRemove={() =>
           removed('the group', {
@@ -994,7 +999,7 @@ function TitleInput({
       ref={field}
       defaultValue={name}
       aria-label="Playlist name"
-      maxLength={100}
+      maxLength={PLAYLIST_NAME_MAX}
       rows={1}
       onBlur={(e) => onSave(e.currentTarget.value.replace(/\s+/g, ' '))}
       onKeyDown={(e) => {
@@ -1066,62 +1071,44 @@ function BoxMenu({
   onIntro: () => void;
   onRemove: () => void;
 }) {
-  const noun = 'Group';
   return (
-    <EditMenu label={`Edit ${noun.toLowerCase()}`}>
+    <EditMenu label="Edit group">
       {!hasIntro && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
           Add Intro
         </MenuItem>
       )}
-      <BoxMoveItems moves={moves} onEdit={onEdit} noun={noun} />
+      <MoveItems moves={moves} onEdit={onEdit} noun="Group" />
       <MenuSeparator />
       <MenuItem icon={Trash2Icon} onClick={onRemove}>
-        Remove {noun} and Tracks
+        Remove Group and Tracks
       </MenuItem>
     </EditMenu>
   );
 }
 
-/** Rendered (and worked out) only while the menu is open. */
-function BoxMoveItems({
+/**
+ * Move Up, Move Down and (when it's offered) Move to Its Own Group, as "Move
+ * <noun> Up" when given a noun: rendered (and worked out) only while the menu is open.
+ */
+function MoveItems({
   moves,
   onEdit,
   noun,
 }: {
-  moves: () => Pick<Moves, 'up' | 'down'>;
+  moves: () => Pick<Moves, 'up' | 'down'> & Partial<Pick<Moves, 'ownGroup'>>;
   onEdit: (op: PlaylistOp | null) => void;
-  noun: string;
-}) {
-  const { up, down } = moves();
-  return (
-    <>
-      <MenuItem icon={ArrowUpIcon} onClick={() => onEdit(up)} disabled={!up}>
-        {noun ? `Move ${noun} Up` : 'Move Up'}
-      </MenuItem>
-      <MenuItem icon={ArrowDownIcon} onClick={() => onEdit(down)} disabled={!down}>
-        {noun ? `Move ${noun} Down` : 'Move Down'}
-      </MenuItem>
-    </>
-  );
-}
-
-/** Move Up, Move Down, Move to Its Own Group: rendered (and worked out) only while the menu is open. */
-function MoveItems({
-  moves,
-  onEdit,
-}: {
-  moves: () => Moves;
-  onEdit: (op: PlaylistOp | null) => void;
+  noun?: string;
 }) {
   const { up, down, ownGroup } = moves();
+  const move = noun ? `Move ${noun}` : 'Move';
   return (
     <>
       <MenuItem icon={ArrowUpIcon} onClick={() => onEdit(up)} disabled={!up}>
-        Move Up
+        {move} Up
       </MenuItem>
       <MenuItem icon={ArrowDownIcon} onClick={() => onEdit(down)} disabled={!down}>
-        Move Down
+        {move} Down
       </MenuItem>
       {ownGroup && (
         <MenuItem icon={GroupIcon} onClick={() => onEdit(ownGroup)}>

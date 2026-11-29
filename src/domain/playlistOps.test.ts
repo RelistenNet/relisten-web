@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { op, shape } from './__fixtures__/playlists';
 import { applyOp, applyOps, inverse, type NewId, PlaylistOpError, remapIds } from './playlistOps';
 import type { PlaylistContent, PlaylistOp } from './playlists';
 
@@ -29,10 +30,6 @@ const base: PlaylistContent = {
   ],
 };
 
-/** The layout, for compact assertions: `s1:e1,e2 | s2:e3`. */
-const shape = (c: PlaylistContent) =>
-  c.segments.map((s) => `${s.id}:${s.entries.map((e) => e.id).join(',')}`).join(' | ');
-
 /** Deterministic ids for inverses: n1, n2, … */
 function counter(): NewId {
   let n = 0;
@@ -51,11 +48,6 @@ function unrename(content: PlaylistContent, renamed: Record<string, string>): Pl
     })),
   };
 }
-
-const op = <T extends PlaylistOp['operation_type']>(
-  operation_type: T,
-  payload: Extract<PlaylistOp, { operation_type: T }>['payload']
-) => ({ operation_type, payload }) as PlaylistOp;
 
 describe('applyOp', () => {
   it('places by anchor: after, else before, else last', () => {

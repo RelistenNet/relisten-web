@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shape } from '@/domain/__fixtures__/playlists';
 import { applyOp } from '@/domain/playlistOps';
 import type { PlaylistContent, PlaylistOp } from '@/domain/playlists';
 import { dropOp, dropOps, type DragSource, type DropTarget } from './dragOps';
@@ -29,8 +30,6 @@ const content: PlaylistContent = {
   ],
 };
 
-const shape = (c: PlaylistContent) =>
-  c.segments.map((s) => `${s.id}:${s.entries.map((e) => e.id).join(',')}`).join(' | ');
 const drop = (source: Exclude<DragSource, { kind: 'prose' }>, target: DropTarget) => {
   const op = dropOp(content, source, target, () => 'new');
   return op && shape(applyOp(content, op as PlaylistOp).content);

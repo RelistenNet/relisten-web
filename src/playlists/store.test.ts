@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { op, shape } from '@/domain/__fixtures__/playlists';
 import { applyOp, applyOps } from '@/domain/playlistOps';
 import type {
   PlaylistBatchResponseWire,
@@ -20,14 +21,6 @@ const content: PlaylistContent = {
     { id: 's2', description: 'Set two', entries: [{ id: 'e2', trackId: 't2' }] },
   ],
 };
-
-const shape = (c: PlaylistContent) =>
-  c.segments.map((s) => `${s.id}:${s.entries.map((e) => e.id).join(',')}`).join(' | ');
-
-const op = <T extends PlaylistOp['operation_type']>(
-  operation_type: T,
-  payload: Extract<PlaylistOp, { operation_type: T }>['payload']
-) => ({ operation_type, payload }) as PlaylistOp;
 
 /** A server that applies batches with the shared evaluator, or answers as told. */
 function fakeServer(start = content) {

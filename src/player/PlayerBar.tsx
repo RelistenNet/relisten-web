@@ -1,7 +1,5 @@
 'use client';
 
-import { href } from '@timber-js/app/routes';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
 import { Link } from '@timber-js/app/client';
 import React, { Suspense, use, useRef, useState } from 'react';
 import { browser } from 'react-dom';
@@ -19,6 +17,7 @@ import type { PlaybackState } from './playback';
 import QueueButton from './QueuePanel';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import Flex from '@/ui/base/Flex';
+import { queuedShowHref } from '@/ui/shows/trackHref';
 
 /** The playing track's length: the file's once known, else the item's. */
 const lengthOf = (p: PlaybackState, fallback: number | undefined) =>
@@ -110,16 +109,8 @@ function PlayerInner() {
   const volume = usePlayback((p) => p.volume);
 
   const { year, month, day } = splitShowDate(activeTrack?.date);
-  const artistSlug = activeTrack?.artistSlug;
   // The playing show's page, on the playing tape.
-  const showHref =
-    artistSlug && year && month && day
-      ? href(
-          '/[artistSlug]/[year]/[month]/[day]',
-          { artistSlug, year, month, day },
-          sourceQuery(activeTrack?.sourceId)
-        )
-      : href('/');
+  const showHref = queuedShowHref(activeTrack);
   const artistName = activeTrack?.artistName;
 
   const updateVolume = (e: React.PointerEvent<HTMLElement>) => {

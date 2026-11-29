@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shape } from '@/domain/__fixtures__/playlists';
 import { applyOp } from '@/domain/playlistOps';
 import type { PlaylistContent, PlaylistOp } from '@/domain/playlists';
 import {
@@ -37,8 +38,6 @@ const content: PlaylistContent = {
   ],
 };
 
-const shape = (c: PlaylistContent) =>
-  c.segments.map((s) => `${s.id}:${s.entries.map((e) => e.id).join(',')}`).join(' | ');
 const after = (op: PlaylistOp | null) => {
   expect(op).not.toBeNull();
   const result = applyOp(content, op as PlaylistOp);

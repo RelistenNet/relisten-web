@@ -152,4 +152,6 @@ const Row = ({
   );
 };
 
+// Memoized by hand: the artists column renders it, and the React Compiler skips that
+// component (TanStack Virtual).
 export default React.memo(Row);

@@ -6,7 +6,7 @@ import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { reportStaleAction, TOASTER_ID } from '@/player/toasts';
 import { copyPublicPlaylist, duplicatePlaylist } from '@/playlists/commands';
-import { PlaylistWriteError } from '@/playlists/transport';
+import { writeErrorMessage } from '@/playlists/transport';
 
 // Make a Copy, as the app has it: a new private playlist of the listener's own,
 // to change as they like, and then its page. Someone else's public playlist is
@@ -34,11 +34,10 @@ export function useCopyPlaylist(source: CopySource, name: string) {
       } catch (err) {
         if (reportStaleAction(err)) return;
         toast.error(
-          err instanceof PlaylistWriteError && err.kind === 'signed-out'
-            ? 'Sign in to copy playlists.'
-            : err instanceof PlaylistWriteError && err.detail
-              ? err.detail
-              : 'Couldn’t copy it. Try again in a moment.',
+          writeErrorMessage(err, {
+            signedOut: 'Sign in to copy playlists.',
+            fallback: 'Couldn’t copy it. Try again in a moment.',
+          }),
           { toasterId: TOASTER_ID }
         );
       }

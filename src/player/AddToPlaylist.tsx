@@ -4,7 +4,7 @@ import { usePathname, useRouter } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
 import { ListPlusIcon, LoaderCircleIcon, LogInIcon, PlusIcon } from 'lucide-react';
 import { type ReactNode, Suspense, use, useState } from 'react';
-import { toast } from 'sonner';
+import { type ExternalToast, toast } from 'sonner';
 import { PlaylistName } from '@/domain/playlists';
 import { readStorage, writeStorage } from '@/lib/browserStorage';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
@@ -15,7 +15,7 @@ import {
   ownPlaylists,
   removeSegment,
 } from '@/playlists/commands';
-import { PlaylistWriteError } from '@/playlists/transport';
+import { PlaylistWriteError, writeErrorMessage } from '@/playlists/transport';
 import { TOASTER_ID } from './toasts';
 import {
   MenuContent,
@@ -73,27 +73,25 @@ function fetchLibrary(): Promise<Library> {
   );
 }
 
-/** A request per opening of a menu: started by its onOpenChange, read by its list. */
-function useLibraryOnOpen() {
-  const [library, setLibrary] = useState<Promise<Library> | null>(null);
-  const onOpenChange = (open: boolean) => {
-    if (open) setLibrary(fetchLibrary());
-  };
-  return { library, onOpenChange };
-}
-
 const playlistHref = (playlistId: string) =>
   href('/playlists/[playlist]', { playlist: playlistId });
 
+/** The menu's toasts, all on the player's toaster. */
+const notify = {
+  ok: (message: string, options?: Omit<ExternalToast, 'toasterId'>) =>
+    toast.success(message, { ...options, toasterId: TOASTER_ID }),
+  info: (message: string) => toast(message, { toasterId: TOASTER_ID }),
+  error: (message: string) => toast.error(message, { toasterId: TOASTER_ID }),
+};
+
+const TRACKS_FAILED = 'Couldn’t load the tracks to add. Try again in a moment.';
+
 function failed(err: unknown, what: string) {
-  const kind = err instanceof PlaylistWriteError ? err.kind : 'unavailable';
-  toast.error(
-    kind === 'signed-out'
-      ? 'Sign in to save to playlists'
-      : kind === 'invalid' && err instanceof PlaylistWriteError && err.detail
-        ? err.detail
-        : `Couldn't ${what}. Try again in a moment.`,
-    { toasterId: TOASTER_ID }
+  notify.error(
+    writeErrorMessage(err, {
+      signedOut: 'Sign in to save to playlists',
+      fallback: `Couldn't ${what}. Try again in a moment.`,
+    })
   );
 }
 
@@ -105,17 +103,13 @@ function usePlaylistActions(tracks: PlaylistTracks) {
   async function add(playlist: OwnPlaylist) {
     try {
       const found = await tracks();
-      if (!found)
-        return toast.error('Couldn’t load the tracks to add. Try again in a moment.', {
-          toasterId: TOASTER_ID,
-        });
-      if (!found.trackIds.length) return toast.error('Nothing to add', { toasterId: TOASTER_ID });
+      if (!found) return notify.error(TRACKS_FAILED);
+      if (!found.trackIds.length) return notify.error('Nothing to add');
       const added = await addToPlaylist(playlist, found.trackIds);
       // Written straight to the User Service: drop pages Back/Forward would replay.
       router.invalidate();
       writeStorage(LAST_KEY, playlist.id);
-      toast.success(`Added to ${playlist.name}`, {
-        toasterId: TOASTER_ID,
+      notify.ok(`Added to ${playlist.name}`, {
         action: { label: 'Open', onClick: open(playlist.id) },
         cancel: {
           label: 'Undo',
@@ -123,7 +117,7 @@ function usePlaylistActions(tracks: PlaylistTracks) {
             void removeSegment(playlist.id, added).then(
               () => {
                 router.invalidate();
-                toast(`Removed from ${playlist.name}`, { toasterId: TOASTER_ID });
+                notify.info(`Removed from ${playlist.name}`);
               },
               (err: unknown) => failed(err, 'undo that')
             ),
@@ -136,21 +130,14 @@ function usePlaylistActions(tracks: PlaylistTracks) {
 
   async function create(name: string) {
     const parsed = PlaylistName.safeParse(name);
-    if (!parsed.success)
-      return toast.error(parsed.error.issues[0]?.message ?? 'Check the name.', {
-        toasterId: TOASTER_ID,
-      });
+    if (!parsed.success) return notify.error(parsed.error.issues[0]?.message ?? 'Check the name.');
     try {
       const found = await tracks();
-      if (!found)
-        return toast.error('Couldn’t load the tracks to add. Try again in a moment.', {
-          toasterId: TOASTER_ID,
-        });
+      if (!found) return notify.error(TRACKS_FAILED);
       const { playlistId } = await createPlaylist({ name: parsed.data, trackIds: found.trackIds });
       router.invalidate();
       writeStorage(LAST_KEY, playlistId);
-      toast.success(`Created ${parsed.data}`, {
-        toasterId: TOASTER_ID,
+      notify.ok(`Created ${parsed.data}`, {
         action: { label: 'Open', onClick: open(playlistId) },
       });
     } catch (err) {
@@ -265,7 +252,11 @@ function PickerContents({
  * (Base UI empties it when the menu closes).
  */
 function usePicker() {
-  const { library, onOpenChange } = useLibraryOnOpen();
+  // Started by the menu's onOpenChange, read by its list.
+  const [library, setLibrary] = useState<Promise<Library> | null>(null);
+  const onOpenChange = (open: boolean) => {
+    if (open) setLibrary(fetchLibrary());
+  };
   const [query, setQuery] = useState('');
   return {
     library,

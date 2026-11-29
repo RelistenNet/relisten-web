@@ -18,7 +18,6 @@ import {
   type SearchScope,
 } from '@/lib/search';
 import { decodeEntities } from '@/lib/htmlEntities';
-import { USER_SERVICE_URL, userServiceRoutingHeaders } from '@/lib/session/config';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
 import { userServiceSearchParams } from '@/lib/searchParams/userServiceSearchParams';
@@ -27,7 +26,7 @@ import { formatShowDate } from '@/ui/shows/stats';
 import { trackHref } from '@/ui/shows/trackHref';
 import { cache as requestCache } from 'react';
 import { defineResource, MINUTES } from './resource';
-import { userServiceFetch } from './session';
+import { publicUserServiceFetch, userServiceFetch } from './session';
 
 // Search. All and Playlists go to the User Service's /v1/search, which ranks
 // public playlists among the catalog's results; the catalog's own scopes go
@@ -390,9 +389,7 @@ const guestResults = defineResource({
   name: 'merged-search',
   ttl: 5 * MINUTES,
   load: async (...args: SearchArgs) => {
-    const res = await fetch(`${USER_SERVICE_URL}${mergedPath(...args)}`, {
-      headers: { accept: 'application/json', ...userServiceRoutingHeaders() },
-      cache: 'no-store',
+    const res = await publicUserServiceFetch(mergedPath(...args), {
       signal: AbortSignal.timeout(MERGED_SEARCH_TIMEOUT_MS),
     });
     if (!res.ok) throw new RelistenApiError(res.status);

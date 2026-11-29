@@ -89,6 +89,23 @@ export async function userServiceFetch(
   });
 }
 
+/**
+ * A User Service GET sent without the browser's cookies, so its answer is the
+ * same for everyone and safe to cache across visitors. Never cached itself;
+ * times out (a caller's `signal`, a shorter budget, can abort it sooner).
+ */
+export function publicUserServiceFetch(
+  path: string,
+  { signal }: { signal?: AbortSignal } = {}
+): Promise<Response> {
+  const timeout = AbortSignal.timeout(USER_SERVICE_TIMEOUT_MS);
+  return fetch(`${USER_SERVICE_URL}${path}`, {
+    headers: { accept: 'application/json', ...userServiceRoutingHeaders() },
+    cache: 'no-store',
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+}
+
 async function json<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await userServiceFetch(path, init);
   if (!res.ok) throw new UserServiceError(res.status, path);

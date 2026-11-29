@@ -20,7 +20,7 @@ export default async function PlaylistDetail({
   publicPlaylistId?: string;
   crumb?: PlaylistCrumb;
 }) {
-  const { view } = await loadPlaylistView(playlist);
+  const view = await loadPlaylistView(playlist);
   return (
     <PlaylistArticle
       view={view}

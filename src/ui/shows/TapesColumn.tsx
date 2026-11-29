@@ -4,7 +4,7 @@ import { href } from '@timber-js/app/routes';
 import React from 'react';
 import cn from '@/lib/cn';
 
-import { durationToHHMMSS } from '@/lib/utils';
+import { durationToHHMMSS, simplePluralize } from '@/lib/utils';
 
 import { sourceQuery, sourceSearchParamsLoader } from '@/lib/searchParams/sourceSearchParam';
 import { toSourceParam } from '@/lib/sourceParam';
@@ -18,13 +18,6 @@ import Tag from '@/ui/base/Tag';
 
 const exists = (str = ''): boolean => {
   return !!str && !/unknown/i.test(str);
-};
-
-// TODO: i18n
-const pluralize = (str: string, count: number): string => {
-  if (count === 1) return str;
-
-  return str + 's';
 };
 
 const author = (sourceObj: TapesSource) => {
@@ -85,8 +78,7 @@ const TapesColumn = ({
                   </div>{' '}
                   <div className="truncate">
                     {Number(sourceObj.avgRating).toFixed(2)} /{' '}
-                    {sourceObj.numRatings || sourceObj.numReviews}{' '}
-                    {pluralize('rating', sourceObj?.numRatings || sourceObj?.numReviews || 0)}
+                    {simplePluralize('rating', sourceObj.numRatings || sourceObj.numReviews || 0)}
                   </div>
                 </Flex>
               )}
@@ -155,4 +147,4 @@ const TaperNotes = ({ notes }: { notes?: string }) => {
   );
 };
 
-export default React.memo(TapesColumn);
+export default TapesColumn;

@@ -4,9 +4,9 @@ import { useRouter } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
 import { useActionState } from 'react';
 import { z } from 'zod/v4';
-import { PlaylistName } from '@/domain/playlists';
+import { PLAYLIST_NAME_MAX, PlaylistName } from '@/domain/playlists';
 import { createPlaylist } from '@/playlists/commands';
-import { PlaylistWriteError } from '@/playlists/transport';
+import { writeErrorMessage } from '@/playlists/transport';
 import { Button } from '@/ui/base/shadcn/button';
 import { Input } from '@/ui/base/shadcn/input';
 import { Textarea } from '@/ui/base/shadcn/textarea';
@@ -51,12 +51,10 @@ export default function NewPlaylistForm() {
         // The fields keep what was typed while the editor loads.
         return { error: null, ...typed };
       } catch (err) {
-        const error =
-          err instanceof PlaylistWriteError && err.kind === 'signed-out'
-            ? 'Your session ended. Sign in again to create playlists.'
-            : err instanceof PlaylistWriteError && err.kind === 'invalid' && err.detail
-              ? err.detail
-              : 'Couldn’t create it. Try again in a moment.';
+        const error = writeErrorMessage(err, {
+          signedOut: 'Your session ended. Sign in again to create playlists.',
+          fallback: 'Couldn’t create it. Try again in a moment.',
+        });
         return { error, ...typed };
       }
     },
@@ -70,7 +68,7 @@ export default function NewPlaylistForm() {
         <Input
           name="name"
           defaultValue={state?.name}
-          maxLength={100}
+          maxLength={PLAYLIST_NAME_MAX}
           required
           autoFocus
           aria-invalid={!!state?.error}
