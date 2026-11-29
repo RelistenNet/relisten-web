@@ -8,6 +8,7 @@ import {
   ArchiveIcon,
   BanIcon,
   GlobeIcon,
+  HeartIcon,
   ListMusicIcon,
   LockIcon,
   type LucideIcon,
@@ -49,8 +50,8 @@ import PlaylistScopeTabs from './PlaylistScopeTabs';
 // (?scope=following). Published ones come a page at a time from the User
 // Service, sorted and paged there; the listener's own and followed ones come
 // from their library, whole. A column shows only where its source has the
-// field: the library has no creator (it’s them), artists, length, plays or
-// followers.
+// field: their own have no creator (it’s them); followed ones have only the
+// name, creator, plays and followers.
 
 /** The sortable columns, by the User Service sort each one is. */
 const API_SORTS: Record<string, PublicPlaylistSort> = {
@@ -186,9 +187,18 @@ const columns: Column<PlaylistListRow>[] = [
         <span className="flex min-w-0 items-center gap-3">
           <PlaylistCover artists={p.artists} />
           <span className="flex min-w-0 flex-col">
-            <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
-              {p.name}
-            </Link>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
+                {p.name}
+              </Link>
+              {p.following && (
+                <HeartIcon
+                  role="img"
+                  aria-label="Following"
+                  className="size-3.5 shrink-0 fill-current text-accent"
+                />
+              )}
+            </span>
             {!!p.artists?.length && (
               <span className="truncate text-sm text-text-secondary">
                 {/* Linked on wider screens; on phones the row's own link is the tap target. */}
@@ -302,14 +312,15 @@ const PUBLISHED_COLUMNS = [
 ];
 // Their own: the same, with whether it's public in place of who made it (them).
 const OWN_COLUMNS = PUBLISHED_COLUMNS.map((id) => (id === 'author' ? 'status' : id));
-// Followed: the library names each one and its author, nothing more.
-const FOLLOWING_COLUMNS = ['play', 'name', 'author'];
+// Followed: the library gives each one's name, author, plays and followers, nothing more.
+const FOLLOWING_COLUMNS = ['play', 'name', 'author', 'plays', 'followers'];
 
 /**
- * Their own, sorted by a column, most first as the User Service sorts. Plays
- * and followers count only while it's public: the rest go last, by update.
+ * Their own or followed ones, sorted by a column, most first as the User
+ * Service sorts. Plays and followers count only while it's public: the rest go
+ * last, in the library's order.
  */
-function sortOwn(rows: PlaylistListRow[], sort: string): PlaylistListRow[] {
+function sortLibrary(rows: PlaylistListRow[], sort: string): PlaylistListRow[] {
   if (sort === 'updated') return rows;
   const key = (p: PlaylistListRow) =>
     (sort === 'plays' ? p.recentPlayCount : p.followerCount) ?? -1;
@@ -346,9 +357,11 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
     const library = await getPlaylistLibrary().catch(denyIfUnavailable);
     if (!library) redirect(signInHref(followingPlaylistsHref()));
     const rows = followedPlaylistRows(library.followed);
+    // Only plays and followers to sort by: the listing's default, most played first.
+    const sort = sortId === 'followers' ? sortId : 'plays';
     view = {
-      rows,
-      sort: '',
+      rows: sortLibrary(rows, sort),
+      sort,
       columns: FOLLOWING_COLUMNS,
       nextCursor: null,
       unavailable: library.followed.length - rows.length,
@@ -359,19 +372,25 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
     if (!library) redirect(signInHref(myPlaylistsHref()));
     const sort = Object.hasOwn(API_SORTS, sortId) ? sortId : 'updated';
     view = {
-      rows: sortOwn(await ownPlaylistRows(library.owned), sort),
+      rows: sortLibrary(await ownPlaylistRows(library.owned), sort),
       sort,
       columns: OWN_COLUMNS,
       nextCursor: null,
     };
   } else {
     const sort = Object.hasOwn(API_SORTS, sortId) ? sortId : spec.defaultSort.id;
-    const page = await getPublicPlaylistPage(API_SORTS[sort], artist?.id, params.cursor).catch(
-      denyIfUnavailable
-    );
+    const [page, library] = await Promise.all([
+      getPublicPlaylistPage(API_SORTS[sort], artist?.id, params.cursor).catch(denyIfUnavailable),
+      // Only to mark the ones they follow: the listing shows without it.
+      signedIn ? getPlaylistLibrary().catch(() => null) : null,
+    ]);
     // A cursor the User Service refused (from another sort, or made up).
     if (!page) deny(404);
-    view = { rows: page.rows, sort, columns: PUBLISHED_COLUMNS, nextCursor: page.nextCursor };
+    const followed = new Set(library?.followed.map((p) => p.playlist_id));
+    const rows = followed.size
+      ? page.rows.map((p) => (followed.has(p.playlistId) ? { ...p, following: true } : p))
+      : page.rows;
+    view = { rows, sort, columns: PUBLISHED_COLUMNS, nextCursor: page.nextCursor };
   }
 
   const pathname = artistSlug

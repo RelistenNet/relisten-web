@@ -193,7 +193,7 @@ export type PlaylistListRow = {
   summary?: string;
   /** The username of the listener who made it. */
   creator?: string;
-  /** Absent for a followed one: the library names it, nothing more. */
+  /** Absent for a followed one: the library doesn't give it. */
   trackCount?: number;
   /** Seconds. */
   duration?: number;
@@ -205,6 +205,8 @@ export type PlaylistListRow = {
   artists?: PlaylistListArtist[];
   /** The listener's own only. */
   status?: OwnPlaylistStatus;
+  /** The signed-in listener follows it (the published listing only). */
+  following?: boolean;
 };
 
 export type PlaylistListArtist = { id: string; slug: string; name: string };
@@ -232,8 +234,9 @@ const artistNames = async (): Promise<ArtistNames> =>
 
 /**
  * The published playlists the listener follows, as listing rows by share code.
- * The library gives only the name and owner. Ones no longer available (unpublished,
- * archived, taken down) carry no name and are left out: the caller counts them.
+ * The library gives the name, owner, followers and plays, nothing more. Ones
+ * no longer available (unpublished, archived, taken down) carry no name and are
+ * left out: the caller counts them.
  */
 export const followedPlaylistRows = (followed: FollowedPlaylistHeadWire[]): PlaylistListRow[] =>
   followed.flatMap((p) =>
@@ -244,6 +247,8 @@ export const followedPlaylistRows = (followed: FollowedPlaylistHeadWire[]): Play
             playlist: p.public_code,
             name: p.name,
             creator: p.owner?.username,
+            followerCount: p.follower_count,
+            recentPlayCount: plays30d(p.popularity),
           },
         ]
       : []

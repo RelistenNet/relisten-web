@@ -51,6 +51,9 @@ export interface FollowedPlaylistHeadWire {
   name?: string;
   owner?: PublicPlaylistOwnerWire;
   revision?: number;
+  follower_count?: number;
+  /** Absent or null when it has no popularity snapshot yet. */
+  popularity?: PlaylistPopularityWire | null;
 }
 
 export interface LibrarySnapshotWire {
