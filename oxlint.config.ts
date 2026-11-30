@@ -10,8 +10,7 @@ export default defineConfig({
   extends: [
     react as OxlintConfig,
     tailwind as unknown as OxlintConfig,
-    // The preset's jsPlugins path is relative to its own file; load the plugin by package name.
-    { ...(timber as unknown as OxlintConfig), jsPlugins: ['@timber-js/oxlint-plugin'] },
+    timber as unknown as OxlintConfig,
   ],
   overrides: [
     ...((base as unknown as OxlintConfig).overrides ?? []),

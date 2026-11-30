@@ -327,8 +327,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       '@timber-js/oxlint-plugin':
-        specifier: 0.1.1
-        version: 0.1.1(oxlint@1.95.0)
+        specifier: 0.2.1
+        version: 0.2.1(oxlint@1.95.0)
       '@types/mdast':
         specifier: ^4.0.4
         version: 4.0.4
@@ -2634,8 +2634,8 @@ packages:
       zod:
         optional: true
 
-  '@timber-js/oxlint-plugin@0.1.1':
-    resolution: {integrity: sha512-oUNo8Ei0QTBS/Pz/VYEr2CjaVg60VZOSzwrIS6KJA9zcxMT8DL2SEBOlQb5J9MJbNa+infvmZBYirkmFHLS3pg==}
+  '@timber-js/oxlint-plugin@0.2.1':
+    resolution: {integrity: sha512-qOGq+gAeIq5DVKM5riLa0vjPdHucJoDBJhXkTV0pvfzqnYvg0YskafKF4DfbwXgf9t4H7XPbqgArqDO6FbArSw==}
     engines: {node: '>=22'}
     peerDependencies:
       oxlint: '>=1.93.0'
@@ -6255,7 +6255,7 @@ snapshots:
     transitivePeerDependencies:
       - react-server-dom-webpack
 
-  '@timber-js/oxlint-plugin@0.1.1(oxlint@1.95.0)':
+  '@timber-js/oxlint-plugin@0.2.1(oxlint@1.95.0)':
     dependencies:
       oxlint: 1.95.0
 
