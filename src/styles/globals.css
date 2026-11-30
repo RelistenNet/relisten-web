@@ -304,6 +304,15 @@
     border-color: var(--color-hairline, currentColor);
   }
 
+  /* Tailwind v4 dropped the cursor: pointer default on buttons. Restore it
+     for anything clickable; utilities (cursor-*) still override. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  ::file-selector-button {
+    cursor: pointer;
+  }
+
   p {
     @apply mb-4;
   }
