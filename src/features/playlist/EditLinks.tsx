@@ -104,7 +104,7 @@ export function EditLink({ href }: { href: string }) {
 }
 
 /**
- * + Note on a track card, + Intro on a group: writing added from the thing itself,
+ * + Track Note on a track card, + Segment Note on a segment: writing added from the thing itself,
  * a labelled pill (never a bare +, which is a seam's, on the rail). Over what's
  * there, so it takes no room. In the editor it opens the field at once (`onClick`);
  * on the owner's read view it links to the editor with that field open (`href`,

@@ -255,14 +255,14 @@ export default function PlaylistArticle({
                       data-box=""
                       className="group/box relative flex flex-col"
                     >
-                      {(slots?.boxMenu || group.addIntro) && (
+                      {(slots?.boxMenu || group.addSegmentNote) && (
                         // Tabs on the box's top border (over the space above and the box's
                         // padding: they take no room), in from the corner, clear of the first
-                        // card's ⋯ below them: + Intro (none yet), and its menu.
+                        // card's ⋯ below them: + Segment Note (none yet), and its menu.
                         <div className="absolute -top-2.5 right-12 z-15 flex items-center gap-1.5">
-                          <IntroPill
+                          <SegmentNotePill
                             segmentId={group.segmentId}
-                            name={group.addIntro}
+                            name={group.addSegmentNote}
                             slots={slots}
                             editHref={edit}
                           />
@@ -671,7 +671,7 @@ export function Prose({
 /** A pencil's accessible name, by what it edits. */
 const PENCIL_LABEL: Record<ProseOwner['kind'], string> = {
   playlist: 'Edit Description',
-  segment: 'Edit Group Intro',
+  segment: 'Edit Segment Note',
   text: 'Edit Text',
   note: 'Edit Track Note',
 };
@@ -833,7 +833,7 @@ function TrackCell({
   box: Box | null;
   slots?: ArticleSlots;
   editHref?: EditHref;
-  /** No note yet: its + Note (the track's title, for its name). */
+  /** No note yet, alone in its segment: its + Track Note (the track's title, for its name). */
   addNote?: string;
 }) {
   const name = `${row.trackTitle ?? 'Track'}, ${row.date}`;
@@ -923,7 +923,7 @@ export const TOUCH_SELECTED_BOX = `
 `;
 
 /**
- * + Note, on a note-less card's bottom edge at the left, under its titles, where the
+ * + Track Note, on a note-less card's bottom edge (a track alone in its segment) at the left, under its titles, where the
  * note will go: hover or focus shows it. The editor opens the note's field (on touch
  * screens, on the card last tapped, lit as hover would); the owner's read view links
  * to it there (on touch screens, none: Edit is there). Hidden while the card's field
@@ -944,8 +944,8 @@ function NotePill({
   if (!name || !(slots?.editProse || editHref)) return null;
   return (
     <AddPill
-      label="Note"
-      name={`Add note to ${name}`}
+      label="Track Note"
+      name={`Add track note to ${name}`}
       href={editHref?.(owner)}
       focus={focusParam(owner)}
       // The editor's (a client render); the server's read view passes no function.
@@ -962,8 +962,12 @@ function NotePill({
   );
 }
 
-/** + Intro, on a group's top border beside its menu: as + Note is, for the group's intro. */
-function IntroPill({
+/**
+ * + Segment Note, on a segment's top border beside its menu (two or more tracks:
+ * its tracks' own notes are in their menus): as + Track Note is, for the note at the
+ * top of its box (its description).
+ */
+function SegmentNotePill({
   segmentId,
   name,
   slots,
@@ -978,8 +982,8 @@ function IntroPill({
   if (!name || !(slots?.editProse || editHref)) return null;
   return (
     <AddPill
-      label="Intro"
-      name={`Add intro to group starting with ${name}`}
+      label="Segment Note"
+      name={`Add note to segment ${name}`}
       href={editHref?.(owner)}
       focus={focusParam(owner)}
       // The editor's (a client render); the server's read view passes no function.
@@ -1004,7 +1008,7 @@ function UnavailableCell({
   box: Box | null;
   slots?: ArticleSlots;
   editHref?: EditHref;
-  /** No note yet: its + Note (the track's title, for its name). */
+  /** No note yet, alone in its segment: its + Track Note (the track's title, for its name). */
   addNote?: string;
 }) {
   const lookingUp = !!row.pending && slots?.saving !== false;

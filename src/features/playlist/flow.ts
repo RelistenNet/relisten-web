@@ -93,7 +93,7 @@ type RowBase = {
   drop?: RowDrops;
   /** The editor: the seam on this row (a space's middle, an entry's bottom edge). */
   seam?: Seam;
-  /** A track with no note: its title, for its + Note. */
+  /** A track with no note, alone in its segment: its title, for its + Track Note. */
   addNote?: string;
 };
 
@@ -123,11 +123,12 @@ export type FlowGroup = {
   tone?: 'section' | 'group';
   rows: FlowRow[];
   /**
-   * A box of two or more tracks with no intro: its first track's title, for its
-   * + Intro (the editor's, and the owner's read view's). None for one track (with
-   * text or not), text alone, or with an intro.
+   * A segment of two or more tracks with no note (its description, at the top of
+   * its box): its tracks' span ("Twist → Jam"), for its + Segment Note (the
+   * editor's, and the owner's read view's). Its tracks' own notes are in their
+   * menus. None for one track (with text or not), text alone, or with a note.
    */
-  addIntro?: string;
+  addSegmentNote?: string;
 };
 
 export type FlowOptions = {
@@ -263,9 +264,15 @@ export function flowRows(
   const first = placed.findIndex((p) => p.row.kind === 'track');
   const last = placed.findLastIndex((p) => p.row.kind === 'track');
   let i = 0;
+  // Segments of two or more tracks: their note is the segment's, not each track's.
+  const tracksIn = new Map<string, number>();
+  for (const { row } of placed)
+    if (row.kind === 'track')
+      tracksIn.set(row.row.segmentId, (tracksIn.get(row.row.segmentId) ?? 0) + 1);
+  const multi = new Set([...tracksIn].filter(([, n]) => n > 1).map(([id]) => id));
   return groups.map((group) => ({
     ...group,
-    ...addIntroOf(group),
+    ...addSegmentNoteOf(group),
     rows: group.rows.map((draft, j, all) => {
       const at = i++;
       const inRange = first >= 0 && at >= first && at <= last;
@@ -276,7 +283,7 @@ export function flowRows(
         box: group.tone === 'section' ? { position, tone: 'section' } : null,
         ...(drops?.[at] && { drop: drops[at] }),
         ...(seams?.[at] && { seam: seams[at] }),
-        ...addNoteOf(draft),
+        ...addNoteOf(draft, multi),
         rail: {
           above: inRange && at > first,
           below: inRange && at < last,
@@ -504,25 +511,30 @@ const titleOf = (row: PlaylistTrackGroupRow) =>
   row.kind === 'track' ? (row.trackTitle ?? 'Track') : 'Unavailable track';
 
 /**
- * + Note on a track with nothing written (a just-added one, still being looked up,
- * waits for it): `{ addNote: title }`, or nothing.
+ * + Track Note on a track with nothing written, alone in its segment (in a segment
+ * of two or more, the note is the segment's: its tracks' are in their menus; a
+ * just-added track, still being looked up, waits): `{ addNote: title }`, or nothing.
  */
-function addNoteOf(row: Draft): { addNote?: string } {
+function addNoteOf(row: Draft, multi: ReadonlySet<string>): { addNote?: string } {
   if (row.kind !== 'track' || ('pending' in row.row && row.row.pending)) return {};
+  if (multi.has(row.row.segmentId)) return {};
   const { description, prose } = row.row;
   return description?.trim() || prose?.length ? {} : { addNote: titleOf(row.row) };
 }
 
 /**
- * + Intro on a box of two or more tracks with no intro (one track's, with text or
- * alone, is in its menu, to keep the flow quiet; text alone has nothing to
- * introduce): `{ addIntro: first title }`.
+ * + Segment Note on a segment of two or more tracks with no note (one track's, in
+ * a box with text or loose, is in its menu, to keep the flow quiet; text alone has
+ * nothing to describe): `{ addSegmentNote: "First → Last" }`.
  */
-function addIntroOf(group: { segmentId?: string; tone?: string; rows: Draft[] }): {
-  addIntro?: string;
+function addSegmentNoteOf(group: { segmentId?: string; tone?: string; rows: Draft[] }): {
+  addSegmentNote?: string;
 } {
   if (!group.segmentId || !group.tone) return {};
   if (group.rows.some((r) => r.kind === 'prose' && r.owner.kind === 'segment')) return {};
   const tracks = group.rows.flatMap((r) => (r.kind === 'track' ? [r.row] : []));
-  return tracks.length > 1 ? { addIntro: titleOf(tracks[0]) } : {};
+  if (tracks.length < 2) return {};
+  const first = titleOf(tracks[0]);
+  const last = titleOf(tracks[tracks.length - 1]);
+  return { addSegmentNote: tracks.length > 2 ? `${first} → … → ${last}` : `${first} → ${last}` };
 }

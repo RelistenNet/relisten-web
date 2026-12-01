@@ -531,7 +531,7 @@ export default function PlaylistEditor({
     if (owner.kind === 'segment')
       return [
         {
-          label: 'Remove Group Intro',
+          label: 'Remove Segment Note',
           icon: Trash2Icon,
           discard: true,
           run: () => edit(saveProse(content, owner, '')),
@@ -584,7 +584,7 @@ export default function PlaylistEditor({
             openFieldsRef={openFieldsRef}
             actions={proseActions(target)}
             label={label}
-            // Nothing written yet (a + Note, a + Intro): the field is new room, so its
+            // Nothing written yet (+ Track Note, + Segment Note): the field is new room, so its
             // toolbar is in it too, hiding nothing; text edited in place floats it.
             toolbar={sourceOf(content, target) ? 'float' : 'inline'}
             initial={open.draft ?? sourceOf(content, target)}
@@ -858,7 +858,7 @@ const firstLine = (text?: string) => (text ?? '').split('\n')[0].slice(0, 40);
 /** What each kind of prose is called in its field (its accessible name). */
 const FIELD_LABEL: Record<ProseOwner['kind'], string> = {
   playlist: 'Description',
-  segment: 'Group intro',
+  segment: 'Segment note',
   text: 'Text',
   note: 'Track note',
 };
@@ -1299,7 +1299,7 @@ function BoxMenu({
           ring-1 ring-text-primary/20 group-focus-within/box:opacity-100
           group-hover/box:opacity-100 data-popup-open:opacity-100
         `,
-        // On touch screens, with its + Intro, on the group last tapped.
+        // On touch screens, with its + Segment Note, on the group last tapped.
         TOUCH_SELECTED_BOX
       )}
       trigger={
@@ -1311,7 +1311,7 @@ function BoxMenu({
     >
       {!hasIntro && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
-          Add Group Intro
+          Add Segment Note
         </MenuItem>
       )}
       <MoveItems moves={moves} onEdit={onEdit} noun="Group" />
@@ -1389,7 +1389,7 @@ function CellMenu({
       </MenuItem>
       {!row.segment && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
-          Add Group Intro
+          Add Segment Note
         </MenuItem>
       )}
       <MenuItem icon={PlusIcon} onClick={onAddBelow}>

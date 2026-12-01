@@ -255,8 +255,8 @@ describe('the composer below a section', () => {
   });
 });
 
-describe('+ Note and + Intro (writing added from the thing itself)', () => {
-  it('offers + Note on a track with nothing written, named for it', () => {
+describe('+ Track Note and + Segment Note (writing added from the thing itself)', () => {
+  it('offers + Track Note on a track alone in its segment with nothing written', () => {
     const noted = { ...track('n', 's9'), description: 'A note', trackTitle: 'Ghost' };
     const pending = { ...track('p', 's8'), kind: 'unavailable', pending: true };
     const rows = rowsOf(
@@ -280,7 +280,7 @@ describe('+ Note and + Intro (writing added from the thing itself)', () => {
     expect(note('p')).toBeUndefined();
   });
 
-  it('offers + Intro on a box of two or more tracks with no intro, nothing smaller', () => {
+  it('gives a segment of two or more tracks one + Segment Note, and its tracks none', () => {
     const groups = flowRows(
       [
         ...blocks,
@@ -304,18 +304,48 @@ describe('+ Note and + Intro (writing added from the thing itself)', () => {
       ],
       { editing: true }
     );
-    const intro = (key: string) => groups.find((g) => g.key === key)?.addIntro;
-    // s1 has its intro; s2 (c, d) has none; s3 (e) is a loose track; s5 is text alone;
-    // s6 is one track and text.
-    expect(intro('section:s1')).toBeUndefined();
-    expect(intro('group:s2')).toBe('Track');
-    expect(groups.some((g) => g.rows.some((r) => r.key === 'e') && g.addIntro)).toBe(false);
-    expect(intro('section:s5')).toBeUndefined();
-    // One track with text (a box, but one track): none; its menu has Add Group Intro.
-    expect(intro('section:s6')).toBeUndefined();
-    // While its intro is being written (its row is there): none.
+    const segment = (key: string) => groups.find((g) => g.key === key)?.addSegmentNote;
+    const note = (key: string) => rowsOf(groups).find((r) => r.key === key)?.addNote;
+    // s1 (a, b) has its note; s2 (c, d) has none; s3 (e) is a loose track; s5 is text
+    // alone; s6 is one track and text.
+    expect(segment('section:s1')).toBeUndefined();
+    expect(segment('group:s2')).toBe('Track → Track');
+    expect(groups.some((g) => g.rows.some((r) => r.key === 'e') && g.addSegmentNote)).toBe(false);
+    expect(segment('section:s5')).toBeUndefined();
+    expect(segment('section:s6')).toBeUndefined();
+    // Tracks in a segment of two or more: their notes are in their menus.
+    expect([note('a'), note('b'), note('c'), note('d')]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // Alone in their segments: their own.
+    expect([note('e'), note('f')]).toEqual(['Track', 'Track']);
+    // While its note is being written (its row is there): none.
     expect(
-      flowRows(blocks, { editing: true, intro: 's2' }).find((g) => g.key === 'group:s2')?.addIntro
+      flowRows(blocks, { editing: true, intro: 's2' }).find((g) => g.key === 'group:s2')
+        ?.addSegmentNote
     ).toBeUndefined();
+  });
+
+  it('names a longer segment by its ends', () => {
+    const titled = (id: string, title: string) => ({ ...track(id, 'sx'), trackTitle: title });
+    const [group] = flowRows([
+      {
+        kind: 'section',
+        key: 'section:sx',
+        segmentId: 'sx',
+        items: [
+          {
+            kind: 'tracks',
+            key: 'x1',
+            rows: [titled('x1', 'Twist'), titled('x2', 'Jam'), titled('x3', 'Bag')] as never,
+          },
+        ],
+        intro: [],
+      },
+    ]);
+    expect(group.addSegmentNote).toBe('Twist → … → Bag');
   });
 });
