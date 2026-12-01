@@ -24,16 +24,19 @@ export const useMenuFilter = Menu.useFilter;
  */
 export function MenuContent({
   align,
+  side,
   className,
   children,
 }: {
   align?: ComponentProps<typeof Menu.Positioner>['align'];
+  /** Which side of the trigger it opens on (below, by default). */
+  side?: ComponentProps<typeof Menu.Positioner>['side'];
   className?: string;
   children: ReactNode;
 }) {
   return (
     <Menu.Portal>
-      <Menu.Positioner align={align} sideOffset={4} className="z-50 outline-none">
+      <Menu.Positioner align={align} side={side} sideOffset={4} className="z-50 outline-none">
         <Menu.Popup
           className={cn(
             `

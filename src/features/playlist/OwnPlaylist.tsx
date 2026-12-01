@@ -3,8 +3,9 @@ import { href } from '@timber-js/app/routes';
 import { deny, redirect } from '@timber-js/app/server';
 import { denyIfUnavailable, getOwnPlaylist } from '@/data/playlists';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
-import { PencilIcon } from 'lucide-react';
 import ArchiveControl from './ArchiveControl';
+import { EditLink } from './EditLinks';
+import { editPlaylistHref } from './editFocus';
 import { OwnPlaylistMenu } from './PlaylistMoreMenu';
 import PublishControl from './PublishControl';
 import { OWN_PLAYLISTS_CRUMB } from './PlaylistArticle';
@@ -40,6 +41,8 @@ export default async function OwnPlaylist({
     <PlaylistDetail
       playlist={playlist}
       crumb={OWN_PLAYLISTS_CRUMB}
+      // Archived, it can't be edited: no pencils.
+      editable={!archived}
       byline={[
         creator && `By ${creator}`,
         archived && 'Archived',
@@ -57,13 +60,7 @@ export default async function OwnPlaylist({
           <ArchiveControl playlistId={playlist.playlistId} archived />
         ) : (
           <>
-            <Link
-              href={href('/playlists/[playlist]/edit', { playlist: playlistId })}
-              className="header-action"
-            >
-              <PencilIcon className="size-4" aria-hidden />
-              Edit
-            </Link>
+            <EditLink href={editPlaylistHref(playlistId)} />
             <PublishControl
               playlistId={playlist.playlistId}
               publicCode={publicCode}

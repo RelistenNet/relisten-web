@@ -3,6 +3,7 @@ import { deny, redirect } from '@timber-js/app/server';
 import { denyIfUnavailable, getOwnPlaylist } from '@/data/playlists';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { PencilIcon } from 'lucide-react';
+import { focusIn, playlistEditSearchParams } from './editFocus';
 import { loadPlaylistResolved } from './load';
 import { OWN_PLAYLISTS_CRUMB } from './PlaylistArticle';
 import PlaylistEditor from './PlaylistEditor';
@@ -14,12 +15,21 @@ import PlaylistEditor from './PlaylistEditor';
  */
 export default async function EditPlaylist({ playlistId }: { playlistId: string }) {
   const pathname = href('/playlists/[playlist]/edit', { playlist: playlistId });
-  const viewHref = href('/playlists/[playlist]', { playlist: playlistId });
+  const ownHref = href('/playlists/[playlist]', { playlist: playlistId });
   const result = await getOwnPlaylist(playlistId).catch(denyIfUnavailable);
   if (result.kind === 'signed-out') redirect(signInHref(pathname));
   if (result.kind === 'missing') deny(404);
-  if (result.archived) redirect(viewHref);
-  const resolved = await loadPlaylistResolved(result.playlist);
+  if (result.archived) redirect(ownHref);
+  // Its page: at its share code while it's published (as OwnPlaylist redirects), so
+  // Done lands there directly, with no redirect to reset the scroll position.
+  const doneHref =
+    result.publicCode && !result.takenDown
+      ? href('/playlists/[playlist]', { playlist: result.publicCode })
+      : ownHref;
+  const [resolved, { focus }] = await Promise.all([
+    loadPlaylistResolved(result.playlist),
+    playlistEditSearchParams.get(),
+  ]);
 
   return (
     <PlaylistEditor
@@ -27,9 +37,12 @@ export default async function EditPlaylist({ playlistId }: { playlistId: string 
       key={result.playlist.playlistId}
       initial={result.playlist}
       resolved={resolved}
-      viewHref={viewHref}
+      viewHref={ownHref}
+      doneHref={doneHref}
       publicCode={result.publicCode}
       takenDown={result.takenDown}
+      // A pencil's: the field it opens on, if the playlist still has it.
+      initialFocus={focusIn(result.playlist, focus) ?? undefined}
       // The page's, so opening the editor moves nothing.
       crumb={OWN_PLAYLISTS_CRUMB}
       // In the read view's byline slot ("Published"), so opening the editor shifts nothing.

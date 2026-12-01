@@ -4,6 +4,7 @@ import { Link, usePendingNavigation, useRouter } from '@timber-js/app/client';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  EllipsisIcon,
   EllipsisVerticalIcon,
   GroupIcon,
   ListMusicIcon,
@@ -71,7 +72,9 @@ import PlaylistArticle, {
   type ArticleSlots,
   type PlaylistCrumb,
 } from './PlaylistArticle';
-import type { ProseOwner } from './flow';
+import { type ProseOwner, type Seam, seamInto, seamLabel } from './flow';
+import { type EditFocus, focusParam } from './editFocus';
+import { takeEditAnchor } from './EditLinks';
 import {
   needsServer,
   PLAYLIST_PROSE,
@@ -110,8 +113,11 @@ type TextField =
   /** New text, in the composer after a row (by key), or at the end ('end'). */
   | ({ kind: 'composer'; after: string; into?: string } & Reopened);
 
-/** Add Tracks, in the composer after a row (by key), or at the end ('end'). */
-type AddingTracks = { kind: 'tracks'; after: string };
+/**
+ * Add Tracks, in the composer after a row (by key), at the start (''), or at the end
+ * ('end'); `into` a group when opened from a seam in it or at its end.
+ */
+type AddingTracks = { kind: 'tracks'; after: string; into?: string };
 
 /** What's open: a text field, Add Tracks, or nothing. */
 type Editing = TextField | AddingTracks | null;
@@ -153,7 +159,7 @@ const hasRow = (content: PlaylistContent, id: string) =>
 
 /** Where Add Tracks is: the row it was opened after, or the end once that row's gone. */
 const tracksAt = (content: PlaylistContent, open: AddingTracks) =>
-  open.after === 'end' || hasRow(content, open.after) ? open.after : 'end';
+  open.after === 'end' || open.after === '' || hasRow(content, open.after) ? open.after : 'end';
 
 /**
  * The one removal toast. Its Undo undoes the top step, so it's dismissed as soon
@@ -175,20 +181,26 @@ export default function PlaylistEditor({
   initial,
   resolved,
   viewHref,
+  doneHref = viewHref,
   publicCode,
   takenDown,
   byline,
   crumb,
+  initialFocus,
 }: {
   initial: PlaylistContent;
   resolved: PlaylistResolved;
-  /** The playlist's page: Done goes back there. */
+  /** The playlist's page, by its id (an archived one's is there). */
   viewHref: string;
+  /** Where Done goes: its page as readers' links have it (its share code while published). */
+  doneHref?: string;
   /** Set while it's published. */
   publicCode?: string;
   takenDown: boolean;
   byline: ReactNode[];
   crumb?: PlaylistCrumb;
+  /** A pencil's (`?focus=`, checked against the playlist): the field it opens with. */
+  initialFocus?: EditFocus;
 }) {
   const router = useRouter();
   // One draft per playlist for as long as the page is open; the route keys this by id.
@@ -198,10 +210,16 @@ export default function PlaylistEditor({
   // and shows in its field when no other is open: a refusal never takes the place
   // of a field that's open (which would close it unfinished and send its text
   // again), so refusals can't chase each other.
-  // A playlist with nothing in it yet (just created) opens on Add Tracks.
+  // Opened from a pencil, it opens on that text's field; a playlist with nothing in
+  // it yet (just created) opens on Add Tracks.
   const [opened, setEditing] = useState<Editing>(() =>
-    initial.segments.length ? null : { kind: 'tracks', after: 'end' }
+    initialFocus && initialFocus.kind !== 'title'
+      ? { kind: 'prose', owner: initialFocus }
+      : initial.segments.length
+        ? null
+        : { kind: 'tracks', after: 'end' }
   );
+  useOpenAtPencil(initialFocus);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
   const waiting = unsent[0];
   // Where it reopens is worked out now, not kept: its own field while that's still
@@ -327,6 +345,7 @@ export default function PlaylistEditor({
   const stuck = state.status === 'error' || state.status === 'gone';
   const root = useRef<HTMLDivElement>(null);
   useWarnBeforeLeaving(store, root, unsentCount);
+  useNearestSeam(root);
   // What's being dragged: the flow lays out its drop zones while it is.
   const [dragging, setDragging] = useState<DragSource | null>(null);
   // Where the composer is: after a row's key ('end' for the Add zone at the end).
@@ -444,28 +463,33 @@ export default function PlaylistEditor({
   const addTrack = (open: AddingTracks, trackId: string): boolean => {
     const now = store.getState().content;
     const at = tracksAt(now, open);
-    const op = insertTracks(now, at === 'end' ? null : at, [trackId]);
+    const op =
+      at === 'end'
+        ? insertTracks(now, null, [trackId])
+        : insertTracks(now, at, [trackId], undefined, open.into);
     if (!op || !apply([op]).includes(op)) return false;
     const [added] = 'entries' in op.payload ? op.payload.entries : [];
-    if (at !== 'end' && added) setEditing({ kind: 'tracks', after: added.entry_id });
+    if (at !== 'end' && added)
+      setEditing({ kind: 'tracks', after: added.entry_id, into: open.into });
     return true;
   };
 
   /**
    * Closes Add Tracks (Escape, Done), and puts focus where it opens again, so the
-   * keyboard carries on from there: the Add Tracks row at the end, or else the menu
-   * (with Add Tracks Below) of the row it was after. Once that's rendered.
+   * keyboard carries on from there: the Add Tracks row at the end, or else the seam
+   * it was opened at (its + is back once it's closed), or the menu (with Add Tracks
+   * Below) of the row it was after. Once that's rendered.
    */
   const closeTracks = (focusOn: 'end' | string | undefined) => {
     setEditing((current) => (current?.kind === 'tracks' ? null : current));
     requestAnimationFrame(() => {
+      const find = (selector: string) => root.current?.querySelector<HTMLElement>(selector);
       const target =
         focusOn === 'end'
-          ? root.current?.querySelector<HTMLElement>('[data-add-tracks]')
-          : focusOn
-            ? root.current?.querySelector<HTMLElement>(
-                `[data-row-id="${CSS.escape(focusOn)}"] [data-edit-menu]`
-              )
+          ? find('[data-add-tracks]')
+          : focusOn !== undefined
+            ? (find(`[data-seam="${CSS.escape(focusOn)}"]`) ??
+              find(`[data-row-id="${CSS.escape(focusOn)}"] [data-edit-menu]`))
             : null;
       target?.focus();
     });
@@ -505,7 +529,7 @@ export default function PlaylistEditor({
     if (owner.kind === 'segment')
       return [
         {
-          label: 'Remove Intro',
+          label: 'Remove Group Intro',
           icon: Trash2Icon,
           discard: true,
           run: () => edit(saveProse(content, owner, '')),
@@ -532,6 +556,7 @@ export default function PlaylistEditor({
   const slots: ArticleSlots = {
     title: (
       <TitleInput
+        autoFocus={initialFocus?.kind === 'title'}
         openFieldsRef={openFieldsRef}
         name={content.name}
         onSave={(name) => {
@@ -568,7 +593,7 @@ export default function PlaylistEditor({
         );
       };
       if (!sameOwner(editing.owner, owner)) return undefined;
-      return field(owner, owner.kind === 'segment' ? 'Intro' : 'Text');
+      return field(owner, FIELD_LABEL[owner.kind]);
     },
 
     editProse: (owner) => setEditing({ kind: 'prose', owner }),
@@ -605,8 +630,22 @@ export default function PlaylistEditor({
       />
     ),
 
-    // Add Text: the composer after a lone track, or at a group's end (its text going into it).
-    addText: ({ segmentId, after }) => setEditing({ kind: 'composer', after, into: segmentId }),
+    // A seam's +: text or tracks inserted there (into its group, if it's in one).
+    // None while dragging: the drop indicators say where things go then.
+    seam: dragging
+      ? undefined
+      : (seam) => (
+          <SeamMenu
+            seam={seam}
+            onInsert={(what, below) =>
+              setEditing({
+                kind: what === 'text' ? 'composer' : 'tracks',
+                after: seam.after,
+                into: seamInto(seam, below),
+              })
+            }
+          />
+        ),
 
     // A section's or group's menu, at its box's corner.
     boxMenu: ({ segmentId }) => (
@@ -654,7 +693,10 @@ export default function PlaylistEditor({
     flow: {
       // The Add zone at the end is always there; elsewhere the composer is laid out.
       insertAfter: composerAt !== null && composerAt !== 'end' ? composerAt : null,
-      insertInto: editing?.kind === 'composer' ? (editing.into ?? null) : null,
+      insertInto:
+        editing?.kind === 'composer' || (editing?.kind === 'tracks' && composerAt !== 'end')
+          ? (editing.into ?? null)
+          : null,
       // A group's (or lone track's) first intro: laid out where it will show.
       intro:
         editing?.kind === 'prose' && editing.owner.kind === 'segment' ? editing.owner.id : null,
@@ -676,7 +718,11 @@ export default function PlaylistEditor({
           (now, t) => insertText(now, at, t)
         );
       const tracks =
-        editing?.kind === 'tracks' && !at.into && composerAt === at.key ? editing : null;
+        editing?.kind === 'tracks' &&
+        composerAt === at.key &&
+        (composerAt === 'end' ? undefined : editing.into) === at.into
+          ? editing
+          : null;
       const tracksField = tracks && (
         <AddTracks
           inPlaylist={(trackId) =>
@@ -693,6 +739,7 @@ export default function PlaylistEditor({
             key={open.waiting ?? 'open'}
             openFieldsRef={openFieldsRef}
             label="New text"
+            toolbar="inline"
             initial={open.draft ?? ''}
             error={open.error}
             limit={2000}
@@ -765,7 +812,9 @@ export default function PlaylistEditor({
               <Link
                 // Gone elsewhere, there's nothing to wait for: Done is the way out
                 // (and closing says what wasn't saved).
-                href={exit ? exit.href : viewHref}
+                href={exit ? exit.href : doneHref}
+                // Back to the page at the same place: it's laid out as the editor is.
+                scroll={false}
                 // With a save on its way, the playlist's page would read the old
                 // version: wait for it. With anything unsaved, stay, saying why.
                 onNavigate={(e) => {
@@ -778,7 +827,7 @@ export default function PlaylistEditor({
                   void unsavedNow().then((reason) => {
                     if (!here.current || window.location.href !== from) return;
                     if (reason) notify(reason);
-                    else void router.push(viewHref);
+                    else void router.push(doneHref, { scroll: false });
                   });
                 }}
                 className="header-action-primary"
@@ -800,6 +849,14 @@ export default function PlaylistEditor({
 }
 
 const firstLine = (text?: string) => (text ?? '').split('\n')[0].slice(0, 40);
+
+/** What each kind of prose is called in its field (its accessible name). */
+const FIELD_LABEL: Record<ProseOwner['kind'], string> = {
+  playlist: 'Description',
+  segment: 'Group intro',
+  text: 'Text',
+  note: 'Track note',
+};
 
 const TOOL = `
   inline-flex items-center gap-1.5 rounded-lg border border-hairline px-2.5 py-1.5 text-sm
@@ -883,7 +940,98 @@ function useStoreEvents(
   }, [store, openFieldsRef]);
 }
 
-/** Asks before leaving with edits not yet saved. */
+/**
+ * Opened from a pencil: once its field is open (and focused, by autofocus), keeps
+ * its text where the pencil's was on screen. The editor is laid out as the read
+ * view, and the navigation kept the scroll position, so this is a nudge at most
+ * (the toolbars can wrap differently on a phone); a link from elsewhere (no
+ * pencil clicked) brings the field into view instead. Once, on mount.
+ */
+function useOpenAtPencil(focus: EditFocus | undefined) {
+  useEffect(() => {
+    if (!focus) return;
+    const field = document.activeElement;
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    const top = takeEditAnchor(focusParam(focus));
+    // A prose field's text sits 4px into it (MarkdownField: its padding, offset by a
+    // margin); the title's at its top.
+    const text = field.getBoundingClientRect().top + (focus.kind === 'title' ? 0 : 4);
+    if (top === null) field.scrollIntoView({ block: 'center' });
+    else if (Math.abs(text - top) > 1) scrollParent(field).scrollBy(0, text - top);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- on mount: the field it opened with
+  }, []);
+}
+
+/** What scrolls an element: its nearest scrolling ancestor (the content column, on desktop), or the page. */
+function scrollParent(el: Element): Element {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p);
+    if (/auto|scroll/.test(overflowY) && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/** How near (px, up or down) the pointer has to be to a seam for its + to show. */
+const NEAR_SEAM = 32;
+
+/**
+ * Marks the seam nearest a mouse pointer over the flow (`data-near`), so only its +
+ * shows. Written to the DOM from the pointer's events, at most once a frame, never
+ * through React state: moving the pointer renders nothing. Touch screens show every
+ * + (CSS, pointer-coarse); the keyboard reaches each by focus.
+ */
+function useNearestSeam(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let frame = 0;
+    let y: number | null = null;
+    let near: Element | null = null;
+    const mark = (next: Element | null) => {
+      if (next === near) return;
+      near?.removeAttribute('data-near');
+      next?.setAttribute('data-near', '');
+      near = next;
+    };
+    const update = () => {
+      frame = 0;
+      let best: Element | null = null;
+      let distance = NEAR_SEAM;
+      if (y !== null)
+        for (const seam of el.querySelectorAll('[data-seam]')) {
+          const r = seam.getBoundingClientRect();
+          const d = Math.abs(r.top + r.height / 2 - y);
+          if (d < distance) [best, distance] = [seam, d];
+        }
+      mark(best);
+    };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(update);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      // Only over the flow (its rows, and the seams hanging off them).
+      y = (e.target as Element).closest('[data-flow]') ? e.clientY : null;
+      schedule();
+    };
+    const leave = () => {
+      y = null;
+      schedule();
+    };
+    el.addEventListener('pointermove', move, { passive: true });
+    el.addEventListener('pointerleave', leave);
+    // Scrolling moves the rows under a pointer that stays put.
+    window.addEventListener('scroll', schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerleave', leave);
+      window.removeEventListener('scroll', schedule);
+      mark(null);
+    };
+  }, [root]);
+}
+
 /**
  * Asks before leaving the page (a reload, closing the tab) with anything unsaved:
  * edits not yet saved, or text typed into a field that hasn't closed (fields
@@ -960,7 +1108,10 @@ function TitleInput({
   name,
   onSave,
   openFieldsRef,
+  autoFocus = false,
 }: {
+  /** Opened from the title's pencil: focused, the caret at the end. */
+  autoFocus?: boolean;
   name: string;
   onSave: (name: string) => void;
   /** The editor's open fields: a name typed but not yet saved is handed over when it closes. */
@@ -979,6 +1130,13 @@ function TitleInput({
     if (!typing) t.value = name;
     shown.current = name;
   }, [name]);
+  // Opened from the title's pencil: the caret at the end of the name, as a prose
+  // field's is. Once, on mount.
+  useEffect(() => {
+    const t = field.current;
+    if (autoFocus && t) t.setSelectionRange(t.value.length, t.value.length);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- on mount
+  }, []);
   useEffect(() => {
     // The element, kept (React clears the ref before the editor's cleanup runs).
     const t = field.current;
@@ -997,6 +1155,7 @@ function TitleInput({
     // letter wrapped.
     <textarea
       ref={field}
+      autoFocus={autoFocus}
       defaultValue={name}
       aria-label="Playlist name"
       maxLength={PLAYLIST_NAME_MAX}
@@ -1025,10 +1184,13 @@ function TitleInput({
 function EditMenu({
   label,
   className,
+  trigger,
   children,
 }: {
   label: string;
   className?: string;
+  /** What the trigger shows: ⋯ unless given (a group's says "Group"). */
+  trigger?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -1047,7 +1209,7 @@ function EditMenu({
           className
         )}
       >
-        <EllipsisVerticalIcon className="size-4" aria-hidden />
+        {trigger ?? <EllipsisVerticalIcon className="size-4" aria-hidden />}
       </MenuTrigger>
       <MenuContent align="end">{children}</MenuContent>
     </MenuRoot>
@@ -1072,10 +1234,25 @@ function BoxMenu({
   onRemove: () => void;
 }) {
   return (
-    <EditMenu label="Edit group">
+    <EditMenu
+      label="Edit group"
+      // A tab on the box's top border, labelled, so it reads as the group's own and
+      // not as a second ⋯ over its first card's (both show at once on touch screens).
+      className={`
+        h-5 w-auto gap-0.5 rounded-full bg-surface pr-1 pl-2 text-[11px] font-medium
+        ring-1 ring-text-primary/20 group-focus-within/box:opacity-100
+        group-hover/box:opacity-100
+      `}
+      trigger={
+        <>
+          Group
+          <EllipsisIcon className="size-3.5" aria-hidden />
+        </>
+      }
+    >
       {!hasIntro && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
-          Add Intro
+          Add Group Intro
         </MenuItem>
       )}
       <MoveItems moves={moves} onEdit={onEdit} noun="Group" />
@@ -1149,11 +1326,11 @@ function CellMenu({
   return (
     <EditMenu label={`Edit ${row.kind === 'track' ? (row.trackTitle ?? 'track') : 'track'}`}>
       <MenuItem icon={PencilIcon} onClick={onNote}>
-        {hasNote ? 'Edit Note' : 'Add Note'}
+        {hasNote ? 'Edit Track Note' : 'Add Track Note'}
       </MenuItem>
       {!row.segment && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
-          Add Intro
+          Add Group Intro
         </MenuItem>
       )}
       <MenuItem icon={PlusIcon} onClick={onAddBelow}>
@@ -1187,6 +1364,113 @@ function CellMenu({
     </EditMenu>
   );
 }
+
+/**
+ * A seam's + (flow.ts), on the rail, its menu (text or tracks inserted there), and
+ * the guide line it draws across the flow while hovered, focused or open. One stop
+ * per seam for the keyboard, named for where it inserts.
+ *
+ * Hidden on desktop but for the seam nearest the pointer (`useNearestSeam` marks it
+ * `data-near`) and full on its own hover, focus, or while open; faint everywhere on
+ * touch screens, which have no hover.
+ *
+ * A seam between rows opens a single row of items along its line, so it covers no
+ * more than the seam does. A group's end offers both of its places, in the group
+ * or below it, and the item highlighted moves the line to where it would land
+ * (inside the box, or under it), so you see where before you choose.
+ */
+function SeamMenu({
+  seam,
+  onInsert,
+}: {
+  seam: Seam;
+  onInsert: (what: 'text' | 'tracks', below: boolean) => void;
+}) {
+  // Which place the highlighted item would insert at (a group's end): ephemeral.
+  const [preview, setPreview] = useState<'into' | 'below' | null>(null);
+  const end = seam.place === 'end';
+  const item = (what: 'text' | 'tracks', below: boolean, label: string) => (
+    <MenuItem
+      icon={what === 'text' ? TextIcon : ListMusicIcon}
+      onClick={() => onInsert(what, below)}
+      onFocus={() => end && setPreview(below ? 'below' : 'into')}
+      onMouseEnter={() => end && setPreview(below ? 'below' : 'into')}
+      className={SEAM_ITEM}
+    >
+      {label}
+    </MenuItem>
+  );
+  return (
+    <MenuRoot
+      orientation={end ? 'vertical' : 'horizontal'}
+      onOpenChange={(open) => !open && setPreview(null)}
+    >
+      <MenuTrigger
+        aria-label={seamLabel(seam)}
+        // Where focus goes back to when what it opened closes (Add Tracks).
+        data-seam={seam.after}
+        className="
+          peer group/seam pointer-events-auto absolute top-0 left-rail-center flex size-6
+          -translate-1/2 items-center justify-center rounded-full opacity-0 transition-opacity
+          outline-none hover:opacity-100 focus-visible:opacity-100 data-near:opacity-70
+          data-popup-open:opacity-100 pointer-coarse:opacity-50
+        "
+      >
+        <span
+          className="
+            flex size-[18px] items-center justify-center rounded-full bg-surface
+            text-text-secondary ring-1 ring-text-primary/30 transition-colors
+            group-hover/seam:bg-accent group-hover/seam:text-surface group-hover/seam:ring-accent
+            group-focus-visible/seam:bg-accent group-focus-visible/seam:text-surface
+            group-focus-visible/seam:ring-2 group-focus-visible/seam:ring-accent
+            group-data-popup-open/seam:bg-accent group-data-popup-open/seam:text-surface
+            group-data-popup-open/seam:ring-accent
+          "
+        >
+          <PlusIcon className="size-3" strokeWidth={2.5} aria-hidden />
+        </span>
+      </MenuTrigger>
+      <span
+        aria-hidden
+        className={cn(
+          `
+            pointer-events-none absolute h-0.5 -translate-y-1/2 rounded-full bg-accent/70
+            opacity-0 transition-[opacity,top,left,right] peer-hover:opacity-100
+            peer-focus-visible:opacity-100 peer-data-popup-open:opacity-100
+          `,
+          // Into the group: inside its box, above the edge; below it: under the box,
+          // as wide as the flow; anywhere else (or not yet chosen): on the seam.
+          preview === 'into'
+            ? 'top-[-8px] right-3 left-[calc(var(--spacing-rail)+0.75rem)]'
+            : cn(
+                'right-0 left-[calc(var(--spacing-rail-center)+var(--spacing-seam))]',
+                preview === 'below' ? 'top-[6px]' : 'top-0'
+              )
+        )}
+      />
+      {end ? (
+        // Below the +, down the left: the line stays in view to its right.
+        <MenuContent side="right" align="start" className="p-0.5">
+          {item('text', false, 'Add Text to Group')}
+          {item('text', true, 'Add Text Below Group')}
+          <MenuSeparator className="my-0.5" />
+          {item('tracks', false, 'Add Tracks to Group')}
+          {item('tracks', true, 'Add Tracks Below Group')}
+        </MenuContent>
+      ) : (
+        // A row as short as the gap between blocks allows: it covers their padding,
+        // not their text.
+        <MenuContent side="right" align="center" className="flex min-w-0 gap-0.5 p-0.5">
+          {item('text', false, 'Add Text Here')}
+          {item('tracks', false, 'Add Tracks Here')}
+        </MenuContent>
+      )}
+    </MenuRoot>
+  );
+}
+
+/** A seam menu's item: one line tall at every width (a menu's are roomier on touch). */
+const SEAM_ITEM = 'py-1 text-sm leading-5 whitespace-nowrap sm:py-1';
 
 /**
  * One of the Add rows at the end: laid out as a card's line, its icon where a play

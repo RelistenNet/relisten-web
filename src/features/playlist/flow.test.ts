@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlaylistBlock } from './blocks';
 import { prose, track } from './__fixtures__/rows';
-import { type FlowRow, flowRows, SPACE } from './flow';
+import { type FlowRow, flowRows, type Seam, seamInto, seamLabel, SPACE } from './flow';
 
 // Intro text | section s1 (its intro, a, b) | loose: c, d (group s2), e (alone, s3) | closing text
 const blocks: PlaylistBlock[] = [
@@ -158,7 +158,7 @@ describe('flowRows', () => {
   });
 });
 
-describe('a group’s Add Text', () => {
+describe('a group’s end seam, into it', () => {
   it('lays the composer out at the end of the group, in its frame', () => {
     const groups = flowRows(blocks, { editing: true, insertAfter: 'd', insertInto: 's2' });
     expect(groups.find((g) => g.key === 'group:s2')?.rows.map((r) => r.key)).toEqual([
@@ -169,5 +169,88 @@ describe('a group’s Add Text', () => {
     ]);
     const gap = row(groups, 'gap:d');
     expect(gap.kind === 'gap' && gap.at.into).toBe('s2');
+  });
+});
+
+describe('seams (where the editor inserts)', () => {
+  const seams = (groups: ReturnType<typeof flowRows>) =>
+    rowsOf(groups).flatMap((r) =>
+      r.seam
+        ? [
+            `${r.key} → ${r.seam.place} after ${r.seam.after || '(start)'}${
+              r.seam.group ? ` in ${r.seam.group}` : ''
+            }`,
+          ]
+        : []
+    );
+
+  it('puts one at every place between rows, saying where what’s inserted goes', () => {
+    expect(seams(flowRows(blocks, { editing: true }))).toEqual([
+      // Above everything.
+      'space:start → start after (start)',
+      // After text alone, before the section: on its own.
+      'space:section:s1 → between after intro',
+      // Between the section's entries: into it. Its bottom edge: its end (into it,
+      // or below it), and no second seam in the space below.
+      'a → within after a in s1',
+      'b → end after b in s1',
+      // A group whose entries have space between them: the space has it.
+      'space:d → within after c in s2',
+      'd → end after d in s2',
+      'space:outro → between after e',
+    ]);
+  });
+
+  it('puts what’s inserted into the group, or (at its end, if chosen) below it', () => {
+    const all = rowsOf(flowRows(blocks, { editing: true })).flatMap((r) =>
+      r.seam ? [r.seam] : []
+    );
+    const at = (after: string): Seam => {
+      const seam = all.find((s) => s.after === after);
+      if (!seam) throw new Error(`no seam after ${after}`);
+      return seam;
+    };
+    expect(seamInto(at('a'))).toBe('s1');
+    expect(seamInto(at('b'))).toBe('s1');
+    expect(seamInto(at('b'), true)).toBeUndefined();
+    expect(seamInto(at('e'))).toBeUndefined();
+    expect(seamInto(at(''))).toBeUndefined();
+  });
+
+  it('has none for readers, or where something’s being inserted already', () => {
+    expect(rowsOf(flowRows(blocks)).some((r) => r.seam)).toBe(false);
+    const open = seams(flowRows(blocks, { editing: true, insertAfter: 'b', insertInto: 's1' }));
+    expect(open.filter((s) => s.includes('after b'))).toEqual([]);
+    const top = seams(flowRows(blocks, { editing: true, insertAfter: '' }));
+    expect(top.filter((s) => s.includes('start'))).toEqual([]);
+    // Nothing yet: the Add rows are all there is.
+    expect(seams(flowRows([], { editing: true }))).toEqual([]);
+  });
+
+  it('names each by where it inserts', () => {
+    const named = rowsOf(flowRows(blocks, { editing: true })).flatMap((r) =>
+      r.seam ? [seamLabel(r.seam)] : []
+    );
+    expect(named.slice(0, 4)).toEqual([
+      'Insert at top of playlist',
+      'Insert after “x”',
+      'Insert after Track',
+      'Insert at end of group, after Track',
+    ]);
+  });
+});
+
+describe('the composer below a section', () => {
+  it('opens below the box, not in it, when it isn’t going into it', () => {
+    const groups = flowRows(blocks, { editing: true, insertAfter: 'b' });
+    expect(groups.find((g) => g.segmentId === 's1')?.rows.map((r) => r.key)).toEqual([
+      'section:s1:intro',
+      'a',
+      'b',
+    ]);
+    expect(keys(groups).indexOf('gap:b')).toBe(keys(groups).indexOf('b') + 1);
+    // Into it: at its end, in the box.
+    const into = flowRows(blocks, { editing: true, insertAfter: 'b', insertInto: 's1' });
+    expect(into.find((g) => g.segmentId === 's1')?.rows.map((r) => r.key)).toContain('gap:b');
   });
 });

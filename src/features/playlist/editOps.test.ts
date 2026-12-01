@@ -145,7 +145,7 @@ describe('removeText', () => {
   });
 });
 
-describe('insertText into a group (its Add Text)', () => {
+describe('insertText into a group (its end seam)', () => {
   it('adds an entry at the group’s end, not a block after it', () => {
     // Opened after the group's last row (e4): before the next segment would be a block.
     expect(
@@ -170,6 +170,18 @@ describe('insertTracks', () => {
     expect(added('e2')).toMatch(/^s1:e1,e2 \| playlist_segment_\d+:playlist_entry_\d+ \| s2:/);
     expect(added('s2')).toMatch(/s2: \| playlist_segment_\d+:playlist_entry_\d+ \| s3:/);
     expect(added(null)).toMatch(/s3:e3,t1,e4 \| playlist_segment_\d+:playlist_entry_\d+$/);
+  });
+  it('joins a group at its end from the seam inside its bottom edge (into it)', () => {
+    expect(after(insertTracks(content, 'e4', ['z'], id, 's3'))).toMatch(
+      /^s1:e1,e2 \| s2: \| s3:e3,t1,e4,playlist_entry_\d+$/
+    );
+    // Into a group it isn't after: on its own, as without.
+    expect(after(insertTracks(content, 'e2', ['z'], id, 's3'))).toMatch(
+      /^s1:e1,e2 \| playlist_segment_\d+:playlist_entry_\d+ \| s2:/
+    );
+  });
+  it('goes first, on its own, at the start', () => {
+    expect(added('')).toMatch(/^playlist_segment_\d+:playlist_entry_\d+ \| s1:e1,e2/);
   });
   it('goes at the end when what it followed is gone', () => {
     expect(added('gone')).toMatch(/s3:e3,t1,e4 \| playlist_segment_\d+:playlist_entry_\d+$/);

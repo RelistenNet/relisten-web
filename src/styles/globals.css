@@ -480,6 +480,8 @@
   --spacing-rail-center: calc(var(--spacing-rail-line) + 0.5px);
   /* Where a track's dot sits on the rail: level with the middle of its play button. */
   --spacing-dot-y: calc(1px + var(--spacing-card-y) + var(--spacing-play-button) / 2);
+  /* Half an editor seam's + (its 24px hit target), on the rail (PlaylistArticle). */
+  --spacing-seam: 12px;
 }
 
 /* A card the dragged track would be grouped with (its row is the drop target). */
@@ -1046,8 +1048,9 @@
  * A playlist's long text, compact (ClampedProse): a closed <details> whose content
  * still shows, as a preview: its blocks run together, cut at two lines, the
  * second fading out, its summary (Show More) under it. Open, it's all there as written, Show
- * Less under it. The page's ?text=full (data-full-text) shows every one whole
- * (and hides its summary: in-data-full-text:hidden, over the summary's own display).
+ * Less under it. The page's full text (data-full-text: the default, unless
+ * ?text=compact) shows every one whole (and hides its summary:
+ * in-data-full-text:hidden, over the summary's own display).
  */
 @layer components {
   .prose-clamp {

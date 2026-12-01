@@ -158,7 +158,7 @@ export function insertText(
   gap: {
     above?: { id: string; segmentId: string };
     below?: { segmentId: string };
-    /** A group's Add Text: into that group, after the entry above (or at its end). */
+    /** A seam in a group, or at its end (into it): into that group, after the entry above (or at its end). */
     into?: string;
   },
   text: string,
@@ -232,8 +232,10 @@ export function sourceOf(content: PlaylistContent, owner: ProseOwner): string {
 }
 
 /**
- * Tracks after `after` (an entry, or a segment of prose alone; null for the end),
- * like insertText: between two of a group's entries they join it there; anywhere
+ * Tracks after `after` (an entry, or a segment of prose alone; '' for the start,
+ * null for the end),
+ * like insertText: between two of a group's entries they join it there, as they do
+ * at its end when it's `into` that group (a seam inside its bottom edge); anywhere
  * else they're a group of their own, after the segment `after` is in, so a lone
  * track added stays lone. Tracks added together are one segment (a run stays
  * together under shuffle). If `after` is gone, they go at the end.
@@ -242,16 +244,29 @@ export function insertTracks(
   content: PlaylistContent,
   after: string | null,
   trackIds: readonly string[],
-  newId: NewId = newTypeId
+  newId: NewId = newTypeId,
+  into?: string
 ): PlaylistOp | null {
   if (!trackIds.length) return null;
   const entries = trackIds.map((track_id) => ({ entry_id: newId('playlist_entry'), track_id }));
+  // At the very start (the seam above the first row): first, on its own.
+  const first = content.segments[0]?.id;
+  if (after === '')
+    return {
+      operation_type: 'insert_segment',
+      payload: {
+        segment_id: newId('playlist_segment'),
+        entries,
+        ...(first && { before_segment_id: first }),
+      },
+    };
   const segment =
     after === null
       ? undefined
       : content.segments.find((s) => s.id === after || s.entries.some((e) => e.id === after));
   const at = segment?.entries.findIndex((e) => e.id === after) ?? -1;
-  if (segment && after !== null && at >= 0 && at < segment.entries.length - 1)
+  const lastAt = segment ? segment.entries.length - 1 : -1;
+  if (segment && after !== null && at >= 0 && (at < lastAt || segment.id === into))
     return {
       operation_type: 'insert_entries',
       payload: { segment_id: segment.id, entries, after_entry_id: after },

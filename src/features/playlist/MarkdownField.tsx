@@ -73,8 +73,16 @@ export default function MarkdownField({
   onDone,
   onInterrupted,
   openFieldsRef,
+  toolbar = 'float',
 }: {
   label: string;
+  /**
+   * Where its toolbar is: floating under the field, over what follows (a block
+   * edited in place, so opening it moves nothing), or in the flow under it (new
+   * text, in the composer: its frame, already appearing, holds the toolbar too,
+   * so nothing below is hidden).
+   */
+  toolbar?: 'float' | 'inline';
   initial: string;
   /** The server's limit, in characters. */
   limit: number;
@@ -200,7 +208,8 @@ export default function MarkdownField({
   const near = count > limit * 0.8;
   return (
     // The textarea sits exactly where the text did (its padding offset by the
-    // margins), and the toolbar floats under it, so opening a block moves nothing.
+    // margins), and the toolbar floats under it, so opening a block moves nothing
+    // (new text's composer holds it in its frame instead: `toolbar`).
     // (A measure set on the text, like a comment's --spacing-measure, widens by the padding too,
     // so lines wrap where they did.)
     <div
@@ -243,10 +252,10 @@ export default function MarkdownField({
         "
       />
       <div
-        className="
-          absolute inset-x-0 top-full z-30 mt-1.5 flex flex-col gap-1 rounded-lg
-          bg-surface-raised p-1 shadow-lg ring-1 ring-hairline
-        "
+        className={cn(
+          'mt-1.5 flex flex-col gap-1 rounded-lg bg-surface-raised p-1 ring-1 ring-hairline',
+          toolbar === 'float' && 'absolute inset-x-0 top-full z-30 shadow-lg'
+        )}
       >
         <div className="flex flex-wrap items-center gap-0.5 text-xs text-text-muted">
           <Tool label="Bold (⌘B)" onClick={() => run((v, s) => toggleWrap(v, s, '**'))}>
