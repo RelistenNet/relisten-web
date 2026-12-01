@@ -69,6 +69,7 @@ import PlaylistArticle, {
   ComposerFrame,
   MAX_ANIMATED_ROWS,
   MOVE,
+  TOUCH_SELECTED_BOX,
   type ArticleSlots,
   type PlaylistCrumb,
 } from './PlaylistArticle';
@@ -346,6 +347,7 @@ export default function PlaylistEditor({
   const root = useRef<HTMLDivElement>(null);
   useWarnBeforeLeaving(store, root, unsentCount);
   useNearestSeam(root);
+  useTouchSelection(root);
   // What's being dragged: the flow lays out its drop zones while it is.
   const [dragging, setDragging] = useState<DragSource | null>(null);
   // Where the composer is: after a row's key ('end' for the Add zone at the end).
@@ -529,7 +531,7 @@ export default function PlaylistEditor({
     if (owner.kind === 'segment')
       return [
         {
-          label: 'Remove Group Intro',
+          label: 'Remove Segment Note',
           icon: Trash2Icon,
           discard: true,
           run: () => edit(saveProse(content, owner, '')),
@@ -582,6 +584,9 @@ export default function PlaylistEditor({
             openFieldsRef={openFieldsRef}
             actions={proseActions(target)}
             label={label}
+            // Nothing written yet (+ Track Note, + Segment Note): the field is new room, so its
+            // toolbar is in it too, hiding nothing; text edited in place floats it.
+            toolbar={sourceOf(content, target) ? 'float' : 'inline'}
             initial={open.draft ?? sourceOf(content, target)}
             error={open.error}
             limit={target.kind === 'playlist' ? 1000 : 2000}
@@ -853,7 +858,7 @@ const firstLine = (text?: string) => (text ?? '').split('\n')[0].slice(0, 40);
 /** What each kind of prose is called in its field (its accessible name). */
 const FIELD_LABEL: Record<ProseOwner['kind'], string> = {
   playlist: 'Description',
-  segment: 'Group intro',
+  segment: 'Segment note',
   text: 'Text',
   note: 'Track note',
 };
@@ -969,6 +974,56 @@ function scrollParent(el: Element): Element {
     if (/auto|scroll/.test(overflowY) && p.scrollHeight > p.clientHeight) return p;
   }
   return document.scrollingElement ?? document.documentElement;
+}
+
+/**
+ * On touch screens: marks the card, and the group, last tapped (`data-selected`), so
+ * their pills show there and nowhere else (TOUCH_SELECTED_CELL/BOX). Written to the
+ * DOM from the tap, never React state. A tap elsewhere clears it. A tap on a card
+ * that isn't selected yet only selects it: its click-anywhere play is held back
+ * (the play button, links and menus work as ever, and select it too).
+ */
+function useTouchSelection(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let selected: Element[] = [];
+    // Whether the tap now under way landed on a card that was already selected.
+    let wasSelected = false;
+    let touch = false;
+    const select = (next: Element[]) => {
+      for (const el of selected) if (!next.includes(el)) el.removeAttribute('data-selected');
+      // "true": what Tailwind's data-selected variant matches.
+      for (const el of next) el.setAttribute('data-selected', 'true');
+      selected = next;
+    };
+    const down = (e: PointerEvent) => {
+      touch = e.pointerType !== 'mouse';
+      if (!touch) return;
+      const target = e.target as Element;
+      const inFlow = root.current?.contains(target) && target.closest('[data-flow]');
+      const card = inFlow ? target.closest('[data-card]') : null;
+      const box = inFlow ? target.closest('[data-box]') : null;
+      wasSelected = !!card?.hasAttribute('data-selected');
+      select([card, box].filter((el): el is Element => !!el));
+    };
+    // Capture, before React's handlers: a first tap on a card's click-anywhere area
+    // (an aria-hidden button over it) selects it without playing.
+    const click = (e: MouseEvent) => {
+      if (!touch || wasSelected) return;
+      const target = e.target as Element;
+      if (target.matches('[data-card] > button[aria-hidden]')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const el = root.current;
+    document.addEventListener('pointerdown', down, true);
+    el?.addEventListener('click', click, true);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      el?.removeEventListener('click', click, true);
+      select([]);
+    };
+  }, [root]);
 }
 
 /** How near (px, up or down) the pointer has to be to a seam for its + to show. */
@@ -1238,11 +1293,15 @@ function BoxMenu({
       label="Edit group"
       // A tab on the box's top border, labelled, so it reads as the group's own and
       // not as a second ⋯ over its first card's (both show at once on touch screens).
-      className={`
-        h-5 w-auto gap-0.5 rounded-full bg-surface pr-1 pl-2 text-[11px] font-medium
-        ring-1 ring-text-primary/20 group-focus-within/box:opacity-100
-        group-hover/box:opacity-100
-      `}
+      className={cn(
+        `
+          h-5 w-auto gap-0.5 rounded-full bg-surface pr-1 pl-2 text-[11px] font-medium
+          ring-1 ring-text-primary/20 group-focus-within/box:opacity-100
+          group-hover/box:opacity-100 data-popup-open:opacity-100
+        `,
+        // On touch screens, with its + Segment Note, on the group last tapped.
+        TOUCH_SELECTED_BOX
+      )}
       trigger={
         <>
           Group
@@ -1252,7 +1311,7 @@ function BoxMenu({
     >
       {!hasIntro && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
-          Add Group Intro
+          Add Segment Note
         </MenuItem>
       )}
       <MoveItems moves={moves} onEdit={onEdit} noun="Group" />
@@ -1330,7 +1389,7 @@ function CellMenu({
       </MenuItem>
       {!row.segment && (
         <MenuItem icon={TextIcon} onClick={onIntro}>
-          Add Group Intro
+          Add Segment Note
         </MenuItem>
       )}
       <MenuItem icon={PlusIcon} onClick={onAddBelow}>

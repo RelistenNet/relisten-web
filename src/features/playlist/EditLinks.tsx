@@ -102,3 +102,74 @@ export function EditLink({ href }: { href: string }) {
     </Link>
   );
 }
+
+/**
+ * + Track Note on a track card, + Segment Note on a segment: writing added from the thing itself,
+ * a labelled pill (never a bare +, which is a seam's, on the rail). Over what's
+ * there, so it takes no room. In the editor it opens the field at once (`onClick`);
+ * on the owner's read view it links to the editor with that field open (`href`,
+ * remembering where the text will go, so the editor opens it at the same place:
+ * under a card's titles, or at the top of its box).
+ */
+export function AddPill({
+  label,
+  name,
+  href,
+  focus,
+  onClick,
+  className,
+}: {
+  label: string;
+  /** Its accessible name ("Add note to Twist"). */
+  name: string;
+  href?: string;
+  focus?: string;
+  onClick?: () => void;
+  className?: string;
+}) {
+  const look = cn(
+    `
+      z-15 inline-flex h-5 items-center gap-0.5 rounded-full bg-surface px-2 text-[11px]
+      font-medium whitespace-nowrap text-text-secondary ring-1 ring-text-primary/20
+      transition-opacity select-none hover:text-text-primary hover:ring-text-primary/40
+      focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent
+    `,
+    className
+  );
+  const content = (
+    <>
+      <span aria-hidden>+</span> {label}
+    </>
+  );
+  if (href)
+    return (
+      <Link
+        href={href}
+        scroll={false}
+        aria-label={name}
+        title={name}
+        className={look}
+        onClick={(e) => {
+          if (!focus) return;
+          const el = e.currentTarget;
+          // Where its text will start: under the card's titles (a note), or at the top
+          // of the box, inside its padding (an intro).
+          const titles = el.closest('[data-card]')?.querySelector('[data-titles]');
+          const box = el.closest('[data-box]');
+          const top = titles
+            ? titles.getBoundingClientRect().bottom + 4
+            : box
+              ? box.getBoundingClientRect().top + 14
+              : null;
+          anchor = top === null ? null : { focus, top };
+        }}
+      >
+        {content}
+      </Link>
+    );
+  return (
+    <button type="button" aria-label={name} title={name} onClick={onClick} className={look}>
+      {content}
+    </button>
+  );
+}
