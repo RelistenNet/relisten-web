@@ -58,7 +58,7 @@ function edgeAt(element: Element, clientY: number, drops: RowDrops): keyof RowDr
 }
 
 function labelFor(source: DragSource, edge: keyof RowDrops, target: DropTarget, onCard: boolean) {
-  if (edge === 'center' && onCard) return 'Group with this';
+  if (edge === 'center' && onCard) return 'Add to this segment';
   if (target.kind === 'gap' && source.kind !== 'segment') return 'Move here, on its own';
   return 'Move here';
 }

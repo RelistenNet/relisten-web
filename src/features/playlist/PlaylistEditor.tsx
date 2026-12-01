@@ -213,13 +213,17 @@ export default function PlaylistEditor({
   // again), so refusals can't chase each other.
   // Opened from a pencil, it opens on that text's field; a playlist with nothing in
   // it yet (just created) opens on Add Tracks.
-  const [opened, setEditing] = useState<Editing>(() =>
-    initialFocus && initialFocus.kind !== 'title'
-      ? { kind: 'prose', owner: initialFocus }
-      : initial.segments.length
-        ? null
-        : { kind: 'tracks', after: 'end' }
-  );
+  const [opened, setEditing] = useState<Editing>(() => {
+    if (initialFocus?.kind === 'text-end') {
+      // + Segment Text's: the composer at the segment's end, into it.
+      const segment = initial.segments.find((seg) => seg.id === initialFocus.id);
+      const last = segment?.entries.at(-1)?.id;
+      return last ? { kind: 'composer', after: last, into: initialFocus.id } : null;
+    }
+    if (initialFocus && initialFocus.kind !== 'title')
+      return { kind: 'prose', owner: initialFocus };
+    return initial.segments.length ? null : { kind: 'tracks', after: 'end' };
+  });
   useOpenAtPencil(initialFocus);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
   const waiting = unsent[0];
@@ -520,7 +524,7 @@ export default function PlaylistEditor({
     firstLine(content.segments.find((s) => s.id === segmentId)?.description) ||
     view.rows.flatMap((r) => (r.segmentId === segmentId && r.kind === 'track' ? [r] : []))[0]
       ?.trackTitle ||
-    'Group';
+    'Segment';
 
   /**
    * What a text block's field offers besides editing (its block has no menu, so
@@ -634,6 +638,9 @@ export default function PlaylistEditor({
       />
     ),
 
+    // + Segment Text: the composer at a segment's end, into it (its end seam's Add Text to Segment).
+    segmentText: ({ segmentId, after }) => setEditing({ kind: 'composer', after, into: segmentId }),
+
     // A seam's +: text or tracks inserted there (into its group, if it's in one).
     // None while dragging: the drop indicators say where things go then.
     seam: dragging
@@ -662,7 +669,7 @@ export default function PlaylistEditor({
         onEdit={edit}
         onIntro={() => setEditing({ kind: 'prose', owner: { kind: 'segment', id: segmentId } })}
         onRemove={() =>
-          removed('the group', {
+          removed('the segment', {
             operation_type: 'delete_segment',
             payload: { segment_id: segmentId },
           })
@@ -676,7 +683,7 @@ export default function PlaylistEditor({
         return target.segmentId && target.tone
           ? {
               source: { kind: 'segment', id: target.segmentId },
-              label: 'Group',
+              label: 'Segment',
             }
           : undefined;
       if (target.kind === 'track')
@@ -1243,7 +1250,7 @@ function EditMenu({
 }: {
   label: string;
   className?: string;
-  /** What the trigger shows: ⋯ unless given (a group's says "Group"). */
+  /** What the trigger shows: ⋯ unless given (a segment's says "Segment"). */
   trigger?: ReactNode;
   children: ReactNode;
 }) {
@@ -1289,7 +1296,7 @@ function BoxMenu({
 }) {
   return (
     <EditMenu
-      label="Edit group"
+      label="Edit segment"
       // A tab on the box's top border, labelled, so it reads as the group's own and
       // not as a second ⋯ over its first card's (both show at once on touch screens).
       className={cn(
@@ -1303,7 +1310,7 @@ function BoxMenu({
       )}
       trigger={
         <>
-          Group
+          Segment
           <EllipsisIcon className="size-3.5" aria-hidden />
         </>
       }
@@ -1313,17 +1320,17 @@ function BoxMenu({
           Add Segment Note
         </MenuItem>
       )}
-      <MoveItems moves={moves} onEdit={onEdit} noun="Group" />
+      <MoveItems moves={moves} onEdit={onEdit} noun="Segment" />
       <MenuSeparator />
       <MenuItem icon={Trash2Icon} onClick={onRemove}>
-        Remove Group and Tracks
+        Remove Segment and Tracks
       </MenuItem>
     </EditMenu>
   );
 }
 
 /**
- * Move Up, Move Down and (when it's offered) Move to Its Own Group, as "Move
+ * Move Up, Move Down and (when it's offered) Move to Its Own Segment, as "Move
  * <noun> Up" when given a noun: rendered (and worked out) only while the menu is open.
  */
 function MoveItems({
@@ -1347,7 +1354,7 @@ function MoveItems({
       </MenuItem>
       {ownGroup && (
         <MenuItem icon={GroupIcon} onClick={() => onEdit(ownGroup)}>
-          Move to Its Own Group
+          Move to Its Own Segment
         </MenuItem>
       )}
     </>
@@ -1394,7 +1401,7 @@ function CellMenu({
       <MoveItems moves={moves} onEdit={onEdit} />
       {groups.length > 0 && (
         <MenuSubmenuRoot>
-          <MenuSubmenuTrigger icon={GroupIcon}>Move to Group</MenuSubmenuTrigger>
+          <MenuSubmenuTrigger icon={GroupIcon}>Move to Segment</MenuSubmenuTrigger>
           <MenuContent>
             {groups.map((s) => (
               <MenuItem
@@ -1502,11 +1509,11 @@ function SeamMenu({
       {end ? (
         // Below the +, down the left: the line stays in view to its right.
         <MenuContent side="right" align="start" className="p-0.5">
-          {item('text', false, 'Add Text to Group')}
-          {item('text', true, 'Add Text Below Group')}
+          {item('text', false, 'Add Text to Segment')}
+          {item('text', true, 'Add Text Below Segment')}
           <MenuSeparator className="my-0.5" />
-          {item('tracks', false, 'Add Tracks to Group')}
-          {item('tracks', true, 'Add Tracks Below Group')}
+          {item('tracks', false, 'Add Tracks to Segment')}
+          {item('tracks', true, 'Add Tracks Below Segment')}
         </MenuContent>
       ) : (
         // A row as short as the gap between blocks allows: it covers their padding,

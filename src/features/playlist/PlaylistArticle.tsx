@@ -76,6 +76,8 @@ export type ArticleSlots = {
    * the seam's line, so it takes no room.
    */
   seam?: (seam: Seam) => ReactNode;
+  /** Opens the composer at a segment's end, into it (its + Segment Text). */
+  segmentText?: (at: { segmentId: string; after: string }) => void;
   /** A section's or group's menu, a tab on its box's top border. */
   boxMenu?: (group: { segmentId: string; tone: 'section' | 'group' }) => ReactNode;
   /**
@@ -278,6 +280,12 @@ export default function PlaylistArticle({
                           animate={animate}
                         />
                       ))}
+                      <SegmentTextPill
+                        segmentId={group.segmentId}
+                        at={group.addSegmentText}
+                        slots={slots}
+                        editHref={edit}
+                      />
                     </div>
                   ) : (
                     <Fragment key={group.key}>
@@ -990,6 +998,45 @@ function SegmentNotePill({
       onClick={slots?.editProse && (() => slots.editProse?.(owner))}
       className={cn(
         'opacity-0 group-focus-within/box:opacity-100 group-hover/box:opacity-100',
+        slots ? TOUCH_SELECTED_BOX : 'pointer-coarse:hidden'
+      )}
+    />
+  );
+}
+
+/**
+ * + Segment Text, on a segment's bottom border at the left, under its titles (+ Track
+ * Note's place; its tracks have none): a text block into the segment at its end,
+ * as the end seam's Add Text to Segment (whose + is on the rail, left of the box).
+ */
+function SegmentTextPill({
+  segmentId,
+  at,
+  slots,
+  editHref,
+}: {
+  segmentId: string;
+  at?: { name: string; after: string };
+  slots?: ArticleSlots;
+  editHref?: EditHref;
+}) {
+  if (!at || !(slots?.segmentText || editHref)) return null;
+  const focus = { kind: 'text-end', id: segmentId } as const;
+  return (
+    <AddPill
+      label="Segment Text"
+      name={`Add text to segment ${at.name}`}
+      href={editHref?.(focus)}
+      focus={focusParam(focus)}
+      // The editor's (a client render); the server's read view passes no function.
+      onClick={slots?.segmentText && (() => slots.segmentText?.({ segmentId, after: at.after }))}
+      className={cn(
+        `
+          absolute -bottom-2.5
+          left-[calc(var(--spacing-rail)+var(--spacing-flow-indent)-0.5rem)] opacity-0
+          group-focus-within/box:opacity-100 group-hover/box:opacity-100
+          group-has-[textarea]/box:hidden
+        `,
         slots ? TOUCH_SELECTED_BOX : 'pointer-coarse:hidden'
       )}
     />

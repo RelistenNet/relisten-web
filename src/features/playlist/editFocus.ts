@@ -9,11 +9,17 @@ import type { ProseOwner } from './flow';
 // opens the editor with that text's field open, by `?focus=` on the editor's URL.
 // Pure, so tested (editFocus.test.ts).
 
-/** What the editor opens on: the title, or a block of prose (as the editor names it). */
-export type EditFocus = { kind: 'title' } | ProseOwner;
+/**
+ * What the editor opens on: the title, a block of prose (as the editor names it), or
+ * new text at a segment's end (its + Segment Text: the composer, into the segment).
+ */
+export type EditFocus = { kind: 'title' } | ProseOwner | { kind: 'text-end'; id: string };
 
-/** `?focus=`: `title`, `description`, or a block's kind and id (`note:<entry id>`). */
-const FOCUS = /^(title|description|(note|intro|text):[\w-]{1,100})$/;
+/**
+ * `?focus=`: `title`, `description`, a block's kind and id (`note:<entry id>`), or
+ * `text-end:<segment id>`.
+ */
+const FOCUS = /^(title|description|(note|intro|text|text-end):[\w-]{1,100})$/;
 
 /** The editor's URL state: what it opens on. Anything else is no focus at all. */
 export const playlistEditSearchParams = defineSearchParams({
@@ -31,6 +37,7 @@ export function focusParam(focus: EditFocus): string {
       return `intro:${focus.id}`;
     case 'text':
     case 'note':
+    case 'text-end':
       return `${focus.kind}:${focus.id}`;
   }
 }
@@ -41,7 +48,9 @@ export function parseFocus(value: string | undefined): EditFocus | null {
   if (value === 'title') return { kind: 'title' };
   if (value === 'description') return { kind: 'playlist' };
   const [kind, id] = value.split(':');
-  return kind === 'intro' ? { kind: 'segment', id } : { kind: kind as 'note' | 'text', id };
+  return kind === 'intro'
+    ? { kind: 'segment', id }
+    : { kind: kind as 'note' | 'text' | 'text-end', id };
 }
 
 /**
@@ -52,6 +61,9 @@ export function parseFocus(value: string | undefined): EditFocus | null {
 export function focusIn(content: PlaylistContent, value: string | undefined): EditFocus | null {
   const focus = parseFocus(value);
   if (!focus || focus.kind === 'title') return focus;
+  // New text at a segment's end: while it has entries to follow.
+  if (focus.kind === 'text-end')
+    return content.segments.some((s) => s.id === focus.id && s.entries.length) ? focus : null;
   return hasProseOwner(content, focus) ? focus : null;
 }
 

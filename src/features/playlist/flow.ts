@@ -80,7 +80,7 @@ export function seamLabel({ place, name }: Seam): string {
     case 'start':
       return 'Insert at top of playlist';
     case 'end':
-      return `Insert at end of group, after ${name}`;
+      return `Insert at end of segment, after ${name}`;
     default:
       return `Insert after ${name}`;
   }
@@ -129,6 +129,12 @@ export type FlowGroup = {
    * menus. None for one track (with text or not), text alone, or with a note.
    */
   addSegmentNote?: string;
+  /**
+   * A segment of two or more tracks: + Segment Text on its bottom border, a text
+   * block into it at its end (as its end seam's Add Text to Segment). Its span, for
+   * the name, and the row the composer opens after. None while that's open.
+   */
+  addSegmentText?: { name: string; after: string };
 };
 
 export type FlowOptions = {
@@ -273,6 +279,7 @@ export function flowRows(
   return groups.map((group) => ({
     ...group,
     ...addSegmentNoteOf(group),
+    ...addSegmentTextOf(group, insertAfter),
     rows: group.rows.map((draft, j, all) => {
       const at = i++;
       const inRange = first >= 0 && at >= first && at <= last;
@@ -522,6 +529,20 @@ function addNoteOf(row: Draft, multi: ReadonlySet<string>): { addNote?: string }
   return description?.trim() || prose?.length ? {} : { addNote: titleOf(row.row) };
 }
 
+/** A segment's tracks, when it has two or more: what its pills are for. */
+const multiTracks = (group: { segmentId?: string; tone?: string; rows: Draft[] }) => {
+  if (!group.segmentId || !group.tone) return [];
+  const tracks = group.rows.flatMap((r) => (r.kind === 'track' ? [r.row] : []));
+  return tracks.length > 1 ? tracks : [];
+};
+
+/** A segment's span, by its ends: "Twist → Jam", "Twist → … → Bag". */
+function spanOf(tracks: PlaylistTrackGroupRow[]) {
+  const first = titleOf(tracks[0]);
+  const last = titleOf(tracks[tracks.length - 1]);
+  return tracks.length > 2 ? `${first} → … → ${last}` : `${first} → ${last}`;
+}
+
 /**
  * + Segment Note on a segment of two or more tracks with no note (one track's, in
  * a box with text or loose, is in its menu, to keep the flow quiet; text alone has
@@ -530,11 +551,22 @@ function addNoteOf(row: Draft, multi: ReadonlySet<string>): { addNote?: string }
 function addSegmentNoteOf(group: { segmentId?: string; tone?: string; rows: Draft[] }): {
   addSegmentNote?: string;
 } {
-  if (!group.segmentId || !group.tone) return {};
   if (group.rows.some((r) => r.kind === 'prose' && r.owner.kind === 'segment')) return {};
-  const tracks = group.rows.flatMap((r) => (r.kind === 'track' ? [r.row] : []));
-  if (tracks.length < 2) return {};
-  const first = titleOf(tracks[0]);
-  const last = titleOf(tracks[tracks.length - 1]);
-  return { addSegmentNote: tracks.length > 2 ? `${first} → … → ${last}` : `${first} → ${last}` };
+  const tracks = multiTracks(group);
+  return tracks.length ? { addSegmentNote: spanOf(tracks) } : {};
+}
+
+/**
+ * + Segment Text on a segment of two or more tracks (note or not): a text block at
+ * its end, after its last entry (its end seam's place). None while the composer is
+ * open there.
+ */
+function addSegmentTextOf(
+  group: { segmentId?: string; tone?: string; rows: Draft[] },
+  open: string | null
+): { addSegmentText?: { name: string; after: string } } {
+  const tracks = multiTracks(group);
+  const last = group.rows.findLast((r) => entryOf(r));
+  if (!tracks.length || !last || last.key === open) return {};
+  return { addSegmentText: { name: spanOf(tracks), after: last.key } };
 }

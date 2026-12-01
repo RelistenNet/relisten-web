@@ -235,7 +235,7 @@ describe('seams (where the editor inserts)', () => {
       'Insert at top of playlist',
       'Insert after “x”',
       'Insert after Track',
-      'Insert at end of group, after Track',
+      'Insert at end of segment, after Track',
     ]);
   });
 });
@@ -347,5 +347,38 @@ describe('+ Track Note and + Segment Note (writing added from the thing itself)'
       },
     ]);
     expect(group.addSegmentNote).toBe('Twist → … → Bag');
+  });
+});
+
+describe('+ Segment Text (a text block at a segment’s end)', () => {
+  it('offers it on a segment of two or more tracks, after its last entry', () => {
+    const groups = flowRows(
+      [
+        ...blocks,
+        {
+          kind: 'section',
+          key: 'section:s6',
+          segmentId: 's6',
+          items: [
+            { kind: 'tracks', key: 'f', rows: [track('f', 's6')] },
+            { kind: 'text', key: 't6', segmentId: 's6', prose },
+          ],
+          intro: [],
+        },
+      ],
+      { editing: true }
+    );
+    const text = (key: string) => groups.find((g) => g.key === key)?.addSegmentText;
+    // With a note or without: two or more tracks is the rule.
+    expect(text('section:s1')).toEqual({ name: 'Track → Track', after: 'b' });
+    expect(text('group:s2')).toEqual({ name: 'Track → Track', after: 'd' });
+    // One track (with text), or a loose track: none.
+    expect(text('section:s6')).toBeUndefined();
+    expect(groups.some((g) => g.rows.some((r) => r.key === 'e') && g.addSegmentText)).toBe(false);
+  });
+
+  it('has none while the composer is open at the segment’s end', () => {
+    const groups = flowRows(blocks, { editing: true, insertAfter: 'b', insertInto: 's1' });
+    expect(groups.find((g) => g.segmentId === 's1')?.addSegmentText).toBeUndefined();
   });
 });

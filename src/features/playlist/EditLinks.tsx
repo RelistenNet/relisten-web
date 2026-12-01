@@ -103,13 +103,16 @@ export function EditLink({ href }: { href: string }) {
   );
 }
 
+/** Where new text at a segment's end starts, below the box's old bottom (the composer's padding and frame). */
+const TEXT_END_OFFSET = 17;
+
 /**
  * + Track Note on a track card, + Segment Note on a segment: writing added from the thing itself,
  * a labelled pill (never a bare +, which is a seam's, on the rail). Over what's
  * there, so it takes no room. In the editor it opens the field at once (`onClick`);
  * on the owner's read view it links to the editor with that field open (`href`,
  * remembering where the text will go, so the editor opens it at the same place:
- * under a card's titles, or at the top of its box).
+ * under a card's titles, at the top of its box, or at its end).
  */
 export function AddPill({
   label,
@@ -155,11 +158,14 @@ export function AddPill({
           // Where its text will start: under the card's titles (a note), or at the top
           // of the box, inside its padding (an intro).
           const titles = el.closest('[data-card]')?.querySelector('[data-titles]');
-          const box = el.closest('[data-box]');
+          const box = el.closest('[data-box]')?.getBoundingClientRect();
           const top = titles
             ? titles.getBoundingClientRect().bottom + 4
             : box
-              ? box.getBoundingClientRect().top + 14
+              ? // New text at its end: in the composer that opens under its last row.
+                focus.startsWith('text-end:')
+                ? box.bottom + TEXT_END_OFFSET
+                : box.top + 14
               : null;
           anchor = top === null ? null : { focus, top };
         }}

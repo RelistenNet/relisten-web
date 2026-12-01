@@ -21,11 +21,19 @@ describe('editFocus', () => {
     { kind: 'segment', id: 's1' },
     { kind: 'text', id: 's2' },
     { kind: 'note', id: 'e1' },
+    { kind: 'text-end', id: 's1' },
   ];
 
   it('round-trips every focus through its param', () => {
     for (const focus of all) expect(parseFocus(focusParam(focus))).toEqual(focus);
-    expect(all.map(focusParam)).toEqual(['title', 'description', 'intro:s1', 'text:s2', 'note:e1']);
+    expect(all.map(focusParam)).toEqual([
+      'title',
+      'description',
+      'intro:s1',
+      'text:s2',
+      'note:e1',
+      'text-end:s1',
+    ]);
   });
 
   it('ignores anything that isn’t a focus', () => {
@@ -38,6 +46,10 @@ describe('editFocus', () => {
     expect(focusIn(content, 'intro:s1')).toEqual({ kind: 'segment', id: 's1' });
     expect(focusIn(content, 'note:gone')).toBeNull();
     expect(focusIn(content, 'title')).toEqual({ kind: 'title' });
+    // New text at a segment's end: while it has entries.
+    expect(focusIn(content, 'text-end:s1')).toEqual({ kind: 'text-end', id: 's1' });
+    expect(focusIn(content, 'text-end:s2')).toBeNull();
+    expect(focusIn(content, 'text-end:gone')).toBeNull();
   });
 
   it('links to the editor with the focus as a search param', () => {
