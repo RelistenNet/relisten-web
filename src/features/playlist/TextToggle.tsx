@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { playlistSearchParams } from '@/lib/searchParams/playlistSearchParams';
 
-// A playlist page's text, all of it or compact, by `?text=full`: in the URL (so
-// a link can share it), and switched shallowly, with no server render: the
-// page's CSS shows it (globals.css, `.prose-clamp`).
+// A playlist page's text, all of it (the default, as the editor lays it out) or
+// compact (`?text=compact`): in the URL (so a link can share it), and switched
+// shallowly, with no server render: the page's CSS shows it (globals.css,
+// `.prose-clamp`).
 
 const useFullText = () => {
   const [{ text }, setParams] = playlistSearchParams.useQueryStates({
@@ -14,7 +15,8 @@ const useFullText = () => {
     scroll: false,
   });
   return [
-    text === 'full',
+    text !== 'compact',
+    // Full is the default: back to it is the clean URL.
     (full: boolean) => setParams({ text: full ? 'full' : 'compact' }),
   ] as const;
 };
@@ -44,7 +46,7 @@ export default function TextToggle() {
       "
     >
       <Icon className="size-4" aria-hidden />
-      {full ? 'Compact Text' : 'Show All Text'}
+      {full ? 'Collapse Text' : 'Show All Text'}
     </button>
   );
 }

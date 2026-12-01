@@ -31,12 +31,15 @@ import {
   type GapAt,
   type ProseOwner,
   type RailCell,
+  type Seam,
 } from './flow';
 import type { PlaylistView } from './rows';
 import SeekLink from './SeekLink';
 import TrackCardPlayer from './TrackCardPlayer';
 import TrackLoadDot from '@/player/TrackLoadDot';
 import TextToggle, { FullTextScope } from './TextToggle';
+import { EditPencil } from './EditLinks';
+import { type EditFocus, focusParam } from './editFocus';
 import { isTrackRow, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
 
 // A playlist, read like a post: a byline and lede, then the author's writing
@@ -69,11 +72,11 @@ export type ArticleSlots = {
    */
   cellMenu?: (row: PlaylistTrackGroupRow) => ReactNode;
   /**
-   * Opens the composer after a row: at the end of a group (its text going into
-   * the group), or after a track that's in none.
+   * A seam's control (the + on the rail): inserting text or tracks there. Drawn over
+   * the seam's line, so it takes no room.
    */
-  addText?: (at: { after: string; segmentId?: string }) => void;
-  /** A section's or group's menu, at its box's top-right corner. */
+  seam?: (seam: Seam) => ReactNode;
+  /** A section's or group's menu, a tab on its box's top border. */
   boxMenu?: (group: { segmentId: string; tone: 'section' | 'group' }) => ReactNode;
   /**
    * What dragging a row or box moves, and what the drag image says (the editor's
@@ -90,6 +93,12 @@ export type ArticleSlots = {
   /** The editor's state the flow lays out: where the composer is, a new intro. */
   flow?: Omit<FlowOptions, 'editing'>;
 };
+
+/**
+ * The owner's read view: the editor's URL, opening on a block (a pencil on each).
+ * Never on a public page, Preview as Public, or an archived playlist.
+ */
+export type EditHref = (focus: EditFocus) => string;
 
 /** A drag's source and its image's label, as a row's or box's `data-drag`. */
 export type DragSpec = { source: DragSource; label: string };
@@ -122,6 +131,7 @@ export default function PlaylistArticle({
   slots,
   publicPlaylistId,
   crumb,
+  editHref,
 }: {
   view: PlaylistView;
   /** The byline's leading items ("By alice", a link back, "Published"). */
@@ -133,7 +143,14 @@ export default function PlaylistArticle({
   publicPlaylistId?: string;
   /** Above the title: the list the playlist is in ("Playlists ›", "Your Playlists ›"). */
   crumb?: PlaylistCrumb;
+  /** The owner's own (unarchived) read view: a pencil on each block of text. */
+  editHref?: EditHref;
 }) {
+  const edit = slots ? undefined : editHref;
+  // Nothing to put a pencil on: Add Description, quietly, in the byline.
+  const addDescription = edit && !view.description?.length && (
+    <AddDescriptionLink key="add-description" href={edit({ kind: 'playlist' })} />
+  );
   // A track's play button queues the playlist's tracks, in order.
   const items = view.rows.flatMap((r) => (isTrackRow(r) ? (songRowItem(r) ?? []) : []));
   const unavailable = view.rows.filter((r) => r.kind === 'unavailable' && !r.pending).length;
@@ -154,7 +171,7 @@ export default function PlaylistArticle({
   return (
     // The whole article shares the queue: a timestamp in any prose plays from it.
     <SongQueueProvider label={view.name} items={items} playlistId={publicPlaylistId}>
-      {/* ?text=full, read on the client: switching it renders nothing on the server. */}
+      {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>
         <article className="detail-page flex flex-col gap-6">
           {/* The detail pages' header layout, at the column's width: its stats end where the
@@ -162,15 +179,36 @@ export default function PlaylistArticle({
           <div className="max-w-2xl">
             <PageHeader
               crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
-              title={slots?.title ?? view.name}
+              title={
+                slots?.title ??
+                (edit ? (
+                  // A box for the pencil to hang off, just left of the first line.
+                  <span className="group/edit relative block">
+                    <EditPencil
+                      href={edit({ kind: 'title' })}
+                      focus={focusParam({ kind: 'title' })}
+                      label="Edit Title"
+                      className={HEADER_PENCIL}
+                    />
+                    {view.name}
+                  </span>
+                ) : (
+                  view.name
+                ))
+              }
               meta={
-                byline.some(Boolean)
+                byline.some(Boolean) || addDescription
                   ? [
                       <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
-                        {byline.filter(Boolean).map((item, i) => (
+                        {[...byline, addDescription].filter(Boolean).map((item, i, all) => (
+                          // Each item keeps the dot after it: a long byline wraps
+                          // between items, never starting a line with a dot.
                           <span key={i}>
-                            {i > 0 && <span aria-hidden> · </span>}
-                            {item}
+                            <span className="whitespace-nowrap">
+                              {item}
+                              {i < all.length - 1 && <span aria-hidden> ·</span>}
+                            </span>
+                            {i < all.length - 1 && ' '}
                           </span>
                         ))}
                       </span>,
@@ -183,6 +221,8 @@ export default function PlaylistArticle({
                 owner={{ kind: 'playlist' }}
                 blocks={view.description}
                 slots={slots}
+                editHref={edit}
+                pencil={HEADER_PENCIL}
                 className="-mt-1 max-w-measure text-text-secondary"
               />
             </PageHeader>
@@ -204,7 +244,7 @@ export default function PlaylistArticle({
             ) : (
               // Rows sit flush (spacing is rows too). Each row's rail cell is the first
               // column; from md up it hangs in the margin, so content lines up with the header.
-              <div className="flex flex-col md:-ml-rail">
+              <div data-flow="" className="flex flex-col md:-ml-rail">
                 {groups.map((group) =>
                   group.segmentId && group.tone ? (
                     // A section's or group's rows together: its segment drags as one,
@@ -214,21 +254,22 @@ export default function PlaylistArticle({
                       data-drag={dragAttr(slots?.drag?.(group))}
                       className="group/box relative flex flex-col"
                     >
-                      {slots && (
-                        <BoxFrame
-                          menu={slots.boxMenu?.({ segmentId: group.segmentId, tone: group.tone })}
-                          onAddText={
-                            slots.addText &&
-                            (() => {
-                              const after = group.rows.at(-1)?.key;
-                              if (group.segmentId && after)
-                                slots.addText?.({ segmentId: group.segmentId, after });
-                            })
-                          }
-                        />
+                      {slots?.boxMenu && (
+                        // Its menu, a tab on the box's top border (over the space above and
+                        // the box's padding: it takes no room), in from the corner, clear of
+                        // the first card's ⋯ below it.
+                        <div className="absolute -top-2.5 right-12 z-20">
+                          {slots.boxMenu({ segmentId: group.segmentId, tone: group.tone })}
+                        </div>
                       )}
                       {group.rows.map((row) => (
-                        <Row key={row.key} row={row} slots={slots} animate={animate} />
+                        <Row
+                          key={row.key}
+                          row={row}
+                          slots={slots}
+                          editHref={edit}
+                          animate={animate}
+                        />
                       ))}
                     </div>
                   ) : (
@@ -238,13 +279,8 @@ export default function PlaylistArticle({
                           key={row.key}
                           row={row}
                           slots={slots}
+                          editHref={edit}
                           animate={animate}
-                          // A track in no group gets its own Add Text, as a group does.
-                          onAddText={
-                            row.kind === 'track' && slots?.addText
-                              ? () => slots.addText?.({ after: row.key })
-                              : undefined
-                          }
                         />
                       ))}
                     </Fragment>
@@ -271,19 +307,19 @@ export const MAX_ANIMATED_ROWS = 150;
 function Row({
   row,
   slots,
+  editHref,
   animate,
-  onAddText,
 }: {
   row: FlowRow;
   slots?: ArticleSlots;
+  editHref?: EditHref;
   animate: boolean;
-  onAddText?: () => void;
 }) {
   // The editor: where a drop on this row lands (the drag wiring reads it), and the
   // indicator it draws while one's over it: over the row, so nothing moves.
   const drop = slots && row.drop ? JSON.stringify(row.drop) : undefined;
   const body = (
-    <div className="group/row flex">
+    <div className="group/row relative flex">
       <Rail rail={row.rail} />
       {/* A section's tint is its rows' content cells, stacked. A track's or text's
       cell is what dragging it moves. */}
@@ -299,9 +335,13 @@ function Row({
           drop && row.kind !== 'space' && 'drop-indicator'
         )}
       >
-        <RowContent row={row} slots={slots} drop={drop} />
-        {onAddText && <AddTextButton onClick={onAddText} reveal="row" />}
+        <RowContent row={row} slots={slots} editHref={editHref} drop={drop} />
       </div>
+      {row.seam && slots?.seam && (
+        <SeamLine seam={row.seam} inSpace={row.kind === 'space'}>
+          {slots.seam(row.seam)}
+        </SeamLine>
+      )}
     </div>
   );
   // Rows glide to their new places on a move (the editor's, typed MOVE: a drop, a
@@ -331,45 +371,30 @@ const transitionName = (key: string) => `pl-${key.replace(/[^\w-]/g, '-')}`;
 const dragAttr = (spec: DragSpec | undefined) => (spec ? JSON.stringify(spec) : undefined);
 
 /**
- * The editor's controls for a section or group, drawn over its rows (they take no
- * room): its menu at the top-right corner and Add Text on its bottom edge. A group
- * is moved from its menu (Move Group Up/Down); its rows drag on their own.
+ * Where a seam (flow.ts) is: a zero-height line over the rows (so it takes no
+ * room) that the editor's control for it (its + on the rail, and the guide line it
+ * draws across the flow) hangs from. Above the first row, it's in the space over
+ * the flow; at a space, its middle; at an entry in a group, its bottom edge (at
+ * the group's end, the box's edge).
  */
-function BoxFrame({ menu, onAddText }: { menu?: ReactNode; onAddText?: () => void }) {
+function SeamLine({
+  seam,
+  inSpace,
+  children,
+}: {
+  seam: Seam;
+  inSpace: boolean;
+  children: ReactNode;
+}) {
   return (
-    <>
-      {menu && <div className="absolute -top-4 right-1 z-20">{menu}</div>}
-      {onAddText && <AddTextButton onClick={onAddText} reveal="box" />}
-    </>
-  );
-}
-
-/**
- * Add Text, on a box's or a track's bottom edge at the left (under the titles),
- * over the row below, so showing it (on hover, focus, and always on touch) moves
- * nothing; hidden while a field in it is open. `reveal`: which hover shows it.
- */
-function AddTextButton({ onClick, reveal }: { onClick: () => void; reveal: 'box' | 'row' }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
+    <div
       className={cn(
-        `
-          absolute -bottom-[9px] left-12 z-20 inline-flex items-center gap-1 rounded-full
-          bg-surface px-1.5 text-[10px] leading-[18px] font-semibold tracking-wide
-          text-accent uppercase opacity-0 transition-opacity select-none
-          hover:brightness-125 focus-visible:opacity-100 focus-visible:outline-2
-          focus-visible:outline-accent pointer-coarse:opacity-100
-        `,
-        // Not while a field in it is open: that's the text being written.
-        reveal === 'box'
-          ? 'group-focus-within/box:opacity-100 group-hover/box:opacity-100 group-has-[textarea]/box:hidden'
-          : 'group-focus-within/row:opacity-100 group-hover/row:opacity-100 group-has-[textarea]/row:hidden'
+        'pointer-events-none absolute inset-x-0 z-20 h-0',
+        seam.place === 'start' ? '-top-3' : inSpace ? 'top-1/2' : 'top-full'
       )}
     >
-      <span aria-hidden>+</span> Add Text
-    </button>
+      {children}
+    </div>
   );
 }
 
@@ -390,7 +415,17 @@ function boxCell(box: Box) {
   return cn('bg-text-primary/[0.035]', boxCorners(box));
 }
 
-function RowContent({ row, slots, drop }: { row: FlowRow; slots?: ArticleSlots; drop?: string }) {
+function RowContent({
+  row,
+  slots,
+  editHref,
+  drop,
+}: {
+  row: FlowRow;
+  slots?: ArticleSlots;
+  editHref?: EditHref;
+  drop?: string;
+}) {
   switch (row.kind) {
     case 'space':
       return (
@@ -417,9 +452,9 @@ function RowContent({ row, slots, drop }: { row: FlowRow; slots?: ArticleSlots; 
       );
     case 'track':
       return isTrackRow(row.row) ? (
-        <TrackCell row={row.row} box={row.box} slots={slots} />
+        <TrackCell row={row.row} box={row.box} slots={slots} editHref={editHref} />
       ) : (
-        <UnavailableCell row={row.row} box={row.box} slots={slots} />
+        <UnavailableCell row={row.row} box={row.box} slots={slots} editHref={editHref} />
       );
     case 'prose':
       return (
@@ -427,6 +462,7 @@ function RowContent({ row, slots, drop }: { row: FlowRow; slots?: ArticleSlots; 
           owner={row.owner}
           blocks={row.prose}
           slots={slots}
+          editHref={editHref}
           className={cn(
             // The author's longer writing, between the tracks: it starts where their
             // titles do, so it reads as one column with them; about 65 characters a
@@ -526,11 +562,17 @@ export function Prose({
   owner,
   blocks,
   slots,
+  editHref,
+  pencil,
   className,
 }: {
   owner: ProseOwner;
   blocks?: GuideBlock[];
   slots?: ArticleSlots;
+  /** The owner's read view: a pencil that opens the editor on this block. */
+  editHref?: EditHref;
+  /** Where its pencil sits, if not just left of the text (the header's, in the page's gutter). */
+  pencil?: string;
   className?: string;
 }) {
   const editing = slots?.prose?.(owner);
@@ -544,7 +586,10 @@ export function Prose({
       className={cn(
         // One voice for everything the author wrote (description, sections, text,
         // track notes); metadata around it is smaller and muted.
-        'group/prose text-[15px] leading-relaxed text-pretty wrap-anywhere text-text-primary',
+        `
+          group/prose group/edit text-[15px] leading-relaxed text-pretty wrap-anywhere
+          text-text-primary
+        `,
         // Editable, or being edited: raised above a card's play-anywhere button, so a
         // click on the text (or in its field) is the text's, not the card's.
         (open || editing) && 'relative z-10',
@@ -569,29 +614,84 @@ export function Prose({
       })}
     >
       {editing ?? (
-        <ClampedProse clamp={clamp}>
-          <GuideProse
-            blocks={blocks ?? []}
-            renderSeek={renderSeek}
-            className={cn(
-              // Editable: outlined around the text, where its field will open (the
-              // block can be wider: a box's row). Drawn outside it, not padding or a
-              // margin: hovering (or focusing) moves nothing.
-              open &&
-                `
+        <EditBox
+          href={editHref?.(owner)}
+          focus={focusParam(owner)}
+          label={PENCIL_LABEL[owner.kind]}
+          className={pencil}
+        >
+          <ClampedProse clamp={clamp}>
+            <GuideProse
+              blocks={blocks ?? []}
+              renderSeek={renderSeek}
+              className={cn(
+                // Editable: outlined around the text, where its field will open (the
+                // block can be wider: a box's row). Drawn outside it, not padding or a
+                // margin: hovering (or focusing) moves nothing.
+                open &&
+                  `
                 rounded-lg outline-offset-[5px] group-hover/prose:outline
                 group-hover/prose:outline-text-primary/15
                 group-focus-visible/prose:outline-2 group-focus-visible/prose:outline-accent
               `,
-              // Shown as written until the server renders it: the text dimmed, gently
-              // pulsing (its blocks, not this: the outline would all but vanish with it).
-              pending && '*:animate-pulse *:opacity-60 motion-reduce:*:animate-none',
-              clamp && 'prose-clamp-body'
-            )}
-          />
-        </ClampedProse>
+                // Shown as written until the server renders it: the text dimmed, gently
+                // pulsing (its blocks, not this: the outline would all but vanish with it).
+                pending && '*:animate-pulse *:opacity-60 motion-reduce:*:animate-none',
+                clamp && 'prose-clamp-body'
+              )}
+            />
+          </ClampedProse>
+        </EditBox>
       )}
     </div>
+  );
+}
+
+/** A pencil's accessible name, by what it edits. */
+const PENCIL_LABEL: Record<ProseOwner['kind'], string> = {
+  playlist: 'Edit Description',
+  segment: 'Edit Group Intro',
+  text: 'Edit Text',
+  note: 'Edit Track Note',
+};
+
+/**
+ * The header's pencils (title, description) in the page's gutter: from md up the
+ * margin is wide; below it (a narrow window; touch screens have no pencils) it's
+ * 16px, so the pencil's target reaches over the text's first letters a little
+ * (its icon stays in the gutter).
+ */
+const HEADER_PENCIL = 'mr-1.5 max-md:-mr-2 max-md:justify-start';
+
+/** The text's box, with its pencil hanging off it; just the text without one. */
+function EditBox({
+  href,
+  focus,
+  label,
+  className,
+  children,
+}: {
+  href?: string;
+  focus: string;
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (!href) return children;
+  return (
+    <div className="relative">
+      <EditPencil href={href} focus={focus} label={label} className={className ?? 'mr-2'} />
+      {children}
+    </div>
+  );
+}
+
+/** Add Description, in the byline (where there's no description to put a pencil on). */
+function AddDescriptionLink({ href }: { href: string }) {
+  return (
+    <Link href={href} scroll={false}>
+      Add Description
+    </Link>
   );
 }
 
@@ -612,7 +712,7 @@ const isLongProse = (blocks: GuideBlock[] | undefined) =>
 /**
  * Long text, compact: a closed `<details>` whose content still shows, cut to its
  * first lines, with Show More under it (globals.css, `.prose-clamp`). Opening it
- * shows the rest; the page's `?text=full` shows every one's.
+ * shows the rest. A full-text page (the default) shows every one's.
  */
 function ClampedProse({ clamp, children }: { clamp: boolean; children: ReactNode }) {
   if (!clamp) return children;
@@ -674,8 +774,26 @@ function Card({
 }
 
 /** A track's note, under its show line. */
-function Note({ id, blocks, slots }: { id: string; blocks?: GuideBlock[]; slots?: ArticleSlots }) {
-  return <Prose owner={{ kind: 'note', id }} blocks={blocks} slots={slots} className="mt-1" />;
+function Note({
+  id,
+  blocks,
+  slots,
+  editHref,
+}: {
+  id: string;
+  blocks?: GuideBlock[];
+  slots?: ArticleSlots;
+  editHref?: EditHref;
+}) {
+  return (
+    <Prose
+      owner={{ kind: 'note', id }}
+      blocks={blocks}
+      slots={slots}
+      editHref={editHref}
+      className="mt-1"
+    />
+  );
 }
 
 /**
@@ -687,10 +805,12 @@ function TrackCell({
   row,
   box,
   slots,
+  editHref,
 }: {
   row: PlaylistTrackRow;
   box: Box | null;
   slots?: ArticleSlots;
+  editHref?: EditHref;
 }) {
   const name = `${row.trackTitle ?? 'Track'}, ${row.date}`;
   // The venue and its town, as one link to the venue's page.
@@ -754,7 +874,7 @@ function TrackCell({
             )}
             {!row.venueName && row.location && <> · {row.location}</>}
           </span>
-          <Note id={row.id} blocks={row.prose} slots={slots} />
+          <Note id={row.id} blocks={row.prose} slots={slots} editHref={editHref} />
         </div>
       </TrackCardPlayer>
     </Card>
@@ -766,10 +886,12 @@ function UnavailableCell({
   row,
   box,
   slots,
+  editHref,
 }: {
   row: PlaylistOtherRow;
   box: Box | null;
   slots?: ArticleSlots;
+  editHref?: EditHref;
 }) {
   const lookingUp = !!row.pending && slots?.saving !== false;
   return (
@@ -800,7 +922,7 @@ function UnavailableCell({
             <span className="text-[13px]">This recording isn&rsquo;t on Relisten anymore.</span>
           </>
         )}
-        <Note id={row.id} blocks={row.prose} slots={slots} />
+        <Note id={row.id} blocks={row.prose} slots={slots} editHref={editHref} />
       </div>
       {/* The editor's menu, at the right (readers have none here). */}
       {slots?.cellMenu && <div className="shrink-0">{slots.cellMenu(row)}</div>}

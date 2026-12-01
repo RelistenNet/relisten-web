@@ -1,3 +1,4 @@
+import { oneLine } from '@/lib/guideMarkdown/plain';
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
 import type { BlockEdge, PlaylistBlock, PlaylistItem, PlaylistTrackGroupRow } from './blocks';
 import type { DragSource, DropTarget } from './dragOps';
@@ -12,7 +13,8 @@ import type { DragSource, DropTarget } from './dragOps';
 // in it, moves nothing. It adds only what's being written (the composer, a new
 // intro), the Add zone at the end, the spans of its groups (an outline drawn
 // around their rows, taking no room), and, on each row, where a drop on it
-// would land. Pure, so tested (flow.test.ts).
+// would land and the seam (a place to insert) at its edge. Pure, so tested
+// (flow.test.ts).
 
 /**
  * Space between any two things in the flow: blocks, boxes, loose cards. One gap,
@@ -28,7 +30,7 @@ export type RailCell = { above: boolean; below: boolean; dot: boolean };
 
 /**
  * Where the editor's composer (or its Add zone) sits: the rows on either side, and
- * (opened from a group's Add Text) the group its text goes into.
+ * (opened from a seam in a group, or at its end into it) the group its text goes into.
  */
 export type GapAt = { key: string; above?: BlockEdge; below?: BlockEdge; into?: string };
 
@@ -49,7 +51,49 @@ export type ProseOwner =
  */
 export type RowDrops = { top?: DropTarget; bottom?: DropTarget; center?: DropTarget };
 
-type RowBase = { key: string; rail: RailCell; box: Box | null; drop?: RowDrops };
+/**
+ * A place between rows to insert text or tracks (the editor's + on the rail), and
+ * where what's inserted there goes. Every place is one seam:
+ * - `start`: above the first row: on its own, first;
+ * - `within`: between two of a group's entries: into the group, there;
+ * - `end`: a group's bottom edge: into the group at its end, or on its own below
+ *   it (its menu offers both, and says which);
+ * - `between`: between loose rows (a lone track, text alone): on its own, there.
+ */
+export type Seam = {
+  /** The row it's after (by key: an entry's id, or text alone's segment's); '' at the start. */
+  after: string;
+  place: 'start' | 'within' | 'end' | 'between';
+  /** The group it's in (`within`) or ends (`end`). */
+  group?: string;
+  /** What's above it (a track's title, text's first words), for its name. */
+  name: string;
+};
+
+/** Where a seam puts what's inserted: into its group, or on its own (as `insertText`'s `into`). */
+export const seamInto = (seam: Seam, below = false) =>
+  seam.place === 'within' || (seam.place === 'end' && !below) ? seam.group : undefined;
+
+/** A seam's accessible name: where it inserts. */
+export function seamLabel({ place, name }: Seam): string {
+  switch (place) {
+    case 'start':
+      return 'Insert at top of playlist';
+    case 'end':
+      return `Insert at end of group, after ${name}`;
+    default:
+      return `Insert after ${name}`;
+  }
+}
+
+type RowBase = {
+  key: string;
+  rail: RailCell;
+  box: Box | null;
+  drop?: RowDrops;
+  /** The editor: the seam on this row (a space's middle, an entry's bottom edge). */
+  seam?: Seam;
+};
 
 export type FlowRow =
   | (RowBase & { kind: 'track'; row: PlaylistTrackGroupRow })
@@ -83,7 +127,7 @@ export type FlowOptions = {
   editing?: boolean;
   /** A row key to open the composer after ('' for the very start). */
   insertAfter?: string | null;
-  /** The group the composer's text goes into (its Add Text): the composer is in its frame. */
+  /** The group the composer's text goes into (from a seam in it): the composer is in its frame. */
   insertInto?: string | null;
   /**
    * An undescribed segment whose new intro is being written: it gets the (empty)
@@ -205,6 +249,7 @@ export function flowRows(
 
   const groups = groupRows(placed, editing);
   const drops = editing ? dropTargets(placed, groups) : undefined;
+  const seams = editing ? seamsOf(placed, groups, insertAfter) : undefined;
 
   // The rail runs from the first track's dot to the last's.
   const first = placed.findIndex((p) => p.row.kind === 'track');
@@ -221,6 +266,7 @@ export function flowRows(
         ...draft,
         box: group.tone === 'section' ? { position, tone: 'section' } : null,
         ...(drops?.[at] && { drop: drops[at] }),
+        ...(seams?.[at] && { seam: seams[at] }),
         rail: {
           above: inRange && at > first,
           below: inRange && at < last,
@@ -258,8 +304,12 @@ function editorRows(
       at: { key: insertAfter, ...(insertInto && { into: insertInto }) },
     };
     const at = insertAfter ? out.findIndex((p) => p.row.key === insertAfter) : -1;
-    // Inside a section, it's in the section.
-    if (at >= 0) out.splice(at + 1, 0, { row: gap, section: out[at].section });
+    const { section } = out[at] ?? {};
+    // Inside a section, it's in the section, except after its last row when it isn't
+    // going into it: then it's below the box, where what's written there will show.
+    const last = section !== undefined && out[at + 1]?.section !== section;
+    if (at >= 0)
+      out.splice(at + 1, 0, { row: gap, section: last && !insertInto ? undefined : section });
     else out.unshift({ row: gap });
   }
   // Before everything: a place to drop with no height (its target reaches up into
@@ -383,5 +433,58 @@ function dropTargets(
       return { center: gap(above && segmentOf(above.row), below && segmentOf(below.row)) };
     }
     return undefined;
+  });
+}
+
+/** A row's name, for the seam below it: a track's title, or text's first words. */
+function nameOf(row: Draft): string {
+  if (row.kind === 'track')
+    return row.row.kind === 'track' ? (row.row.trackTitle ?? 'Track') : 'Unavailable track';
+  if (row.kind === 'prose') {
+    const words = oneLine(row.prose);
+    return words.length > 40 ? `“${words.slice(0, 39).trimEnd()}…”` : `“${words || 'Text'}”`;
+  }
+  return '';
+}
+
+/**
+ * The seams (by index in `placed`): one above the first row, one at each space
+ * between loose rows and blocks, and one at the bottom edge of each entry in a
+ * group that's flush with the next, or last (its end, which also stands for the
+ * space below the box). None after everything (the Add rows are there), and none
+ * where something's being inserted already.
+ */
+function seamsOf(
+  placed: Placed[],
+  groups: { tone?: string; segmentId?: string; rows: Draft[] }[],
+  open: string | null
+): (Seam | undefined)[] {
+  const boxOf = new Map<Draft, string>();
+  for (const g of groups)
+    if (g.tone && g.segmentId) for (const r of g.rows) boxOf.set(r, g.segmentId);
+  const content = (r: Draft) => r.kind === 'track' || r.kind === 'prose';
+  const seam = (above: Draft, rest: Omit<Seam, 'after' | 'name'>) =>
+    above.key !== open ? { after: above.key, name: nameOf(above), ...rest } : undefined;
+  return placed.map(({ row }, i): Seam | undefined => {
+    const box = boxOf.get(row);
+    if (row.kind === 'space') {
+      if (row.key === 'space:start')
+        return open !== '' && placed.some((p) => content(p.row))
+          ? { after: '', place: 'start', name: '' }
+          : undefined;
+      if (row.key === 'space:end') return undefined;
+      // What it's after: the nearest track or text above (not the composer).
+      const above = placed.slice(0, i).findLast((p) => content(p.row))?.row;
+      if (!above) return undefined;
+      if (box) return seam(above, { place: 'within', group: box });
+      // Below a box: its end's seam has it.
+      return boxOf.has(above) ? undefined : seam(above, { place: 'between' });
+    }
+    if (!box || !entryOf(row)) return undefined;
+    // An entry in a group: at its bottom edge, unless a space below it has the seam.
+    const next = placed.slice(i + 1).find((p) => p.row.kind !== 'gap')?.row;
+    if (next?.kind === 'space' && boxOf.get(next) === box) return undefined;
+    const end = !next || boxOf.get(next) !== box;
+    return seam(row, { place: end ? 'end' : 'within', group: box });
   });
 }
