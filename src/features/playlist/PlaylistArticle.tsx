@@ -38,7 +38,7 @@ import SeekLink from './SeekLink';
 import TrackCardPlayer from './TrackCardPlayer';
 import TrackLoadDot from '@/player/TrackLoadDot';
 import TextToggle, { FullTextScope } from './TextToggle';
-import { EditPencil } from './EditLinks';
+import { AddPill, EditPencil } from './EditLinks';
 import { type EditFocus, focusParam } from './editFocus';
 import { isTrackRow, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
 
@@ -252,14 +252,21 @@ export default function PlaylistArticle({
                     <div
                       key={group.key}
                       data-drag={dragAttr(slots?.drag?.(group))}
+                      data-box=""
                       className="group/box relative flex flex-col"
                     >
-                      {slots?.boxMenu && (
-                        // Its menu, a tab on the box's top border (over the space above and
-                        // the box's padding: it takes no room), in from the corner, clear of
-                        // the first card's ⋯ below it.
-                        <div className="absolute -top-2.5 right-12 z-20">
-                          {slots.boxMenu({ segmentId: group.segmentId, tone: group.tone })}
+                      {(slots?.boxMenu || group.addIntro) && (
+                        // Tabs on the box's top border (over the space above and the box's
+                        // padding: they take no room), in from the corner, clear of the first
+                        // card's ⋯ below them: + Intro (none yet), and its menu.
+                        <div className="absolute -top-2.5 right-12 z-15 flex items-center gap-1.5">
+                          <IntroPill
+                            segmentId={group.segmentId}
+                            name={group.addIntro}
+                            slots={slots}
+                            editHref={edit}
+                          />
+                          {slots?.boxMenu?.({ segmentId: group.segmentId, tone: group.tone })}
                         </div>
                       )}
                       {group.rows.map((row) => (
@@ -377,6 +384,8 @@ const dragAttr = (spec: DragSpec | undefined) => (spec ? JSON.stringify(spec) : 
  * the flow; at a space, its middle; at an entry in a group, its bottom edge (at
  * the group's end, the box's edge).
  */
+// The editor's overlays (seams, tabs, pills) sit at z-15: over a card's raised links
+// (z-10), under the phone's sticky nav bar (z-20), which they'd otherwise cover on scroll.
 function SeamLine({
   seam,
   inSpace,
@@ -389,7 +398,7 @@ function SeamLine({
   return (
     <div
       className={cn(
-        'pointer-events-none absolute inset-x-0 z-20 h-0',
+        'pointer-events-none absolute inset-x-0 z-15 h-0',
         seam.place === 'start' ? '-top-3' : inSpace ? 'top-1/2' : 'top-full'
       )}
     >
@@ -452,9 +461,21 @@ function RowContent({
       );
     case 'track':
       return isTrackRow(row.row) ? (
-        <TrackCell row={row.row} box={row.box} slots={slots} editHref={editHref} />
+        <TrackCell
+          row={row.row}
+          box={row.box}
+          slots={slots}
+          editHref={editHref}
+          addNote={row.addNote}
+        />
       ) : (
-        <UnavailableCell row={row.row} box={row.box} slots={slots} editHref={editHref} />
+        <UnavailableCell
+          row={row.row}
+          box={row.box}
+          slots={slots}
+          editHref={editHref}
+          addNote={row.addNote}
+        />
       );
     case 'prose':
       return (
@@ -806,11 +827,14 @@ function TrackCell({
   box,
   slots,
   editHref,
+  addNote,
 }: {
   row: PlaylistTrackRow;
   box: Box | null;
   slots?: ArticleSlots;
   editHref?: EditHref;
+  /** No note yet: its + Note (the track's title, for its name). */
+  addNote?: string;
 }) {
   const name = `${row.trackTitle ?? 'Track'}, ${row.date}`;
   // The venue and its town, as one link to the venue's page.
@@ -823,7 +847,7 @@ function TrackCell({
         box?.tone !== 'section' && 'bg-text-primary/[0.035]',
         `
           group/cell items-start transition-colors
-          hover:bg-text-primary/6
+          hover:bg-text-primary/6 pointer-coarse:data-selected:bg-text-primary/6
           has-[[data-current-track]]:bg-accent/10 [&_a,&_button]:relative [&_a,&_button]:z-10
         `
       )}
@@ -843,7 +867,7 @@ function TrackCell({
         length={row.songDuration ?? undefined}
         menu={slots?.cellMenu?.(row)}
       >
-        <div className="flex min-w-0 flex-1 flex-col pt-0.5">
+        <div data-titles="" className="flex min-w-0 flex-1 flex-col pt-0.5">
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate text-[15px] leading-snug font-medium">
               {row.trackTitle ?? 'Untitled'}
@@ -877,7 +901,94 @@ function TrackCell({
           <Note id={row.id} blocks={row.prose} slots={slots} editHref={editHref} />
         </div>
       </TrackCardPlayer>
+      <NotePill id={row.id} name={addNote} slots={slots} editHref={editHref} />
     </Card>
+  );
+}
+
+/**
+ * On touch screens (no hover), the editor's pills show on the card or group last
+ * tapped (`data-selected`, which the editor writes to the DOM: useTouchSelection),
+ * and nowhere else: hidden, they take no taps either.
+ */
+export const TOUCH_SELECTED_CELL = `
+  pointer-coarse:pointer-events-none pointer-coarse:opacity-0
+  pointer-coarse:group-data-selected/cell:pointer-events-auto
+  pointer-coarse:group-data-selected/cell:opacity-100
+`;
+export const TOUCH_SELECTED_BOX = `
+  pointer-coarse:pointer-events-none pointer-coarse:opacity-0
+  pointer-coarse:group-data-selected/box:pointer-events-auto
+  pointer-coarse:group-data-selected/box:opacity-100
+`;
+
+/**
+ * + Note, on a note-less card's bottom edge at the left, under its titles, where the
+ * note will go: hover or focus shows it. The editor opens the note's field (on touch
+ * screens, on the card last tapped, lit as hover would); the owner's read view links
+ * to it there (on touch screens, none: Edit is there). Hidden while the card's field
+ * is open.
+ */
+function NotePill({
+  id,
+  name,
+  slots,
+  editHref,
+}: {
+  id: string;
+  name?: string;
+  slots?: ArticleSlots;
+  editHref?: EditHref;
+}) {
+  const owner = { kind: 'note', id } as const;
+  if (!name || !(slots?.editProse || editHref)) return null;
+  return (
+    <AddPill
+      label="Note"
+      name={`Add note to ${name}`}
+      href={editHref?.(owner)}
+      focus={focusParam(owner)}
+      // The editor's (a client render); the server's read view passes no function.
+      onClick={slots?.editProse && (() => slots.editProse?.(owner))}
+      className={cn(
+        `
+          absolute! -bottom-2 left-[calc(var(--spacing-flow-indent)-0.5rem)] z-15! opacity-0
+          group-focus-within/cell:opacity-100 group-hover/cell:opacity-100
+          group-has-[textarea]/cell:hidden
+        `,
+        slots ? TOUCH_SELECTED_CELL : 'pointer-coarse:hidden'
+      )}
+    />
+  );
+}
+
+/** + Intro, on a group's top border beside its menu: as + Note is, for the group's intro. */
+function IntroPill({
+  segmentId,
+  name,
+  slots,
+  editHref,
+}: {
+  segmentId: string;
+  name?: string;
+  slots?: ArticleSlots;
+  editHref?: EditHref;
+}) {
+  const owner = { kind: 'segment', id: segmentId } as const;
+  if (!name || !(slots?.editProse || editHref)) return null;
+  return (
+    <AddPill
+      label="Intro"
+      name={`Add intro to group starting with ${name}`}
+      href={editHref?.(owner)}
+      focus={focusParam(owner)}
+      // The editor's (a client render); the server's read view passes no function.
+      onClick={slots?.editProse && (() => slots.editProse?.(owner))}
+      className={cn(
+        'opacity-0 group-focus-within/box:opacity-100 group-hover/box:opacity-100',
+        slots ? TOUCH_SELECTED_BOX : 'pointer-coarse:hidden'
+      )}
+    />
   );
 }
 
@@ -887,11 +998,14 @@ function UnavailableCell({
   box,
   slots,
   editHref,
+  addNote,
 }: {
   row: PlaylistOtherRow;
   box: Box | null;
   slots?: ArticleSlots;
   editHref?: EditHref;
+  /** No note yet: its + Note (the track's title, for its name). */
+  addNote?: string;
 }) {
   const lookingUp = !!row.pending && slots?.saving !== false;
   return (
@@ -902,7 +1016,11 @@ function UnavailableCell({
     >
       {/* The play button's width, so titles line up. */}
       <span aria-hidden className="w-play-button shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col pt-0.5" aria-busy={lookingUp || undefined}>
+      <div
+        data-titles=""
+        className="flex min-w-0 flex-1 flex-col pt-0.5"
+        aria-busy={lookingUp || undefined}
+      >
         {row.pending ? (
           // Just added: the server's render, with its details, is on its way.
           <>
@@ -926,6 +1044,7 @@ function UnavailableCell({
       </div>
       {/* The editor's menu, at the right (readers have none here). */}
       {slots?.cellMenu && <div className="shrink-0">{slots.cellMenu(row)}</div>}
+      <NotePill id={row.id} name={addNote} slots={slots} editHref={editHref} />
     </Card>
   );
 }

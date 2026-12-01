@@ -93,6 +93,8 @@ type RowBase = {
   drop?: RowDrops;
   /** The editor: the seam on this row (a space's middle, an entry's bottom edge). */
   seam?: Seam;
+  /** A track with no note: its title, for its + Note. */
+  addNote?: string;
 };
 
 export type FlowRow =
@@ -120,6 +122,12 @@ export type FlowGroup = {
   segmentId?: string;
   tone?: 'section' | 'group';
   rows: FlowRow[];
+  /**
+   * A box of two or more tracks with no intro: its first track's title, for its
+   * + Intro (the editor's, and the owner's read view's). None for one track (with
+   * text or not), text alone, or with an intro.
+   */
+  addIntro?: string;
 };
 
 export type FlowOptions = {
@@ -257,6 +265,7 @@ export function flowRows(
   let i = 0;
   return groups.map((group) => ({
     ...group,
+    ...addIntroOf(group),
     rows: group.rows.map((draft, j, all) => {
       const at = i++;
       const inRange = first >= 0 && at >= first && at <= last;
@@ -267,6 +276,7 @@ export function flowRows(
         box: group.tone === 'section' ? { position, tone: 'section' } : null,
         ...(drops?.[at] && { drop: drops[at] }),
         ...(seams?.[at] && { seam: seams[at] }),
+        ...addNoteOf(draft),
         rail: {
           above: inRange && at > first,
           below: inRange && at < last,
@@ -487,4 +497,32 @@ function seamsOf(
     const end = !next || boxOf.get(next) !== box;
     return seam(row, { place: end ? 'end' : 'within', group: box });
   });
+}
+
+/** A track's title, for a control's name. */
+const titleOf = (row: PlaylistTrackGroupRow) =>
+  row.kind === 'track' ? (row.trackTitle ?? 'Track') : 'Unavailable track';
+
+/**
+ * + Note on a track with nothing written (a just-added one, still being looked up,
+ * waits for it): `{ addNote: title }`, or nothing.
+ */
+function addNoteOf(row: Draft): { addNote?: string } {
+  if (row.kind !== 'track' || ('pending' in row.row && row.row.pending)) return {};
+  const { description, prose } = row.row;
+  return description?.trim() || prose?.length ? {} : { addNote: titleOf(row.row) };
+}
+
+/**
+ * + Intro on a box of two or more tracks with no intro (one track's, with text or
+ * alone, is in its menu, to keep the flow quiet; text alone has nothing to
+ * introduce): `{ addIntro: first title }`.
+ */
+function addIntroOf(group: { segmentId?: string; tone?: string; rows: Draft[] }): {
+  addIntro?: string;
+} {
+  if (!group.segmentId || !group.tone) return {};
+  if (group.rows.some((r) => r.kind === 'prose' && r.owner.kind === 'segment')) return {};
+  const tracks = group.rows.flatMap((r) => (r.kind === 'track' ? [r.row] : []));
+  return tracks.length > 1 ? { addIntro: titleOf(tracks[0]) } : {};
 }
