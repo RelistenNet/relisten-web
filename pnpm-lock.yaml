@@ -266,8 +266,8 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
       gapless:
-        specifier: 5.0.0-alpha.5
-        version: 5.0.0-alpha.5
+        specifier: 5.0.0-alpha.6
+        version: 5.0.0-alpha.6
       lucide-react:
         specifier: ^1.85.0
         version: 1.85.0(@types/react@19.3.3)(react@19.3.1)
@@ -3307,8 +3307,8 @@ packages:
   fuzzysort@3.1.0:
     resolution: {integrity: sha512-sR9BNCjBg6LNgwvxlBd0sBABvQitkLzoVY9MYYROQVX/FvfJ4Mai9LsGhDgd8qYdds0bY77VzYd5iuB+v5rwQQ==}
 
-  gapless@5.0.0-alpha.5:
-    resolution: {integrity: sha512-ScaZPAqVTw84MXv2ZmiTR/3baAJ04OQXzu7QPiuwQhiZimycaAbhsnrOHlptp9wvjLO8VB9DRZcy8TnqnIOjuw==}
+  gapless@5.0.0-alpha.6:
+    resolution: {integrity: sha512-AsWoajmZ/kD5/vNGsLAdYhZLXNk6Pb7u0lQAw6sqNYyR4HtPPciPunamjMvo1fFYzR/TwCj62F1dyZJleZUpxA==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -6877,7 +6877,7 @@ snapshots:
 
   fuzzysort@3.1.0: {}
 
-  gapless@5.0.0-alpha.5:
+  gapless@5.0.0-alpha.6:
     dependencies:
       xstate: 5.33.4
 
