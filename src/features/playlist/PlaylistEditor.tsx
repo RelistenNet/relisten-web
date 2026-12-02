@@ -621,7 +621,6 @@ export default function PlaylistEditor({
         groups={groups.filter((s) => s.id !== row.segmentId)}
         hasNote={!!row.description}
         onNote={() => setEditing({ kind: 'prose', owner: { kind: 'note', id: row.id } })}
-        onAddBelow={() => setEditing({ kind: 'composer', after: row.id })}
         onAddTracksBelow={() => setEditing({ kind: 'tracks', after: row.id })}
         onEdit={edit}
         // Worked out when the menu opens, not for every row on every render.
@@ -1366,7 +1365,6 @@ function CellMenu({
   groups,
   hasNote,
   onNote,
-  onAddBelow,
   onAddTracksBelow,
   onEdit,
   moves,
@@ -1378,7 +1376,6 @@ function CellMenu({
   groups: { id: string }[];
   hasNote: boolean;
   onNote: () => void;
-  onAddBelow: () => void;
   onAddTracksBelow: () => void;
   onEdit: (op: PlaylistOp | null) => void;
   moves: () => Moves;
@@ -1390,9 +1387,6 @@ function CellMenu({
     <EditMenu label={`Edit ${row.kind === 'track' ? (row.trackTitle ?? 'track') : 'track'}`}>
       <MenuItem icon={PencilIcon} onClick={onNote}>
         {hasNote ? 'Edit Track Note' : 'Add Track Note'}
-      </MenuItem>
-      <MenuItem icon={PlusIcon} onClick={onAddBelow}>
-        Add Text Below
       </MenuItem>
       <MenuItem icon={ListMusicIcon} onClick={onAddTracksBelow}>
         Add Tracks Below
