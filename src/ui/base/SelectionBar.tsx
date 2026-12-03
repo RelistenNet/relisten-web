@@ -48,7 +48,7 @@ export default function SelectionBar({
             bg-surface-raised p-1.5 text-sm shadow-lg ring-1 ring-hairline dark:shadow-none
           "
         >
-          <span aria-live="polite" className="px-2 font-medium tabular-nums">
+          <span aria-live="polite" className="px-2 font-medium text-accent tabular-nums">
             {count} {count === 1 ? noun[0] : noun[1]} selected
           </span>
           {children}
@@ -68,7 +68,7 @@ export default function SelectionBar({
 
 /** A selection bar's action button: the bar's look for the actions passed in, too. */
 export const BAR_BUTTON = `
-  inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-text-secondary
-  transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-40
+  inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-text-primary
+  transition-colors hover:bg-surface-hover disabled:text-text-secondary disabled:opacity-40
   disabled:hover:bg-transparent
 `;

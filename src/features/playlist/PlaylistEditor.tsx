@@ -885,34 +885,37 @@ export default function PlaylistEditor({
         />
       </div>
       <SelectionBar selection={selection} total={trackIds.length} noun={['track', 'tracks']}>
-        {groups.length > 0 && (
-          <MenuRoot>
-            <MenuTrigger className={BAR_BUTTON} disabled={gone}>
-              <GroupIcon className="size-4" aria-hidden />
-              Move to Segment
-            </MenuTrigger>
-            <MenuContent side="top">
-              {groups.map((s) => (
-                <MenuItem
-                  key={s.id}
-                  onClick={() => bulk(moveEntriesToGroup(content, selection.ids, s.id))}
-                >
-                  <span className="truncate">{groupName(s.id)}</span>
-                </MenuItem>
-              ))}
-            </MenuContent>
-          </MenuRoot>
-        )}
+        <MenuRoot>
+          <MenuTrigger
+            className={BAR_BUTTON}
+            // A lone segment is the whole playlist: there's nowhere else to add them.
+            disabled={gone || !groups.length || content.segments.length < 2}
+          >
+            <GroupIcon className="size-4" aria-hidden />
+            Add to Segment
+          </MenuTrigger>
+          <MenuContent side="top">
+            {groups.map((s) => (
+              <MenuItem
+                key={s.id}
+                // Not where they already are: the end of that segment, in order.
+                disabled={!moveEntriesToGroup(content, selection.ids, s.id).length}
+                onClick={() => bulk(moveEntriesToGroup(content, selection.ids, s.id))}
+              >
+                <span className="truncate">{groupName(s.id)}</span>
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </MenuRoot>
         <button
           type="button"
           className={BAR_BUTTON}
-          disabled={gone}
+          // Not when they're a whole segment already (a lone track is one).
+          disabled={gone || !groupEntries(content, selection.ids, () => '').length}
           onClick={() => bulk(groupEntries(content, selection.ids))}
-          aria-label="Group into New Segment"
-          title="Group into New Segment"
         >
           <GroupIcon className="size-4" aria-hidden />
-          Group
+          Move to New Segment
         </button>
         <button
           type="button"
