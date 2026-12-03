@@ -8,7 +8,7 @@ import type {
   PlaylistOperationWire,
   PlaylistSnapshotWire,
 } from '@/domain/playlists';
-import { createDraftStore } from './store';
+import { createDraftStore, MAX_BATCH_OPS, nextBatch, type Queued } from './store';
 import { PlaylistWriteError, type PlaylistTransport } from './transport';
 
 const content: PlaylistContent = {
@@ -297,6 +297,52 @@ describe('edit, with several operations', () => {
       'Set two',
     ]);
     expect(store.getState().canUndo).toBe(false);
+  });
+});
+
+describe('batches over the server’s limit', () => {
+  const queued = (edits: number[]): Queued[] =>
+    edits.flatMap((size, edit) =>
+      Array.from({ length: size }, (_, i) => ({
+        id: `op_${edit}_${i}`,
+        op: op('delete_entry', { entry_id: `e${i}` }),
+        edit,
+      }))
+    );
+
+  it('sends whole edits together up to the limit', () => {
+    expect(nextBatch(queued([300, 200, 1]))).toBe(MAX_BATCH_OPS);
+    expect(nextBatch(queued([300, 201]))).toBe(300);
+  });
+
+  it('sends an edit over the limit by itself in pieces', () => {
+    expect(nextBatch(queued([600, 5]))).toBe(MAX_BATCH_OPS);
+    expect(nextBatch(queued([100, 5]).slice(0, 100))).toBe(100);
+  });
+
+  it('removes and restores more tracks than one batch holds', async () => {
+    const big: PlaylistContent = {
+      ...content,
+      segments: [
+        {
+          id: 's1',
+          entries: Array.from({ length: 600 }, (_, i) => ({ id: `e${i}`, trackId: `t${i}` })),
+        },
+      ],
+    };
+    const server = fakeServer(big);
+    const store = createDraftStore(big, { transport: server.transport, newId: ids() });
+    store.edit(...big.segments[0].entries.map((e) => op('delete_entry', { entry_id: e.id })));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(server.batches.map((b) => b.ops.length)).toEqual([500, 100]);
+    expect(server.server.segments).toEqual([]);
+    store.undo();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(server.batches.every((b) => b.ops.length <= MAX_BATCH_OPS)).toBe(true);
+    expect(server.server.segments.flatMap((s) => s.entries.map((e) => e.trackId))).toEqual(
+      big.segments[0].entries.map((e) => e.trackId)
+    );
+    expect(store.getState().status).not.toBe('error');
   });
 });
 

@@ -88,6 +88,70 @@ export function moveToGroup(entryId: string, segmentId: string): PlaylistOp {
   };
 }
 
+/** Entries by ID, in playlist order (not the order they were picked); gone ones skipped. */
+function inOrder(content: PlaylistContent, entryIds: Iterable<string>) {
+  const wanted = new Set(entryIds);
+  return content.segments.flatMap((segment) =>
+    segment.entries.filter((e) => wanted.has(e.id)).map((entry) => ({ entry, segment }))
+  );
+}
+
+/** Removes entries; a segment left empty goes with them, as it does one at a time. */
+export function removeEntries(content: PlaylistContent, entryIds: Iterable<string>): PlaylistOp[] {
+  return inOrder(content, entryIds).map(({ entry }) => ({
+    operation_type: 'delete_entry',
+    payload: { entry_id: entry.id },
+  }));
+}
+
+/**
+ * To the end of a group, together and in playlist order (those already in it too,
+ * so the selection ends up as a run). Nothing when it already ends with them.
+ */
+export function moveEntriesToGroup(
+  content: PlaylistContent,
+  entryIds: Iterable<string>,
+  segmentId: string
+): PlaylistOp[] {
+  const target = content.segments.find((s) => s.id === segmentId);
+  const picked = inOrder(content, entryIds).map(({ entry }) => entry.id);
+  if (!target || !picked.length) return [];
+  const tail = target.entries.slice(-picked.length).map((e) => e.id);
+  if (tail.length === picked.length && tail.every((id, i) => id === picked[i])) return [];
+  return picked.map((id) => moveToGroup(id, segmentId));
+}
+
+/**
+ * Into a group of their own, in playlist order, where the first of them was: before
+ * its segment if it led it, else right after it (the API can't split a segment in
+ * place). Nothing when they're a whole segment already.
+ */
+export function groupEntries(
+  content: PlaylistContent,
+  entryIds: Iterable<string>,
+  newId: NewId = newTypeId
+): PlaylistOp[] {
+  const picked = inOrder(content, entryIds);
+  if (!picked.length) return [];
+  const [{ entry: first, segment }] = picked;
+  if (picked.every((p) => p.segment.id === segment.id) && picked.length === segment.entries.length)
+    return [];
+  const id = newId('playlist_segment');
+  const leads = segment.entries[0].id === first.id;
+  return [
+    {
+      operation_type: 'move_entry',
+      payload: {
+        entry_id: first.id,
+        destination: leads
+          ? { new_segment_id: id, before_segment_id: segment.id }
+          : { new_segment_id: id, after_segment_id: segment.id },
+      },
+    },
+    ...picked.slice(1).map(({ entry }) => moveToGroup(entry.id, id)),
+  ];
+}
+
 /**
  * Saves edited prose for its owner. Clearing a track's note or a section's
  * comment removes it; clearing a text block removes the block (a text entry
