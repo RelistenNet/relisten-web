@@ -16,9 +16,9 @@ import { compose, playlistCredit, type QueueItem, type QueueState } from './queu
 import { createQueueStorage, type QueueStorage } from './queue/storage';
 import { createEngine, type Engine, type EngineEntry } from './engine';
 import {
-  html5OnlyFor,
   isMobileDevice,
   playbackSettingsAtLoad,
+  playbackMethodFor,
   preloadTracksFor,
 } from './playbackMode';
 import { proxyStreamUrl } from './proxyStreamUrl';
@@ -92,7 +92,7 @@ export const getEngine = () => engine;
 if (isBrowser) {
   const playbackSettings = playbackSettingsAtLoad();
   // Mobile browsers suspend Web Audio in the background; HTML5 keeps playing.
-  const html5Only = html5OnlyFor(playbackSettings, isMobileDevice());
+  const playbackMethod = playbackMethodFor(playbackSettings, isMobileDevice());
 
   const listens = createListenTracker();
   const queueOf = () => playerActor.getSnapshot().context.queue;
@@ -110,7 +110,7 @@ if (isBrowser) {
   engine = createEngine(
     (callbacks) =>
       new Queue({
-        playbackMethod: html5Only ? 'HTML5_ONLY' : 'HYBRID',
+        playbackMethod,
         // No downloads until audio plays; the engine turns preloading on then.
         preloadNumTracks: 0,
         onDebug: (msg) => console.debug('[gapless]', msg),

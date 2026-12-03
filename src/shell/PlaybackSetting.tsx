@@ -25,6 +25,12 @@ const OPTIONS: { value: PlaybackMode; label: string; description: string }[] = [
       'Gapless, preloading the next 2 tracks. Rides out a flaky connection, but uses more data and memory.',
   },
   {
+    value: 'streaming',
+    label: 'Streaming',
+    description:
+      'Beta. Gapless from the first second: MP3s play as they download, with no wait for a full decode.',
+  },
+  {
     value: 'no-gapless',
     label: 'Disable Gapless',
     description: 'Plays as it streams and preloads nothing. Short gaps between tracks.',
@@ -63,7 +69,7 @@ export default function PlaybackSetting() {
         {mobile &&
           !forceDisabled &&
           !settings.forceGaplessOnMobile &&
-          ' On this device, streams instead.'}
+          ' On this device, plays without gapless instead.'}
       </p>
 
       {mobile && (
