@@ -98,7 +98,7 @@ function ElapsedOrLength({ queueKey, length }: { queueKey: string; length?: numb
   return (
     <span
       className={cn(
-        'text-[11px] leading-tight whitespace-nowrap tabular-nums',
+        'text-xs leading-tight whitespace-nowrap tabular-nums',
         elapsed === null ? 'text-text-muted' : 'font-medium text-accent'
       )}
     >
@@ -112,7 +112,7 @@ function PlayingLength({ queueKey, length }: { queueKey: string; length?: number
   const isCurrent = useQueue((q) => q.current?.key === queueKey);
   if (!isCurrent) return null;
   return (
-    <span className="absolute right-1.5 bottom-0 text-[11px] leading-tight whitespace-nowrap text-text-muted tabular-nums">
+    <span className="absolute right-1.5 bottom-0 text-xs leading-tight whitespace-nowrap text-text-muted tabular-nums">
       {fmt(length)}
     </span>
   );

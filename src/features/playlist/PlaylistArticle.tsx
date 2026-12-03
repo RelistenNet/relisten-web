@@ -429,7 +429,7 @@ function boxCorners({ position }: Box) {
  * corners itself (boxCorners).
  */
 function boxCell(box: Box) {
-  return cn('bg-text-primary/[0.035]', boxCorners(box));
+  return cn('bg-text-primary/5', boxCorners(box));
 }
 
 function RowContent({
@@ -852,11 +852,11 @@ function TrackCell({
       row={row}
       box={box}
       className={cn(
-        box?.tone !== 'section' && 'bg-text-primary/[0.035]',
+        box?.tone !== 'section' && 'bg-text-primary/5 ring-1 ring-text-primary/6 ring-inset',
         `
           group/cell items-start transition-colors
-          hover:bg-text-primary/6 pointer-coarse:data-selected:bg-text-primary/6
-          has-[[data-current-track]]:bg-accent/10 [&_a,&_button]:relative [&_a,&_button]:z-10
+          hover:bg-text-primary/8 has-[[data-current-track]]:bg-accent/10
+          pointer-coarse:data-selected:bg-text-primary/8 [&_a,&_button]:relative [&_a,&_button]:z-10
         `
       )}
     >
@@ -877,12 +877,12 @@ function TrackCell({
       >
         <div data-titles="" className="flex min-w-0 flex-1 flex-col pt-0.5">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[15px] leading-snug font-medium">
+            <span className="truncate text-base leading-snug font-medium">
               {row.trackTitle ?? 'Untitled'}
             </span>
             <TrackLoadDot entryKey={row.queueKey} />
           </span>
-          <span className="truncate text-[13px] text-text-muted">
+          <span className="truncate text-sm text-text-muted">
             <Link href={row.href} className="text-text-muted hover:text-accent">
               {row.artistName} · {formatShowDate(row.date)}
             </Link>
