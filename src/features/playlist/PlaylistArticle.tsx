@@ -71,6 +71,8 @@ export type ArticleSlots = {
    * Edit menu instead of the queue menu.
    */
   cellMenu?: (row: PlaylistTrackGroupRow) => ReactNode;
+  /** A track's checkbox, for acting on several at once: in place of its dot on the rail. */
+  select?: (row: PlaylistTrackGroupRow) => ReactNode;
   /**
    * A seam's control (the + on the rail): inserting text or tracks there. Drawn over
    * the seam's line, so it takes no room.
@@ -335,7 +337,7 @@ function Row({
   const drop = slots && row.drop ? JSON.stringify(row.drop) : undefined;
   const body = (
     <div className="group/row relative flex">
-      <Rail rail={row.rail} />
+      <Rail rail={row.rail} select={row.kind === 'track' ? slots?.select?.(row.row) : undefined} />
       {/* A section's tint is its rows' content cells, stacked. A track's or text's
       cell is what dragging it moves. */}
       <div
@@ -531,21 +533,28 @@ function RailLine({ className }: { className: string }) {
   );
 }
 
-function Rail({ rail }: { rail: RailCell }) {
+function Rail({ rail, select }: { rail: RailCell; select?: ReactNode }) {
   return (
-    <div aria-hidden className="relative w-rail shrink-0">
+    <div aria-hidden={!select} className="relative w-rail shrink-0">
       {rail.dot ? (
         <>
           {rail.above && <RailLine className="top-0 h-dot-y" />}
           {rail.below && <RailLine className="top-dot-y bottom-0" />}
-          {/* On the line, level with the play button. Filled while its track is the one playing. */}
-          <span
-            className="
-              absolute top-dot-y left-rail-center size-2 -translate-1/2 rounded-full border
-              border-text-primary/30 group-has-[[data-current-track]]/row:border-accent
-              group-has-[[data-current-track]]/row:bg-accent
-            "
-          />
+          {select ? (
+            // The editor's checkbox, where the dot is: it takes no room.
+            <span className="absolute top-dot-y left-rail-center z-10 -translate-1/2">
+              {select}
+            </span>
+          ) : (
+            // On the line, level with the play button. Filled while its track is the one playing.
+            <span
+              className="
+                absolute top-dot-y left-rail-center size-2 -translate-1/2 rounded-full border
+                border-text-primary/30 group-has-[[data-current-track]]/row:border-accent
+                group-has-[[data-current-track]]/row:bg-accent
+              "
+            />
+          )}
           {/* The branch, from the dot's edge (half its 8px past the line) to the card. */}
           <span className="absolute top-dot-y right-0 left-[calc(var(--spacing-rail-center)+4px)] h-px bg-text-primary/30" />
         </>

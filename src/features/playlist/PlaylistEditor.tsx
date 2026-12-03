@@ -23,6 +23,7 @@ import {
   useDeferredValue,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -36,6 +37,7 @@ import {
   type PlaylistOp,
 } from '@/domain/playlists';
 import cn from '@/lib/cn';
+import { useSelection } from '@/lib/useSelection';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
 import { TOASTER_ID } from '@/player/toasts';
 import {
@@ -48,15 +50,20 @@ import {
 } from '@/playlists/store';
 import { playlistTransport } from '@/playlists/transport';
 import { useDraft } from '@/playlists/useDraft';
+import Checkbox from '@/ui/base/Checkbox';
+import SelectionBar, { BAR_BUTTON } from '@/ui/base/SelectionBar';
 import type { PlaylistTrackGroupRow } from './blocks';
 import {
+  groupEntries,
   hasProseOwner,
   insertText,
   insertTracks,
   moveEntry,
   moveSegmentBy,
   moveToOwnGroup,
+  moveEntriesToGroup,
   moveToGroup,
+  removeEntries,
   removeText,
   saveProse,
   sourceOf,
@@ -501,8 +508,8 @@ export default function PlaylistEditor({
     });
   };
 
-  const removed = (what: string, op: PlaylistOp) => {
-    edit(op);
+  const removed = (what: string, ...ops: PlaylistOp[]) => {
+    if (!edit(...ops).length) return;
     toast(`Removed ${what}`, {
       id: REMOVED_TOAST,
       toasterId: TOASTER_ID,
@@ -519,6 +526,18 @@ export default function PlaylistEditor({
   const groups = content.segments.filter(
     (s) => s.entries.length > 1 || (s.description && s.entries.length > 0)
   );
+  // Tracks checked to act on together, in playlist order.
+  const trackIds = useMemo(
+    () => view.rows.flatMap((r) => (r.kind === 'text' ? [] : [r.id])),
+    [view.rows]
+  );
+  const selection = useSelection(trackIds);
+  // Edits made while saving's failed still go (on Retry); once it's gone, none do.
+  const gone = state.status === 'gone';
+  const bulk = (ops: PlaylistOp[]) => {
+    edit(...ops);
+    selection.clear();
+  };
   /** A group's name in a menu: its intro's first line, else its first track's title. */
   const groupName = (segmentId: string) =>
     firstLine(content.segments.find((s) => s.id === segmentId)?.description) ||
@@ -613,6 +632,17 @@ export default function PlaylistEditor({
     prosePending: (owner) =>
       !stuck &&
       view.unresolved.prose.includes(owner.kind === 'playlist' ? PLAYLIST_PROSE : owner.id),
+
+    // A track's checkbox, on its dot.
+    select: (row) => (
+      <Checkbox
+        checked={selection.isSelected(row.id)}
+        onChange={(_, { shift }) => selection.toggle(row.id, { range: shift })}
+        label={`Select ${row.kind === 'track' ? (row.trackTitle ?? 'track') : 'track'}`}
+        // A hit area wider than the box it draws (the rail is only 20px).
+        className="relative before:absolute before:-inset-1 before:content-['']"
+      />
+    ),
 
     // A card's Edit menu, in the read view's ⋯ place.
     cellMenu: (row) => (
@@ -854,6 +884,53 @@ export default function PlaylistEditor({
           }
         />
       </div>
+      <SelectionBar selection={selection} total={trackIds.length} noun={['track', 'tracks']}>
+        {groups.length > 0 && (
+          <MenuRoot>
+            <MenuTrigger className={BAR_BUTTON} disabled={gone}>
+              <GroupIcon className="size-4" aria-hidden />
+              Move to Segment
+            </MenuTrigger>
+            <MenuContent side="top">
+              {groups.map((s) => (
+                <MenuItem
+                  key={s.id}
+                  onClick={() => bulk(moveEntriesToGroup(content, selection.ids, s.id))}
+                >
+                  <span className="truncate">{groupName(s.id)}</span>
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </MenuRoot>
+        )}
+        <button
+          type="button"
+          className={BAR_BUTTON}
+          disabled={gone}
+          onClick={() => bulk(groupEntries(content, selection.ids))}
+          aria-label="Group into New Segment"
+          title="Group into New Segment"
+        >
+          <GroupIcon className="size-4" aria-hidden />
+          Group
+        </button>
+        <button
+          type="button"
+          className={BAR_BUTTON}
+          disabled={gone}
+          onClick={() => {
+            const n = selection.count;
+            removed(
+              n === 1 ? 'the track' : `${n} tracks`,
+              ...removeEntries(content, selection.ids)
+            );
+            selection.clear();
+          }}
+        >
+          <Trash2Icon className="size-4" aria-hidden />
+          Remove
+        </button>
+      </SelectionBar>
     </div>
   );
 }
