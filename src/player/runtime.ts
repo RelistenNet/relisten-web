@@ -118,8 +118,8 @@ if (isBrowser) {
       }),
     {
       onAdvanced: (key) => playerActor.send({ type: 'GOTO', key }),
-      onProgress: ({ key, currentTime, duration, isPaused }) => {
-        playbackActor.send({ type: 'PROGRESS', key, currentTime, duration });
+      onProgress: ({ key, currentTime, duration, isPaused, buffered }) => {
+        playbackActor.send({ type: 'PROGRESS', key, currentTime, duration, buffered });
         if (!isPaused) dismissAutoplayToast();
         const item = itemFor(key);
         if (!item) return;

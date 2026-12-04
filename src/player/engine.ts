@@ -22,7 +22,14 @@ export type EngineCallbacks = {
   /** gapless made `key` current by itself. */
   onAdvanced(key: string): void;
   /** ~60 fps while playing, and once on pause. */
-  onProgress(p: { key: string; currentTime: number; duration: number; isPaused: boolean }): void;
+  onProgress(p: {
+    key: string;
+    currentTime: number;
+    duration: number;
+    isPaused: boolean;
+    /** Seconds that can play without waiting on the network, as sorted [start, end] ranges. */
+    buffered: Array<[number, number]>;
+  }): void;
   /** Whether the queue is playing, whenever that changes. */
   onPlayingChange(playing: boolean): void;
   /** Web Audio load state per entry key, whenever any changes. */
@@ -110,6 +117,8 @@ export function createEngine(
         currentTime: info.currentTime,
         duration: info.duration,
         isPaused: info.isPaused,
+        // Missing on a fake TrackInfo in tests.
+        buffered: info.buffered ?? [],
       });
       reportPlaying();
       reportStatus();

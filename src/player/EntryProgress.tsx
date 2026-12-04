@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { durationToHHMMSS } from '@/lib/utils';
+import BufferedRanges from './BufferedRanges';
 import { seek } from './commands';
 import {
   readPlayback,
@@ -102,7 +103,8 @@ export default function EntryProgress({
           group-hover/seek:h-1 group-focus-visible/seek:h-1 group-active/seek:h-1
         `}
       >
-        <div ref={fillRef} className="h-full bg-accent" />
+        <BufferedRanges duration={duration} />
+        <div ref={fillRef} className="relative h-full bg-accent" />
       </div>
     </div>
   );
