@@ -64,19 +64,22 @@ export function usePlaybackFrame(paint: (playback: PlaybackState) => void): void
  * (useSyncExternalStore): once a second still restarts any navigation render
  * in progress, and one longer than that would never finish. As a transition,
  * the tick waits its turn instead. It renders only when `select`'s result
- * changes.
+ * changes (`isEqual`, for a result that isn't a primitive).
  *
  * Like useSyncExternalStore, it checks the store after every render as well as
  * on each emission: a new `select` (another track's fallback length, an entry
  * becoming current) must read the position now, and a paused player emits
  * nothing to catch it up.
  */
-export function usePlaybackTransition<T>(select: (playback: PlaybackState) => T): T {
+export function usePlaybackTransition<T>(
+  select: (playback: PlaybackState) => T,
+  isEqual: (a: T, b: T) => boolean = Object.is
+): T {
   // The snapshot the shown value comes from: the last one whose value changed.
   const [shown, setShown] = useState(readPlayback);
   const scheduled = useRef(shown);
   const onFrame = useEffectEvent((playback: PlaybackState) => {
-    if (Object.is(select(playback), select(scheduled.current))) return;
+    if (isEqual(select(playback), select(scheduled.current))) return;
     scheduled.current = playback;
     startTransition(() => setShown(playback));
   });
