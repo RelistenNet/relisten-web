@@ -1,4 +1,4 @@
-export const addZero = (str = ''): string => {
+const addZero = (str = ''): string => {
   const int = parseInt(str, 10);
 
   // 'XX' should return 'XX'

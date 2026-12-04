@@ -35,7 +35,7 @@ export default function AndroidUpgradeNotification() {
   };
 
   return alertVisible ? (
-    <Flex column className="border-b-[1px] border-b-[#aeaeae]">
+    <Flex column className="border-b border-b-[#aeaeae]">
       <section className="relative my-2 flex flex-col justify-center">
         <div className="text-center">RELISTEN is now available on the Play Store!</div>
         <div className="text-center">

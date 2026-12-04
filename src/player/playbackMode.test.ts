@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { savedPlaybackSettings, savePlaybackSettings } from './playbackMode';
+import { playbackMethodFor, savedPlaybackSettings, savePlaybackSettings } from './playbackMode';
 
 let store: Map<string, string>;
 
@@ -16,8 +16,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('savedPlaybackSettings', () => {
   it('round-trips what was saved', () => {
-    savePlaybackSettings({ mode: 'preload-1', forceGaplessOnMobile: true });
-    expect(savedPlaybackSettings()).toEqual({ mode: 'preload-1', forceGaplessOnMobile: true });
+    savePlaybackSettings({ mode: 'preload-2', forceGaplessOnMobile: true });
+    expect(savedPlaybackSettings()).toEqual({ mode: 'preload-2', forceGaplessOnMobile: true });
   });
 
   it('falls back per field, keeping the valid ones', () => {
@@ -36,5 +36,18 @@ describe('savedPlaybackSettings', () => {
   ])('gives the defaults for %s', (_, raw) => {
     if (raw !== undefined) store.set('playbackSettings', raw);
     expect(savedPlaybackSettings()).toEqual({ mode: 'auto', forceGaplessOnMobile: false });
+  });
+});
+
+describe('playbackMethodFor', () => {
+  it.each([
+    ['auto', false, false, 'HYBRID'],
+    ['streaming', false, false, 'STREAMING'],
+    ['no-gapless', false, false, 'HTML5_ONLY'],
+    ['streaming', true, false, 'HTML5_ONLY'],
+    ['streaming', true, true, 'STREAMING'],
+    ['no-gapless', true, true, 'HTML5_ONLY'],
+  ] as const)('%s, mobile %s, forced %s: %s', (mode, mobile, forceGaplessOnMobile, method) => {
+    expect(playbackMethodFor({ mode, forceGaplessOnMobile }, mobile)).toBe(method);
   });
 });

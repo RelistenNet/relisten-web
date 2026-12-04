@@ -34,12 +34,6 @@ export default function PlayerManager(props: PlayerManagerProps) {
   const syncPlayer = useEffectEvent(() => {
     const { show, tape, artistSlug, artistName, songSlug, play, trackSlugs } = props;
 
-    if (typeof window.Notification !== 'undefined') {
-      if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
-        Notification.requestPermission();
-      }
-    }
-
     playShow({
       show,
       source: tape,

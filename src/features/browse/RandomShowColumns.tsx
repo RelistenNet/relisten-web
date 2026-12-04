@@ -1,6 +1,6 @@
-import { loadArtistName, loadRandomShow } from '@/features/browse/load';
-import BrowseColumn from '@/features/browse/BrowseColumn';
-import ShowsColumn from '@/features/browse/ShowsColumn';
+import { loadArtistName, loadRandomShow } from './load';
+import BrowseColumn from './BrowseColumn';
+import ShowsColumn from './ShowsColumn';
 import TapesColumn from '@/ui/shows/TapesColumn';
 import TrackList from '@/player/PlayingTrackList';
 import { songsProjection, tapesProjection } from '@/lib/showProjection';

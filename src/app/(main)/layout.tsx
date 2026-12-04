@@ -2,6 +2,7 @@ import { getSegmentParams, type LayoutOptions } from '@timber-js/app/server';
 import { ReactNode } from 'react';
 import { findArtistBySlug } from '@/data/artists';
 import { BrowsingArtistProvider } from '@/shell/browsingArtistContext';
+import { SEGMENT_PATH } from './$segment';
 
 // The artist the URL names, for the nav: its row (archive artists included,
 // from the cached artist directory), or null where the URL names none or no
@@ -13,7 +14,7 @@ export const layoutOptions = {
 } satisfies LayoutOptions;
 
 export default async function ArtistSeedLayout({ children }: { children: ReactNode }) {
-  const { artistSlug } = getSegmentParams() as { artistSlug?: string };
+  const { artistSlug } = getSegmentParams(SEGMENT_PATH);
   const artist = await findArtistBySlug(artistSlug);
   // Only the features the tabs read (artistSections).
   const seed = artist && {
@@ -23,7 +24,6 @@ export default async function ArtistSeedLayout({ children }: { children: ReactNo
       normalization: artist.features?.normalization,
       perShowVenues: artist.features?.perShowVenues,
       perSourceVenues: artist.features?.perSourceVenues,
-      tours: artist.features?.tours,
     },
   };
   return <BrowsingArtistProvider seed={seed ?? null}>{children}</BrowsingArtistProvider>;

@@ -25,7 +25,7 @@ import {
   type QueueState,
 } from './queue/model';
 
-export type QueueMode = 'booting' | 'ready' | 'embed';
+type QueueMode = 'booting' | 'ready' | 'embed';
 
 export type PlayerState = { mode: QueueMode; queue: QueueState };
 

@@ -5,13 +5,14 @@ import type { Metadata } from '@timber-js/app/server';
 import { Link } from '@timber-js/app/client';
 import { deny, getSegmentParams } from '@timber-js/app/server';
 import { SEGMENT_PATH } from './$segment';
+import z from 'zod/v4';
+
+// The [month] param also takes "x" (an unknown month, in show URLs); this
+// listing needs a real one.
+const MonthNumber = z.coerce.number().int().min(1).max(12);
 
 export async function metadata(): Promise<Metadata> {
-  const params = getSegmentParams(SEGMENT_PATH);
-  const artistSlug = params?.artistSlug as string | undefined;
-  const year = params?.year as string | undefined;
-  const month = params?.month as string | undefined;
-  if (!artistSlug) return { title: 'Not Found' };
+  const { artistSlug, year, month } = getSegmentParams(SEGMENT_PATH);
   const artists = await loadArtists();
   const artist = artists?.find((a) => a.slug === artistSlug);
 
@@ -40,6 +41,8 @@ function formatDate(date: string): string {
 
 export default async function MonthPage() {
   const { artistSlug, year, month } = getSegmentParams(SEGMENT_PATH);
+  const monthNumber = MonthNumber.safeParse(month);
+  if (!monthNumber.success) deny(404);
 
   // Fetch artist and shows
   const artists = await loadArtists();
@@ -54,7 +57,7 @@ export default async function MonthPage() {
   // Filter shows for the specific month
   const monthShows = shows.filter((show) => {
     const showMonth = new Date(show.date || '').getMonth() + 1;
-    return showMonth === parseInt(month || '', 10);
+    return showMonth === monthNumber.data;
   });
 
   // Sort shows by date

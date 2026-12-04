@@ -1,5 +1,6 @@
 import { href } from '@timber-js/app/routes';
-import { createShowDate } from '@/lib/utils';
+import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
+import { createShowDate, splitShowDate } from '@/lib/utils';
 
 /** Where a track page lives: the site, or one of the two embeds. */
 export type TrackRoute = 'site' | 'embed' | 'embed-track';
@@ -22,6 +23,23 @@ export function trackHref(route: TrackRoute, params: TrackParams, query?: string
     default:
       return href('/[artistSlug]/[year]/[month]/[day]/[songSlug]', params, query);
   }
+}
+
+/**
+ * A queued (or playing) track's show page, on the tape it plays from. Home when
+ * there's no track, or it has no date to find the show by.
+ */
+export function queuedShowHref(
+  item: { artistSlug?: string; date?: string; sourceId?: string } | null | undefined
+) {
+  const { year, month, day } = splitShowDate(item?.date);
+  const artistSlug = item?.artistSlug;
+  if (!artistSlug || !year || !month || !day) return href('/');
+  return href(
+    '/[artistSlug]/[year]/[month]/[day]',
+    { artistSlug, year, month, day },
+    sourceQuery(item.sourceId)
+  );
 }
 
 /**

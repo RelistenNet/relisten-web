@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { usePathname } from '@timber-js/app/client';
 import type { SongsShow, SongsSource, SongsTrack } from '@/lib/showProjection';
 import TrackList, { type PlayingTrack, type Props } from '@/ui/shows/TrackList';
@@ -27,46 +27,43 @@ export default function PlayingTrackList({
 }: Props & { show?: SongsShow; artistName: string }) {
   const current = useCurrentItem();
   const statuses = useTrackStatuses();
-  const playing = useMemo<PlayingTrack | null>(
-    () => (current ? { trackId: current.trackId, sourceId: current.sourceId, statuses } : null),
-    [current, statuses]
-  );
+  const playing: PlayingTrack | null = current
+    ? { trackId: current.trackId, sourceId: current.sourceId, statuses }
+    : null;
 
   const { show, artistSlug, trackRoute } = props;
   const pathname = usePathname();
   const canQueue = !!show && !!artistSlug && (trackRoute ?? 'site') === 'site';
-  const trackActions = useCallback(
-    (track: SongsTrack, source: SongsSource) =>
-      canQueue && show && artistSlug ? (
-        <QueueMenu
-          item={showTrackItem({
-            show,
-            track: { ...track, sourceId: source.id },
-            artistSlug,
-            artistName,
-          })}
-          links={songLinks(artistSlug, track.songs)}
-        />
-      ) : null,
-    [canQueue, show, artistSlug, artistName]
-  );
+  const trackActions = (track: SongsTrack, source: SongsSource) =>
+    canQueue && show && artistSlug ? (
+      <QueueMenu
+        item={showTrackItem({
+          show,
+          track: { ...track, sourceId: source.id },
+          artistSlug,
+          artistName,
+        })}
+        links={songLinks(artistSlug, track.songs)}
+      />
+    ) : null;
 
-  const onPlayTrack = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>, track: SongsTrack, source: SongsSource) => {
-      if (!show || !artistSlug || !track.slug) return;
-      playFromTrackList({
-        show,
-        source,
-        artistSlug,
-        artistName,
-        trackSlug: track.slug,
-      });
-      // The same check followPlayback makes, so a click stays here only where
-      // the URL will follow it.
-      if (showPageRoute(pathname, artistSlug, show.date)) event.preventDefault();
-    },
-    [show, artistSlug, artistName, pathname]
-  );
+  const onPlayTrack = (
+    event: MouseEvent<HTMLAnchorElement>,
+    track: SongsTrack,
+    source: SongsSource
+  ) => {
+    if (!show || !artistSlug || !track.slug) return;
+    playFromTrackList({
+      show,
+      source,
+      artistSlug,
+      artistName,
+      trackSlug: track.slug,
+    });
+    // The same check followPlayback makes, so a click stays here only where
+    // the URL will follow it.
+    if (showPageRoute(pathname, artistSlug, show.date)) event.preventDefault();
+  };
 
   return (
     <TrackList
