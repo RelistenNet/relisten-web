@@ -178,6 +178,15 @@ export function createEngine(
     reportPlaying();
   }
 
+  /**
+   * Create and resume Web Audio ahead of the first play. Creating the
+   * AudioContext blocks the main thread for 70–130 ms; done in the click that
+   * plays, it delays the first request by that much. Call it from a user gesture.
+   */
+  function warmUp(): void {
+    void queue.resumeAudioContext();
+  }
+
   function pause(): void {
     queue.pause();
     reportPlaying();
@@ -191,6 +200,7 @@ export function createEngine(
     },
     play,
     pause,
+    warmUp,
     next: () => queue.next(),
     previous: () => queue.previous(),
     seek: (time: number) => queue.seek(time),

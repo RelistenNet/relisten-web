@@ -147,6 +147,19 @@ if (isBrowser) {
     preloadTracksFor(playbackSettings)
   );
 
+  // Create Web Audio on the first press, so the click that plays finds it ready:
+  // a click's press comes ~100 ms before it, about what creating it costs.
+  // Pointer and key presses count as user gestures, which resuming it needs.
+  if (playbackMethod !== 'HTML5_ONLY') {
+    const warmUp = () => {
+      window.removeEventListener('pointerdown', warmUp, true);
+      window.removeEventListener('keydown', warmUp, true);
+      engine?.warmUp();
+    };
+    window.addEventListener('pointerdown', warmUp, true);
+    window.addEventListener('keydown', warmUp, true);
+  }
+
   // ---- failures --------------------------------------------------------------
 
   const STALL_MS = 20_000;
