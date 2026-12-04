@@ -79,6 +79,16 @@ let storage: QueueStorage | null = null;
  */
 const failed = new Map<string, Parameters<typeof showPlaybackFailure>[0] | null>();
 
+let lastDebugAt = 0;
+
+/** "[gapless 12.345s +84ms]": time since page load, and since gapless's previous line. */
+function gaplessClock(): string {
+  const now = performance.now();
+  const since = lastDebugAt ? Math.round(now - lastDebugAt) : 0;
+  lastDebugAt = now;
+  return `[gapless ${(now / 1000).toFixed(3)}s +${since}ms]`;
+}
+
 /** Make gapless match the queue, with whatever stream URLs are known now. */
 function syncEngine(queue: QueueState, list = compose(queue)): void {
   engine?.sync({
@@ -113,7 +123,7 @@ if (isBrowser) {
         playbackMethod,
         // No downloads until audio plays; the engine turns preloading on then.
         preloadNumTracks: 0,
-        onDebug: (msg) => console.debug('[gapless]', msg),
+        onDebug: (msg) => console.debug(gaplessClock(), msg),
         ...callbacks,
       }),
     {
