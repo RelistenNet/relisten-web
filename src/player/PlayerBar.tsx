@@ -5,6 +5,7 @@ import React, { Suspense, use, useRef, useState } from 'react';
 import { browser } from 'react-dom';
 
 import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
+import BufferedRanges from './BufferedRanges';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
 import {
   useCurrentItem,
@@ -84,6 +85,7 @@ function Progress({ fallback }: { fallback?: number }) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
     >
+      <BufferedRanges duration={duration} />
       <div ref={fillRef} className="absolute bottom-0 left-0 h-1 bg-accent" />
       <div ref={handleRef} className="absolute bottom-0 left-0 z-1 h-2 w-[3px] bg-text-primary" />
       <div

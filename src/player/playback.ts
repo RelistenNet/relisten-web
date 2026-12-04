@@ -16,6 +16,12 @@ export type PlaybackState = {
   currentTime: number;
   /** Seconds; NaN until the file's length is known. */
   duration: number;
+  /**
+   * What of the entry can play without waiting on the network: sorted [start, end]
+   * ranges in seconds. The same array until the ranges change, so a painter can
+   * skip frames by reference.
+   */
+  buffered: Array<[number, number]>;
   playing: boolean;
   /** 0–1. The one copy: the engine and the player bar both follow it. */
   volume: number;
@@ -24,7 +30,13 @@ export type PlaybackState = {
 };
 
 type PlaybackEvent =
-  | { type: 'PROGRESS'; key: string; currentTime: number; duration: number }
+  | {
+      type: 'PROGRESS';
+      key: string;
+      currentTime: number;
+      duration: number;
+      buffered?: Array<[number, number]>;
+    }
   | { type: 'PLAYING'; playing: boolean }
   | { type: 'VOLUME'; volume: number }
   | { type: 'STATUS'; statuses: Record<string, LoadState> }
@@ -35,6 +47,7 @@ export const initialPlayback: PlaybackState = {
   key: null,
   currentTime: 0,
   duration: Number.NaN,
+  buffered: [],
   playing: false,
   volume: 1,
   statuses: {},
@@ -49,13 +62,17 @@ export function playbackTransition(state: PlaybackState, event: PlaybackEvent): 
         : event.key === state.key
           ? state.duration
           : Number.NaN;
+      const incoming = event.buffered ?? [];
+      const buffered =
+        event.key === state.key && sameRanges(incoming, state.buffered) ? state.buffered : incoming;
       if (
         event.key === state.key &&
         event.currentTime === state.currentTime &&
-        Object.is(duration, state.duration)
+        Object.is(duration, state.duration) &&
+        buffered === state.buffered
       )
         return state;
-      return { ...state, key: event.key, currentTime: event.currentTime, duration };
+      return { ...state, key: event.key, currentTime: event.currentTime, duration, buffered };
     }
     case 'PLAYING':
       return event.playing === state.playing ? state : { ...state, playing: event.playing };
@@ -73,8 +90,13 @@ export function playbackTransition(state: PlaybackState, event: PlaybackEvent): 
         key: event.key,
         currentTime: event.currentTime,
         duration: event.duration ?? Number.NaN,
+        buffered: [],
       };
   }
+}
+
+function sameRanges(a: Array<[number, number]>, b: Array<[number, number]>): boolean {
+  return a.length === b.length && a.every(([s, e], i) => s === b[i][0] && e === b[i][1]);
 }
 
 export const playbackLogic = fromTransition(playbackTransition, initialPlayback);
