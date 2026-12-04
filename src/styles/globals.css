@@ -331,6 +331,17 @@
   }
 }
 
+/* The nav bar's height, for what sticks or floats below it. Below lg a playing
+   track's player takes a second 50px row (NavBar). */
+:root {
+  --nav-height: 50px;
+}
+@media (max-width: 1023px) {
+  :root:has(.navigation [data-player-active]) {
+    --nav-height: 100px;
+  }
+}
+
 /* ── Browse column wrappers ──
    On desktop (lg+), .browse-col uses display:contents so the inner
    Column component is a direct grid item — preserving the original
