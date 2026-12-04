@@ -30,7 +30,7 @@ import {
   showPlaybackFailure,
   showPlayPrompt,
 } from './toasts';
-import { diagnose, diagnoseStall, parseGaplessError } from './failure';
+import { diagnose, diagnoseStall, hasLoaded, parseGaplessError } from './failure';
 import { rememberListener } from './autoplay';
 import { savedVolume } from './volume';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
@@ -244,10 +244,12 @@ if (isBrowser) {
     }
     if (stall.reported || failed.has(item.key) || now - stall.since < STALL_MS) return;
     stall.reported = true;
+    const playback = playbackActor.getSnapshot().context;
+    const loaded =
+      playback.key === item.key && hasLoaded(playback.buffered, currentTime, playback.duration);
     showPlaybackFailure({
       title: item.title,
-      stalled: true,
-      ...diagnoseStall(item.mp3Url, isProxied(item), navigator.onLine),
+      ...diagnoseStall(item.mp3Url, isProxied(item), navigator.onLine, loaded),
       skip: hasNext(item.key) ? () => engine?.next() : undefined,
     });
   };

@@ -41,20 +41,29 @@ let failureToastVisible = false;
 export function showPlaybackFailure({
   title,
   description,
-  stalled = false,
+  stalled,
   skip,
 }: {
   title: string;
   description: string;
-  /** Still trying (slow), rather than failed. */
-  stalled?: boolean;
+  /**
+   * Playing but not moving, rather than failed: still loading (slow), or loaded
+   * and stopped anyway.
+   */
+  stalled?: 'loading' | 'stopped';
   /** Skip to the next entry, if there is one. */
   skip?: () => void;
 }): void {
   failureToastVisible = true;
   const show = stalled ? toast.warning : toast.error;
+  const heading =
+    stalled === 'loading'
+      ? `"${title}" is taking a while to load`
+      : stalled === 'stopped'
+        ? `"${title}" stopped playing`
+        : `Can't play "${title}"`;
   defer(() =>
-    show(stalled ? `"${title}" is taking a while to load` : `Can't play "${title}"`, {
+    show(heading, {
       toasterId: TOASTER_ID,
       id: 'playback-failure',
       description,
