@@ -6,6 +6,7 @@ import { browser } from 'react-dom';
 
 import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
+import OutsideRange from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
 import {
   useCurrentItem,
@@ -31,11 +32,12 @@ function Elapsed() {
   return <div>{usePlaybackTransition((p) => durationToHHMMSS(p.currentTime))}</div>;
 }
 
-function Remaining({ fallback }: { fallback?: number }) {
+function Remaining({ fallback, end }: { fallback?: number; end?: number }) {
   const [showRemaining, setShowRemaining] = useState(false);
   // Both texts, whichever shows: the toggle picks one, never changes what's read.
+  // What's left is what's left to play: to a trimmed entry's end, not the file's.
   const remaining = usePlaybackTransition((p) =>
-    durationToHHMMSS(p.currentTime - lengthOf(p, fallback))
+    durationToHHMMSS(p.currentTime - (end ?? lengthOf(p, fallback)))
   );
   const total = usePlayback((p) => durationToHHMMSS(lengthOf(p, fallback)));
   return (
@@ -45,7 +47,7 @@ function Remaining({ fallback }: { fallback?: number }) {
   );
 }
 
-function Progress({ fallback }: { fallback?: number }) {
+function Progress({ fallback, start, end }: { fallback?: number; start?: number; end?: number }) {
   const duration = usePlayback((p) => lengthOf(p, fallback));
   const barRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
@@ -87,6 +89,7 @@ function Progress({ fallback }: { fallback?: number }) {
     >
       <BufferedRanges duration={duration} />
       <div ref={fillRef} className="absolute bottom-0 left-0 h-1 bg-accent" />
+      <OutsideRange duration={duration} start={start} end={end} />
       <div ref={handleRef} className="absolute bottom-0 left-0 z-1 h-2 w-[3px] bg-text-primary" />
       <div
         className="
@@ -189,10 +192,14 @@ function PlayerInner() {
               <div className="-m-2 cursor-pointer p-2" onClick={() => next()}>
                 <FastForwardIcon className="fill-text-muted" size={16} />
               </div>
-              <Remaining fallback={activeTrack.duration} />
+              <Remaining fallback={activeTrack.duration} end={activeTrack.end} />
             </div>
           </Flex>
-          <Progress fallback={activeTrack.duration} />
+          <Progress
+            fallback={activeTrack.duration}
+            start={activeTrack.start}
+            end={activeTrack.end}
+          />
         </div>
       )}
       {activeTrack && (

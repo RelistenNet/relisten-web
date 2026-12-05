@@ -3,9 +3,11 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { durationToHHMMSS } from '@/lib/utils';
 import BufferedRanges from './BufferedRanges';
+import OutsideRange from './OutsideRange';
 import { seek } from './commands';
 import {
   readPlayback,
+  useCurrentItem,
   usePlayback,
   usePlaybackFrame,
   usePlaybackTransition,
@@ -32,6 +34,9 @@ export default function EntryProgress({
   fallbackDuration?: number;
 }) {
   const isCurrent = useQueue((q) => q.current?.key === queueKey);
+  const item = useCurrentItem();
+  // A trimmed entry plays its range of the file: the keys keep inside it.
+  const range = isCurrent ? { start: item?.start, end: item?.end } : {};
   // Whole seconds, for the slider's value: renders once a second, as a
   // transition. The fill is painted per frame instead (usePlaybackFrame).
   const second = usePlaybackTransition((p) => (isCurrent ? Math.round(p.currentTime) : 0));
@@ -53,6 +58,8 @@ export default function EntryProgress({
   };
   const shown = Math.round(dragging ?? second);
 
+  const first = range.start ?? 0;
+  const last = range.end ?? duration;
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const time = readPlayback().currentTime;
     const target =
@@ -61,13 +68,13 @@ export default function EntryProgress({
         : e.key === 'ArrowLeft' || e.key === 'ArrowDown'
           ? time - KEY_STEP
           : e.key === 'Home'
-            ? 0
+            ? first
             : e.key === 'End'
-              ? duration - 1
+              ? last - 1
               : null;
     if (target === null) return;
     e.preventDefault();
-    seek(Math.min(duration, Math.max(0, target)));
+    seek(Math.min(last, Math.max(first, target)));
   };
 
   return (
@@ -105,6 +112,7 @@ export default function EntryProgress({
       >
         <BufferedRanges duration={duration} />
         <div ref={fillRef} className="relative h-full bg-accent" />
+        <OutsideRange duration={duration} start={range.start} end={range.end} />
       </div>
     </div>
   );
