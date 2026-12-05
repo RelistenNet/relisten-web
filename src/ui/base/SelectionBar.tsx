@@ -1,13 +1,13 @@
 'use client';
 
 import { XIcon } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import type { Selection } from '@/lib/useSelection';
 
 /**
  * What to do with a list's selection: its count, the list's actions, Select All
  * and Clear. Sticks to the bottom of what scrolls, so it's in reach however far
- * down the list goes; shown only while something is selected. Escape clears.
+ * down the list goes; shown only while something is selected.
  */
 export default function SelectionBar({
   selection,
@@ -24,18 +24,6 @@ export default function SelectionBar({
   children: ReactNode;
 }) {
   const { count, clear, selectAll } = selection;
-  useEffect(() => {
-    if (!count) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      // Not while typing, or while a menu (which closes on its own Escape) is open.
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('input, textarea, [contenteditable], [role="menu"]')) return;
-      clear();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [count, clear]);
 
   return (
     <div className="pointer-events-none sticky bottom-4 z-30 flex justify-center px-4">
