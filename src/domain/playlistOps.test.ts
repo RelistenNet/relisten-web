@@ -195,6 +195,48 @@ describe('inverse', () => {
     }
   );
 
+  // e3 plays 1:00–2:00 of its track; the playlist fades for 6 s.
+  const ranged: PlaylistContent = {
+    ...base,
+    crossfadeMs: 6000,
+    segments: base.segments.map((s) =>
+      s.id === 's2'
+        ? { ...s, entries: [{ id: 'e3', trackId: 't3', startMs: 60_000, endMs: 120_000 }] }
+        : s
+    ),
+  };
+  const rangeCases: PlaylistOp[] = [
+    op('update_entry', { entry_id: 'e1', start_ms: 30_000 }),
+    op('update_entry', { entry_id: 'e3', end_ms: null }),
+    op('update_entry', { entry_id: 'e3', start_ms: 90_000, description: 'The jam' }),
+    op('update_metadata', { crossfade_ms: 0 }),
+    op('update_metadata', { crossfade_ms: 4000 }),
+    op('delete_entry', { entry_id: 'e3' }),
+    op('move_entry', { entry_id: 'e3', destination: { segment_id: 's1' } }),
+  ];
+
+  it.each(rangeCases.map((o) => [`${o.operation_type} ${JSON.stringify(o.payload)}`, o] as const))(
+    'undoes %s on a ranged playlist',
+    (_, o) => {
+      const after = applyOp(ranged, o);
+      expect(after.status).toBe('applied');
+      const undo = inverse(ranged, o, counter());
+      const restored = applyOps(after.content, undo.ops);
+      expect(unrename(restored, undo.renamed)).toEqual(ranged);
+    }
+  );
+
+  it('clears an end without keeping the old one', () => {
+    const { content } = applyOp(ranged, op('update_entry', { entry_id: 'e3', end_ms: null }));
+    expect(content.segments[1].entries[0]).toEqual({ id: 'e3', trackId: 't3', startMs: 60_000 });
+  });
+
+  it('refuses a range shorter than 5 seconds, measured against the stored end', () => {
+    expect(() =>
+      applyOp(ranged, op('update_entry', { entry_id: 'e3', start_ms: 118_000 }))
+    ).toThrow(PlaylistOpError);
+  });
+
   it('is empty for an operation that changes nothing', () => {
     expect(inverse(base, op('move_segment', { segment_id: 's3' })).ops).toEqual([]);
     expect(inverse(base, op('delete_entry', { entry_id: 'nope' })).ops).toEqual([]);

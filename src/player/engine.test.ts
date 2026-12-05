@@ -118,8 +118,8 @@ function setup() {
     return q;
   }, cb);
   /** A progress frame from gapless. */
-  const progress = (key: string, isPaused: boolean, currentTime = 1) =>
-    gaplessCallbacks.onProgress({ key, isPaused, currentTime, duration: 30 } as TrackInfo);
+  const progress = (key: string, isPaused: boolean, currentTime = 1, more?: Partial<TrackInfo>) =>
+    gaplessCallbacks.onProgress({ key, isPaused, currentTime, duration: 30, ...more } as TrackInfo);
   return { q, cb, engine, progress };
 }
 
@@ -266,5 +266,80 @@ describe('no audio until playback starts', () => {
     q.preloadNumTracks = 5;
     progress('a', false);
     expect(q.preloadNumTracks).toBe(5);
+  });
+});
+
+describe('engine clips (a playlist entry’s range)', () => {
+  /** Tweezer from 11:30 to 19:05 of a 24:10 file. */
+  const clip = (key = 'tweezer'): EngineEntry => ({
+    ...entry(key),
+    start: 690,
+    end: 1145,
+    duration: 1450,
+  });
+
+  it('gives gapless the range and the fade, and nothing for a whole track', () => {
+    const { q, engine } = setup();
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.sync({ entries: [entry('a'), { ...clip(), crossfade: 4 }], currentKey: 'a' });
+    expect(setEntries.mock.calls[0][0]).toEqual([
+      { key: 'a', url: 'a.mp3', metadata: {} },
+      { key: 'tweezer', url: 'tweezer.mp3', metadata: {}, start: 690, end: 1145, crossfade: 4 },
+    ]);
+  });
+
+  it('reports a clip’s progress in file times, with the file’s length', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    progress('tweezer', false, 10);
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentTime: 700, duration: 1450 })
+    );
+  });
+
+  it('shifts buffered spans into the file', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    progress('tweezer', false, 0, { buffered: [[0, 60]] });
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ buffered: [[690, 750]] })
+    );
+  });
+
+  it('a clip to the file’s end knows the file’s length without the catalog', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [{ ...entry('t'), start: 600 }], currentKey: 't' });
+    progress('t', false, 5); // gapless's duration: 30 (the clip)
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentTime: 605, duration: 630 })
+    );
+  });
+
+  it('seeks in file times, kept inside the clip', () => {
+    const { q, engine } = setup();
+    const seek = vi.spyOn(q, 'seek');
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    engine.seek(700);
+    engine.seek(100);
+    engine.seek(1400);
+    expect(seek.mock.calls.map(([t]) => t)).toEqual([10, 0, 455]);
+  });
+
+  it('starts a clip at a file time (a timestamp link), inside the clip', () => {
+    const { q, engine } = setup();
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.startAt('tweezer', 702);
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    expect(setEntries.mock.calls[0][1]).toMatchObject({ startTime: 12 });
+  });
+
+  it('keeps the playing entry’s old range until gapless rebuilds it', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [clip(), entry('b')], currentKey: 'tweezer' });
+    // Trimmed again while it plays: gapless plays on what it had.
+    const retrimmed = { ...clip(), start: 700 };
+    engine.sync({ entries: [retrimmed, entry('b')], currentKey: 'tweezer' });
+    progress('tweezer', false, 10);
+    expect(cb.onProgress).toHaveBeenLastCalledWith(expect.objectContaining({ currentTime: 700 }));
   });
 });

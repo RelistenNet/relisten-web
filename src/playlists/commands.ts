@@ -157,6 +157,9 @@ export function duplicateRequest(snapshot: PlaylistSnapshotWire): CreatePlaylist
       ...(snapshot.metadata.description && {
         description: relink(snapshot.metadata.description),
       }),
+      ...(snapshot.metadata.crossfade_ms !== undefined && {
+        crossfade_ms: snapshot.metadata.crossfade_ms,
+      }),
     },
     segments: snapshot.segments
       .filter((segment) => segment.entries.length > 0 || segment.description)
@@ -167,6 +170,9 @@ export function duplicateRequest(snapshot: PlaylistSnapshotWire): CreatePlaylist
           entry_id: renamed[entry.entry_id],
           ...(entry.track_id && { track_id: entry.track_id }),
           ...(entry.description && { description: relink(entry.description) }),
+          // Its range too: a copy of chapters is chapters, not the whole track again.
+          ...(entry.start_ms != null && { start_ms: entry.start_ms }),
+          ...(entry.end_ms != null && { end_ms: entry.end_ms }),
         })),
       })),
   };

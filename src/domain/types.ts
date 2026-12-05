@@ -152,13 +152,14 @@ export type PlayableTrack = {
   slug?: string;
   /** Seconds. */
   duration?: number;
+  /** 1-based, within the tape. */
+  position?: number;
   mp3Url: string | null;
   flacUrl?: string | null;
 };
 
 /** One file of a tape. */
 export type Track = PlayableTrack & {
-  /** 1-based, within the tape. */
   position: number;
   flacUrl: string | null;
   /** The songs the file plays (a segue file holds several), for links to their pages. */

@@ -85,7 +85,11 @@ export function showTrackItem({
 export type SongRowSource = Pick<
   ShowRow,
   'track' | 'showId' | 'date' | 'artistSlug' | 'artistName' | 'venueName' | 'queueKey'
->;
+> & {
+  /** A playlist entry's range, in seconds into the file. */
+  start?: number;
+  end?: number;
+};
 
 /** A table row's track (a song's performance, a show's or playlist's track), or null if it has no file. */
 export function songRowItem(row: SongRowSource): QueueItem | null {
@@ -97,7 +101,32 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
     artistName: row.artistName,
     venue: row.venueName,
   });
-  return item && row.queueKey ? { ...item, key: row.queueKey } : item;
+  if (!item) return null;
+  return {
+    ...item,
+    ...(row.queueKey && { key: row.queueKey }),
+    ...playableRange(row.start, row.end, item.duration),
+  };
+}
+
+/**
+ * A range as the player takes it, in seconds: an end past the file's end plays
+ * to the end, and a range that leaves nothing to play (the catalog's length
+ * shorter than the server knew) plays the whole file rather than failing.
+ * Everything that shows a range (lengths, the scrubber) uses this, so it shows
+ * what plays.
+ */
+export function playableRange(
+  start: number | undefined,
+  end: number | undefined,
+  duration: number | undefined
+): { start?: number; end?: number } {
+  const last = end !== undefined && duration !== undefined && end >= duration ? undefined : end;
+  if (start !== undefined && (last ?? duration ?? Infinity) <= start) return {};
+  return {
+    ...(start !== undefined && start > 0 && { start }),
+    ...(last !== undefined && { end: last }),
+  };
 }
 
 function trackItem(
@@ -116,6 +145,7 @@ function trackItem(
     trackSlug: t.slug ?? '',
     title: t.title ?? '',
     ...(t.duration ? { duration: t.duration } : {}),
+    ...(t.position ? { position: t.position } : {}),
     ...(show.venue ? { venue: show.venue } : {}),
     mp3Url: t.mp3Url,
   };

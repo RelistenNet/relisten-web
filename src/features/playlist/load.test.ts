@@ -6,7 +6,7 @@ import { songRowItem } from '@/player/queue/items';
 import { playlistBlocks } from './blocks';
 import { resolvePlaylist } from './load';
 import { playlistView as viewOf, unresolved } from './rows';
-import { isTrackRow } from './spec';
+import { isTrackRow, playedLength } from './spec';
 
 const playlistView = (
   playlist: PlaylistContent,
@@ -73,6 +73,29 @@ const playlist: PlaylistContent = {
 describe('playlistView', () => {
   const view = playlistView(playlist, catalog, artists);
 
+  it('counts what each entry plays, and gives the playlist’s crossfade in seconds', () => {
+    expect(view.duration).toBe(1200);
+    expect(view.crossfade).toBe(4);
+    const trimmed: PlaylistContent = {
+      ...playlist,
+      crossfadeMs: 2500,
+      segments: [
+        { id: 'seg_1', entries: [{ id: 'entry_1', trackId: 'track_a', startMs: 120_000 }] },
+        {
+          id: 'seg_2',
+          entries: [{ id: 'entry_3', trackId: 'track_a', startMs: 60_000, endMs: 90_000 }],
+        },
+      ],
+    };
+    const ranged = playlistView(trimmed, catalog, artists);
+    expect(ranged.duration).toBe(480 + 30);
+    expect(ranged.crossfade).toBe(2.5);
+    expect(ranged.rows.filter(isTrackRow).map((r) => songRowItem(r))).toMatchObject([
+      { key: 'entry_1', start: 120 },
+      { key: 'entry_3', start: 60, end: 90 },
+    ]);
+  });
+
   it('keeps every entry in order: tracks, text and unavailable tracks', () => {
     expect(view.rows.map((r) => [r.id, r.kind, r.position])).toEqual([
       ['entry_1', 'track', 1],
@@ -123,6 +146,51 @@ describe('playlistView', () => {
     // An unavailable entry can't be played, from its own note or elsewhere.
     expect(json(1)).not.toContain('"seek"');
     expect(json(2)).not.toContain('"seek"');
+  });
+
+  it('counts a range past the file’s end as what plays: to the end', () => {
+    // track_a is 600 s; a range saved as 5:00–15:00 plays 5:00 to the end.
+    const past: PlaylistContent = {
+      ...playlist,
+      segments: [
+        {
+          id: 'seg_1',
+          entries: [{ id: 'entry_1', trackId: 'track_a', startMs: 300_000, endMs: 900_000 }],
+        },
+        // And one starting past the end plays the whole file, as the queue does.
+        { id: 'seg_2', entries: [{ id: 'entry_3', trackId: 'track_a', startMs: 700_000 }] },
+      ],
+    };
+    const view = playlistView(past, catalog, artists);
+    expect(view.duration).toBe(300 + 600);
+    expect(view.rows.filter(isTrackRow).map((r) => playedLength(r))).toEqual([300, 600]);
+  });
+
+  it('links timestamps only within what a trimmed entry plays', () => {
+    const trimmed: PlaylistContent = {
+      ...playlist,
+      segments: [
+        {
+          id: 'seg_1',
+          entries: [
+            {
+              id: 'entry_1',
+              trackId: 'track_a',
+              startMs: 120_000,
+              endMs: 360_000,
+              description: 'Builds from 3:00 to 5:00; the theme at 1:00 is cut',
+            },
+          ],
+        },
+        { id: 'seg_prose', description: 'See [it](#entry=entry_1&t=8:00)', entries: [] },
+      ],
+    };
+    const rows = playlistView(trimmed, catalog, artists).rows;
+    const note = JSON.stringify(rows[0].prose);
+    expect(note).toContain('"seconds":180');
+    expect(note).toContain('"seconds":300');
+    expect(note).not.toContain('"seconds":60');
+    expect(JSON.stringify(rows[1].prose)).not.toContain('"seek"');
   });
 
   it('links a track to its show page, on its tape', () => {

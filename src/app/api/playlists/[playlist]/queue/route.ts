@@ -17,7 +17,9 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 async function queueFor(content: PlaylistContent, playlistId?: string): Promise<QueueContext> {
   const view = await loadPlaylistView(content);
   const items = view.rows.flatMap((r) => (isTrackRow(r) ? (songRowItem(r) ?? []) : []));
-  return playlistId ? { label: view.name, items, playlistId } : { label: view.name, items };
+  // The playlist's crossfade too, so a table's Play fades as the playlist's own page does.
+  const context = { label: view.name, items, crossfade: view.crossfade };
+  return playlistId ? { ...context, playlistId } : context;
 }
 
 export async function GET() {

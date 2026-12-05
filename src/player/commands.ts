@@ -84,6 +84,7 @@ export function playSongRows({
   items,
   label,
   playlistId,
+  crossfade,
   startKey,
   startTime,
 }: {
@@ -91,6 +92,8 @@ export function playSongRows({
   label: string;
   /** The public playlist the rows are (QueueContext.playlistId). */
   playlistId?: string;
+  /** The rows are a playlist's: its crossfade, in seconds (QueueContext.crossfade). */
+  crossfade?: number;
   startKey: string;
   /** Seconds into the start entry (a playlist's timestamp link). */
   startTime?: number;
@@ -99,10 +102,26 @@ export function playSongRows({
   if (!start) return;
   // The entry isn't loaded yet: start it at `startTime` when the engine makes it current.
   if (startTime && startTime > 0) getEngine()?.startAt(start.key, startTime);
-  const ctx = playlistId ? { label, items, playlistId } : { label, items };
+  const ctx = {
+    label,
+    items,
+    ...(playlistId && { playlistId }),
+    ...(crossfade !== undefined && { crossfade }),
+  };
   playIntent++;
   playerActor.send({ type: 'PLAY_CONTEXT', ctx, startKey: start.key });
   startPlayback();
+}
+
+/**
+ * Play a trimmed playlist entry's whole track, on its own (Play Full Track). It's
+ * keyed by its track, as a song page's row is, so gapless loads it afresh
+ * rather than keeping the entry's clip.
+ */
+export function playFullTrack(item: QueueItem): void {
+  const { start: _start, end: _end, playlistId: _playlistId, ...rest } = item;
+  const whole: QueueItem = { ...rest, key: item.trackId };
+  playSongRows({ items: [whole], label: item.title, startKey: whole.key });
 }
 
 /**

@@ -15,7 +15,7 @@ import cn from '@/lib/cn';
 import GuideProse, { type RenderSeek } from '@/lib/guideMarkdown/GuideProse';
 import { estimatedLines } from '@/lib/guideMarkdown/plain';
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
-import { numberFormat } from '@/lib/utils';
+import { durationToHHMMSS, numberFormat } from '@/lib/utils';
 import { ShowQueueActions } from '@/player/QueueButtons';
 import { SongQueueProvider } from '@/player/SongQueue';
 import { songRowItem } from '@/player/queue/items';
@@ -36,11 +36,12 @@ import {
 import type { PlaylistView } from './rows';
 import SeekLink from './SeekLink';
 import TrackCardPlayer from './TrackCardPlayer';
+import EntryProgress from '@/player/EntryProgress';
 import TrackLoadDot from '@/player/TrackLoadDot';
 import TextToggle, { FullTextScope } from './TextToggle';
 import { AddPill, EditPencil } from './EditLinks';
 import { type EditFocus, focusParam } from './editFocus';
-import { isTrackRow, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
+import { isTrackRow, playedLength, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
 
 // A playlist, read like a post: a byline and lede, then the author's writing
 // with the tracks embedded in it as cards. The same layout for a published
@@ -172,7 +173,12 @@ export default function PlaylistArticle({
 
   return (
     // The whole article shares the queue: a timestamp in any prose plays from it.
-    <SongQueueProvider label={view.name} items={items} playlistId={publicPlaylistId}>
+    <SongQueueProvider
+      label={view.name}
+      items={items}
+      playlistId={publicPlaylistId}
+      crossfade={view.crossfade}
+    >
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>
         <article className="detail-page flex flex-col gap-6">
@@ -875,9 +881,11 @@ function TrackCell({
           artistSlug: row.artistSlug,
           artistName: row.artistName,
           venueName: row.venueName,
+          start: row.start,
+          end: row.end,
         }}
         name={name}
-        length={row.songDuration ?? undefined}
+        length={playedLength(row)}
         menu={slots?.cellMenu?.(row)}
       >
         <div data-titles="" className="flex min-w-0 flex-1 flex-col pt-0.5">
@@ -911,6 +919,14 @@ function TrackCell({
             )}
             {!row.venueName && row.location && <> · {row.location}</>}
           </span>
+          {/* While it plays: the scrubber, right under the track it's for. */}
+          <EntryProgress
+            queueKey={row.queueKey}
+            title={row.trackTitle ?? 'track'}
+            fallbackDuration={row.songDuration ?? undefined}
+            start={row.start}
+            end={row.end}
+          />
           <Note id={row.id} blocks={row.prose} slots={slots} editHref={editHref} />
         </div>
       </TrackCardPlayer>

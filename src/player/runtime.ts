@@ -12,6 +12,7 @@ import { createActor } from 'xstate';
 import { replaceUrl } from '@timber-js/app/client';
 import { playerLogic, restores } from './queueLogic';
 import { playbackLogic } from './playback';
+import { crossfades } from './queue/joins';
 import { compose, playlistCredit, type QueueItem, type QueueState } from './queue/model';
 import { createQueueStorage, type QueueStorage } from './queue/storage';
 import { createEngine, type Engine, type EngineEntry } from './engine';
@@ -54,9 +55,13 @@ playbackActor.start();
 
 const isBrowser = typeof window !== 'undefined';
 
-function toEntry(item: QueueItem): EngineEntry {
+function toEntry(item: QueueItem, crossfade = 0): EngineEntry {
   return {
     key: item.key,
+    ...(item.start !== undefined && { start: item.start }),
+    ...(item.end !== undefined && { end: item.end }),
+    ...(item.duration !== undefined && { duration: item.duration }),
+    ...(crossfade > 0 && { crossfade }),
     url: proxyStreamUrl(item.mp3Url) ?? item.mp3Url,
     metadata: {
       trackId: item.trackId,
@@ -91,8 +96,9 @@ function gaplessClock(): string {
 
 /** Make gapless match the queue, with whatever stream URLs are known now. */
 function syncEngine(queue: QueueState, list = compose(queue)): void {
+  const fades = crossfades(list, queue.context);
   engine?.sync({
-    entries: list.map(toEntry),
+    entries: list.map((item, i) => toEntry(item, fades[i])),
     currentKey: queue.current?.key ?? null,
   });
 }

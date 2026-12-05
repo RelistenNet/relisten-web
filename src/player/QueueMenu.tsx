@@ -1,11 +1,17 @@
 'use client';
 
 import { Link } from '@timber-js/app/client';
-import { EllipsisVerticalIcon, ListEndIcon, ListStartIcon, MusicIcon } from 'lucide-react';
+import {
+  EllipsisVerticalIcon,
+  ListEndIcon,
+  ListStartIcon,
+  MusicIcon,
+  PlayIcon,
+} from 'lucide-react';
 import cn from '@/lib/cn';
 import { toast } from 'sonner';
 import { AddToPlaylistSubmenu, type PlaylistTracks } from './AddToPlaylist';
-import { addToQueue, playNext, queueShow, showTrackIds } from './commands';
+import { addToQueue, playFullTrack, playNext, queueShow, showTrackIds } from './commands';
 import { useSongQueue } from './SongQueue';
 import { TOASTER_ID } from './toasts';
 import type { QueueTarget } from './QueueButtons';
@@ -72,6 +78,11 @@ export default function QueueMenu({
         />
       </MenuTrigger>
       <MenuContent align="end">
+        {item && (item.start !== undefined || item.end !== undefined) && (
+          <MenuItem onClick={() => playFullTrack(item)} icon={PlayIcon}>
+            Play Full Track
+          </MenuItem>
+        )}
         <MenuItem onClick={run('next')} icon={ListStartIcon}>
           Play Next
         </MenuItem>

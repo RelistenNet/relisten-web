@@ -45,7 +45,6 @@ describe('songsProjection', () => {
     const track = songs.sources[0]?.sets[0]?.tracks[0];
     expect(track).toBeDefined();
     expect(track).not.toHaveProperty('flacUrl');
-    expect(track).not.toHaveProperty('position');
     expect(track).not.toHaveProperty('sourceId');
     expect(songs.sources[0]).not.toHaveProperty('taperNotes');
   });

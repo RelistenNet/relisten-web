@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import opVectors from './__fixtures__/playlist-op-vectors.json';
 import typeIdVectors from './__fixtures__/typeid-vectors.json';
-import { applyOp } from './playlistOps';
-import type { PlaylistContent, PlaylistOp } from './playlists';
+import { applyOp, PlaylistOpError } from './playlistOps';
+import { crossfadeOf, type PlaylistContent, type PlaylistOp } from './playlists';
 import { isTypeId, type TypeIdPrefix, typeIdForUuid } from './typeid';
 
 // Vectors shared with the User Service (RelistenApi:
@@ -15,17 +15,26 @@ import { isTypeId, type TypeIdPrefix, typeIdForUuid } from './typeid';
 type WirePlaylist = {
   name: string;
   description?: string;
+  crossfade_ms?: number;
   segments: {
     id: string;
     description?: string;
-    entries: { id: string; track_id: string | null; description?: string }[];
+    entries: {
+      id: string;
+      track_id?: string | null;
+      description?: string;
+      start_ms?: number;
+      end_ms?: number;
+    }[];
   }[];
 };
+/** Either each operation's status, or the code the whole batch is refused with. */
 type OpVector = {
   name: string;
   before: WirePlaylist;
   operations: PlaylistOp[];
-  statuses: string[];
+  statuses?: string[];
+  error?: string;
   after: WirePlaylist;
 };
 const vectors = opVectors.vectors as OpVector[];
@@ -36,13 +45,16 @@ const toContent = (p: WirePlaylist): PlaylistContent => ({
   revision: 1,
   name: p.name,
   description: p.description,
+  crossfadeMs: crossfadeOf(p.crossfade_ms),
   segments: p.segments.map((s) => ({
     id: s.id,
     description: s.description,
     entries: s.entries.map((e) => ({
       id: e.id,
-      trackId: e.track_id,
+      trackId: e.track_id ?? null,
       description: e.description,
+      ...(e.start_ms !== undefined && { startMs: e.start_ms }),
+      ...(e.end_ms !== undefined && { endMs: e.end_ms }),
     })),
   })),
 });
@@ -52,6 +64,16 @@ const upstream = (file: string) =>
 
 describe('shared playlist operation vectors', () => {
   it.each(vectors.map((v) => [v.name, v] as const))('%s', (_, vector) => {
+    if (vector.error) {
+      // Refused whole (a 422): the store drops the batch, so the playlist is as it was.
+      expect(vector.error).toBe('invalid_playlist_operation');
+      const before = toContent(vector.before);
+      expect(() => vector.operations.reduce((c, op) => applyOp(c, op).content, before)).toThrow(
+        PlaylistOpError
+      );
+      expect(before).toEqual(toContent(vector.after));
+      return;
+    }
     let content = toContent(vector.before);
     const statuses = vector.operations.map((op) => {
       const result = applyOp(content, op);

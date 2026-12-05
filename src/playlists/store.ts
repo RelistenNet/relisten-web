@@ -420,6 +420,7 @@ function sameContent(a: PlaylistContent, b: PlaylistContent): boolean {
   return (
     a.name === b.name &&
     a.description === b.description &&
+    a.crossfadeMs === b.crossfadeMs &&
     a.segments.length === b.segments.length &&
     a.segments.every((sa, i) => {
       const sb = b.segments[i];
@@ -429,7 +430,13 @@ function sameContent(a: PlaylistContent, b: PlaylistContent): boolean {
         sa.entries.length === sb.entries.length &&
         sa.entries.every((ea, j) => {
           const eb = sb.entries[j];
-          return ea.id === eb.id && ea.trackId === eb.trackId && ea.description === eb.description;
+          return (
+            ea.id === eb.id &&
+            ea.trackId === eb.trackId &&
+            ea.description === eb.description &&
+            ea.startMs === eb.startMs &&
+            ea.endMs === eb.endMs
+          );
         })
       );
     })
