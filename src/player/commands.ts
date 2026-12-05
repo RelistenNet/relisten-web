@@ -114,15 +114,14 @@ export function playSongRows({
 }
 
 /**
- * Play a trimmed playlist entry's whole track, on its own (Play Full Track), from
- * `startTime` seconds into the file (the trim bar's Hear Start and Hear End). It's
+ * Play a trimmed playlist entry's whole track, on its own (Play Full Track). It's
  * keyed by its track, as a song page's row is, so gapless loads it afresh
  * rather than keeping the entry's clip.
  */
-export function playFullTrack(item: QueueItem, startTime?: number): void {
+export function playFullTrack(item: QueueItem): void {
   const { start: _start, end: _end, playlistId: _playlistId, ...rest } = item;
   const whole: QueueItem = { ...rest, key: item.trackId };
-  playSongRows({ items: [whole], label: item.title, startKey: whole.key, startTime });
+  playSongRows({ items: [whole], label: item.title, startKey: whole.key });
 }
 
 /**

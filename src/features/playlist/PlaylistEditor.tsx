@@ -9,13 +9,10 @@ import {
   EllipsisIcon,
   EllipsisVerticalIcon,
   GroupIcon,
-  ClockIcon,
   ListMusicIcon,
   MergeIcon,
   PencilIcon,
-  ScissorsIcon,
   SplitIcon,
-  XIcon,
   PlusIcon,
   TextIcon,
   Trash2Icon,
@@ -58,7 +55,6 @@ import {
 import { playlistTransport } from '@/playlists/transport';
 import { useDraft } from '@/playlists/useDraft';
 import type { PlaylistTrackGroupRow } from './blocks';
-import TrimBar from './TrimBar';
 import {
   hasProseOwner,
   type Join,
@@ -134,11 +130,8 @@ type TextField =
  */
 type AddingTracks = { kind: 'tracks'; after: string; into?: string };
 
-/** A track card's range being set: its trim bar, in place of its scrubber. */
-type Trimming = { kind: 'trim'; id: string };
-
-/** What's open: a text field, Add Tracks, a trim bar, or nothing. */
-type Editing = TextField | AddingTracks | Trimming | null;
+/** What's open: a text field, Add Tracks, or nothing. */
+type Editing = TextField | AddingTracks | null;
 
 /** Text sent from a field: where it was written, to reopen there if it's refused. */
 type Sent = { from: TextField; text: string };
@@ -655,13 +648,7 @@ export default function PlaylistEditor({
           row.kind === 'track'
             ? {
                 trackId: row.track.id,
-                trimmed: row.start !== undefined || row.end !== undefined,
                 join: joinAfter(content, row.id)?.kind,
-                onTrim: () => setEditing({ kind: 'trim', id: row.id }),
-                onSet: (patch) =>
-                  apply([
-                    { operation_type: 'update_entry', payload: { entry_id: row.id, ...patch } },
-                  ]),
                 onSplit: (ms) => {
                   const ops = splitAt(
                     content,
@@ -679,22 +666,14 @@ export default function PlaylistEditor({
       />
     ),
 
-    // Trim: the card's trim bar in place of its scrubber, each change saved as it's made.
-    trim: (row) =>
-      editing?.kind === 'trim' && editing.id === row.id ? (
-        <TrimBar
-          row={row}
-          onSave={({ startMs, endMs }) =>
-            apply([
-              {
-                operation_type: 'update_entry',
-                payload: { entry_id: row.id, start_ms: startMs, end_ms: endMs },
-              },
-            ])
-          }
-          onClose={() => setEditing(null)}
-        />
-      ) : undefined,
+    // A card's scrubber is its trim control: each change saved as it's made.
+    onTrim: (row, { startMs, endMs }) =>
+      apply([
+        {
+          operation_type: 'update_entry',
+          payload: { entry_id: row.id, start_ms: startMs, end_ms: endMs },
+        },
+      ]),
 
     // + Segment Text: the composer at a segment's end, into it (its end seam's Add Text to Segment).
     segmentText: ({ segmentId, after }) => setEditing({ kind: 'composer', after, into: segmentId }),
@@ -1520,51 +1499,36 @@ function CellMenu({
 /** A track card's range actions (docs/playlist-ranges.md), for its Edit menu. */
 type RangeActions = {
   trackId: string;
-  trimmed: boolean;
   /** How it meets the next clip of the same track in its segment, if one follows. */
   join?: Join['kind'];
-  onTrim: () => void;
-  /** Sets or clears (null) its ends, in ms into the file, as one edit. */
-  onSet: (patch: { start_ms?: number | null; end_ms?: number | null }) => void;
+  /** Splits it at `ms` into the file. */
   onSplit: (ms: number) => void;
   onJoin: () => void;
 };
 
 /**
- * Trim, Clear Trim, and (with a clip of the same track after it) Merge with Next
- * Chapter or Restore Skipped Part. While the track plays, in any form, its
- * playhead is "now": Set Start/End to Now and Split Here use it.
+ * Split Here, while the track plays (at the playhead: chapters made as you
+ * listen), and Join with Next, where the next clip of the same track meets it
+ * or leaves a gap (a chapter's seam, or a skip). Trimming is the scrubber's.
  */
-function RangeItems({ trackId, trimmed, join, onTrim, onSet, onSplit, onJoin }: RangeActions) {
+function RangeItems({ trackId, join, onSplit, onJoin }: RangeActions) {
   const playing = useQueue((q) => q.current?.item.trackId === trackId);
-  const now = () => Math.round(readPlayback().currentTime * 1000);
+  const joins = join === 'seam' || join === 'skip';
+  if (!playing && !joins) return null;
   return (
     <>
       <MenuSeparator />
-      <MenuItem icon={ScissorsIcon} onClick={onTrim}>
-        Trim…
-      </MenuItem>
       {playing && (
-        <>
-          <MenuItem icon={ClockIcon} onClick={() => onSet({ start_ms: now() })}>
-            Set Start to Now
-          </MenuItem>
-          <MenuItem icon={ClockIcon} onClick={() => onSet({ end_ms: now() })}>
-            Set End to Now
-          </MenuItem>
-          <MenuItem icon={SplitIcon} onClick={() => onSplit(now())}>
-            Split Here
-          </MenuItem>
-        </>
-      )}
-      {trimmed && (
-        <MenuItem icon={XIcon} onClick={() => onSet({ start_ms: null, end_ms: null })}>
-          Clear Trim
+        <MenuItem
+          icon={SplitIcon}
+          onClick={() => onSplit(Math.round(readPlayback().currentTime * 1000))}
+        >
+          Split Here
         </MenuItem>
       )}
-      {(join === 'seam' || join === 'skip') && (
+      {joins && (
         <MenuItem icon={MergeIcon} onClick={onJoin}>
-          {join === 'seam' ? 'Merge with Next Chapter' : 'Restore Skipped Part'}
+          Join with Next
         </MenuItem>
       )}
     </>

@@ -49,30 +49,24 @@ export function RangeBand({
  * entry's trim), over the fill, and takes presses there so they don't seek.
  * Seeks that still land outside (a drag released there) the engine keeps
  * inside the range. Place it in the track, which must be positioned, after the fill.
- * `passive` lets presses through (the trim bar, where a press there moves a handle).
  */
 export default function OutsideRange({
   duration,
   start,
   end,
-  passive = false,
 }: {
   duration: number;
   start?: number;
   end?: number;
-  passive?: boolean;
 }) {
   if (!duration) return null;
-  const className = passive
-    ? 'pointer-events-none absolute inset-y-0'
-    : 'absolute inset-y-0 cursor-not-allowed';
-  const onPointerDown = passive ? undefined : ignore;
+  const className = 'absolute inset-y-0 cursor-not-allowed';
   return (
     <>
       {start !== undefined && start > 0 && (
         <div
           aria-hidden
-          onPointerDown={onPointerDown}
+          onPointerDown={ignore}
           className={`${className} left-0`}
           style={{ ...DISABLED, width: `${percent(start, duration)}%` }}
         />
@@ -80,7 +74,7 @@ export default function OutsideRange({
       {end !== undefined && end < duration && (
         <div
           aria-hidden
-          onPointerDown={onPointerDown}
+          onPointerDown={ignore}
           className={`${className} right-0`}
           style={{ ...DISABLED, left: `${percent(end, duration)}%` }}
         />
