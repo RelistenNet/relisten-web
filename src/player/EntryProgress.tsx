@@ -30,6 +30,16 @@ type End = 'start' | 'end';
 const time = (seconds: number) => durationToHHMMSS(Math.round(seconds));
 
 /**
+ * Where a dragged trim handle lands: on the playhead, when this entry is
+ * playing and it's close, except at the file's own edges, which win, so
+ * dragging an end all the way out always clears it.
+ */
+export function trimLanding(t: number, playhead: number | null, duration: number): number {
+  if (t <= 0 || t >= duration) return t;
+  return playhead !== null && Math.abs(t - playhead) < duration * SNAP ? playhead : t;
+}
+
+/**
  * A queue entry's scrubber under its titles (a playlist's track card). It's the
  * whole file, a trimmed entry's range drawn on it, and shows whether or not the
  * entry is playing, so a card's layout never moves. While it's the current
@@ -114,11 +124,8 @@ export default function EntryProgress({
     which === 'start'
       ? Math.min(Math.max(0, t), last - MIN_RANGE)
       : Math.max(Math.min(duration, t), first + MIN_RANGE);
-  /** Where a dragged end lands: on the playhead, when it's this entry's and close. */
-  const snap = (t: number) => {
-    const now = isCurrent ? readPlayback().currentTime : null;
-    return now !== null && Math.abs(t - now) < duration * SNAP ? now : t;
-  };
+  const snap = (t: number) =>
+    trimLanding(t, isCurrent ? readPlayback().currentTime : null, duration);
   const trim = (which: End, t: number) => {
     if (!onTrim) return;
     const s = which === 'start' ? fit('start', t) : first;
