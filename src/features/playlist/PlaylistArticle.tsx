@@ -15,7 +15,7 @@ import cn from '@/lib/cn';
 import GuideProse, { type RenderSeek } from '@/lib/guideMarkdown/GuideProse';
 import { estimatedLines } from '@/lib/guideMarkdown/plain';
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
-import { numberFormat } from '@/lib/utils';
+import { durationToHHMMSS, numberFormat } from '@/lib/utils';
 import { ShowQueueActions } from '@/player/QueueButtons';
 import { SongQueueProvider } from '@/player/SongQueue';
 import { songRowItem } from '@/player/queue/items';
@@ -40,7 +40,7 @@ import TrackLoadDot from '@/player/TrackLoadDot';
 import TextToggle, { FullTextScope } from './TextToggle';
 import { AddPill, EditPencil } from './EditLinks';
 import { type EditFocus, focusParam } from './editFocus';
-import { isTrackRow, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
+import { isTrackRow, playedLength, type PlaylistOtherRow, type PlaylistTrackRow } from './spec';
 
 // A playlist, read like a post: a byline and lede, then the author's writing
 // with the tracks embedded in it as cards. The same layout for a published
@@ -835,6 +835,20 @@ function Note({
  * anywhere plays it (PlayTrackRow); Play next / Add to queue show on hover, and
  * the menu always (the only place for them on touch screens).
  */
+/** A trimmed entry's range in its file, beside its title: "12:03–19:40 of 24:10". */
+function RangeLabel({ row }: { row: PlaylistTrackRow }) {
+  if (row.start === undefined && row.end === undefined) return null;
+  const file = row.songDuration ?? undefined;
+  const end = row.end ?? file;
+  const time = (s: number) => durationToHHMMSS(Math.round(s));
+  return (
+    <span className="shrink-0 text-xs whitespace-nowrap text-text-muted tabular-nums">
+      {time(row.start ?? 0)}–{end === undefined ? 'end' : time(end)}
+      {file !== undefined && ` of ${time(file)}`}
+    </span>
+  );
+}
+
 function TrackCell({
   row,
   box,
@@ -875,9 +889,12 @@ function TrackCell({
           artistSlug: row.artistSlug,
           artistName: row.artistName,
           venueName: row.venueName,
+          start: row.start,
+          end: row.end,
         }}
         name={name}
-        length={row.songDuration ?? undefined}
+        length={playedLength(row)}
+        fileLength={row.songDuration ?? undefined}
         menu={slots?.cellMenu?.(row)}
       >
         <div data-titles="" className="flex min-w-0 flex-1 flex-col pt-0.5">
@@ -885,6 +902,7 @@ function TrackCell({
             <span className="truncate text-base leading-snug font-medium">
               {row.trackTitle ?? 'Untitled'}
             </span>
+            <RangeLabel row={row} />
             <TrackLoadDot entryKey={row.queueKey} />
           </span>
           <span className="truncate text-sm text-text-muted">

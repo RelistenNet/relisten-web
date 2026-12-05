@@ -51,3 +51,11 @@ export type PlaylistOtherRow = EntryFields & {
 export type PlaylistRow = PlaylistTrackRow | PlaylistOtherRow;
 
 export const isTrackRow = (r: PlaylistRow): r is PlaylistTrackRow => r.kind === 'track';
+
+/** Seconds a track row plays: its range, else the whole track. Undefined if the length isn't known. */
+export function playedLength(
+  row: Pick<PlaylistTrackRow, 'start' | 'end' | 'songDuration'>
+): number | undefined {
+  const end = row.end ?? row.songDuration ?? undefined;
+  return end === undefined ? undefined : Math.max(0, end - (row.start ?? 0));
+}

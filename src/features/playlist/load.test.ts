@@ -148,6 +148,33 @@ describe('playlistView', () => {
     expect(json(2)).not.toContain('"seek"');
   });
 
+  it('links timestamps only within what a trimmed entry plays', () => {
+    const trimmed: PlaylistContent = {
+      ...playlist,
+      segments: [
+        {
+          id: 'seg_1',
+          entries: [
+            {
+              id: 'entry_1',
+              trackId: 'track_a',
+              startMs: 120_000,
+              endMs: 360_000,
+              description: 'Builds from 3:00 to 5:00; the theme at 1:00 is cut',
+            },
+          ],
+        },
+        { id: 'seg_prose', description: 'See [it](#entry=entry_1&t=8:00)', entries: [] },
+      ],
+    };
+    const rows = playlistView(trimmed, catalog, artists).rows;
+    const note = JSON.stringify(rows[0].prose);
+    expect(note).toContain('"seconds":180');
+    expect(note).toContain('"seconds":300');
+    expect(note).not.toContain('"seconds":60');
+    expect(JSON.stringify(rows[1].prose)).not.toContain('"seek"');
+  });
+
   it('links a track to its show page, on its tape', () => {
     const row = view.rows[0];
     expect(isTrackRow(row) && row.href).toBe('/artists/grateful-dead/shows/1977-05-08?source=1');

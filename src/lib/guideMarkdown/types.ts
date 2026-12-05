@@ -9,8 +9,12 @@ export type GuideContext =
   /** A segment's description, a text block, or the playlist's description. */
   | { kind: 'segment' | 'text' | 'playlist'; canSeek?: CanSeek };
 
-/** Whether a link may seek this entry (it's in the playlist and playable). Default: yes. */
-type CanSeek = (entryId: string) => boolean;
+/**
+ * Whether a link may seek this entry at `seconds` into its file: it's in the
+ * playlist, playable, and the time is in what it plays (a trimmed entry's
+ * range). Default: yes.
+ */
+type CanSeek = (entryId: string, seconds: number) => boolean;
 
 /** Start or seek an entry, `seconds` in. */
 export type GuideSeek = { entryId: string; seconds: number };

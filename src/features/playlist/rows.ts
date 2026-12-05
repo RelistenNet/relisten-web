@@ -5,7 +5,7 @@ import {
 } from '@/domain/playlists';
 import { plainBlocks } from '@/lib/guideMarkdown/plain';
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
-import type { PlaylistRow, PlaylistTrackRow } from './spec';
+import { playedLength, type PlaylistRow, type PlaylistTrackRow } from './spec';
 
 // A playlist's rows from its content and what the server resolved for it. Pure
 // and safe anywhere: the read pages build them on the server, and the editor
@@ -144,9 +144,8 @@ export function playlistView(content: PlaylistContent, resolved: PlaylistResolve
           ...(lookingUp.has(entry.trackId) && { pending: true }),
         });
       else {
-        const range = rangeOf(entry);
-        const length = track.songDuration ?? 0;
-        duration += Math.max(0, (range.end ?? length) - (range.start ?? 0));
+        const range = rangeSeconds(entry);
+        duration += playedLength({ ...range, songDuration: track.songDuration }) ?? 0;
         rows.push({ ...track, ...fields, ...range, kind: 'track', queueKey: entry.id });
       }
     }
@@ -163,7 +162,7 @@ export function playlistView(content: PlaylistContent, resolved: PlaylistResolve
 }
 
 /** An entry's range in seconds, as a row holds it: absent ends left out. */
-function rangeOf(entry: PlaylistContentEntry): { start?: number; end?: number } {
+export function rangeSeconds(entry: PlaylistContentEntry): { start?: number; end?: number } {
   return {
     ...(entry.startMs !== undefined && { start: entry.startMs / 1000 }),
     ...(entry.endMs !== undefined && { end: entry.endMs / 1000 }),

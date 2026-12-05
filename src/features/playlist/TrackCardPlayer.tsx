@@ -26,14 +26,17 @@ export default function TrackCardPlayer({
   entry,
   name,
   length,
+  fileLength = length,
   menu,
   children,
 }: {
   entry: CardEntry;
   /** "Scarlet Begonias, 1977-05-08": what its buttons are labeled for. */
   name: string;
-  /** The track's length in seconds, under the play button. */
+  /** Seconds the entry plays (its range, else the track), under the play button. */
   length?: number;
+  /** The file's length, at the progress bar's end while it plays: the bar is the whole file. */
+  fileLength?: number;
   /** The editor's menu in the queue menu's place. */
   menu?: ReactNode;
   children: ReactNode;
@@ -75,7 +78,7 @@ export default function TrackCardPlayer({
             />
           )}
         </div>
-        <PlayingLength queueKey={entry.queueKey} length={length} />
+        <PlayingLength queueKey={entry.queueKey} length={fileLength} />
       </div>
       {/* Clipped to the card's corners. Only the scrubber takes pointer events. */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -107,7 +110,7 @@ function ElapsedOrLength({ queueKey, length }: { queueKey: string; length?: numb
   );
 }
 
-/** While it's the current track, its length at the card's foot, at the progress bar's end. */
+/** While it's the current track, the file's length at the card's foot, at the progress bar's end. */
 function PlayingLength({ queueKey, length }: { queueKey: string; length?: number }) {
   const isCurrent = useQueue((q) => q.current?.key === queueKey);
   if (!isCurrent) return null;
