@@ -232,14 +232,18 @@ export default function PlaylistArticle({
 
           {/* The tracks and writing keep the column they were written for, as the header does. */}
           <div className="flex max-w-2xl flex-col gap-6">
-            {/* Playing on the left; the page's own actions (Edit, Follow) at the right. */}
-            <div className="flex flex-wrap items-center gap-2">
-              {items.length > 0 && <ShowQueueActions playlist />}
-              {slots?.toolbar}
-              {!slots && hasLongProse(view) && <TextToggle />}
-              {actions && (
-                <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>
-              )}
+            {/* Playing on the left; the page's own actions (Edit, Follow) at the right. The
+                left group's me-auto, not the actions' ms-auto: wrapped to a line of their own,
+                the actions start at the left edge. Its bottom padding clears the editor's +
+                on the first seam, which hangs above the flow (on the rail, under the actions
+                once they wrap); in both views, so opening the editor moves nothing. */}
+            <div className="flex flex-wrap items-center gap-2 pb-2">
+              <div className="me-auto flex flex-wrap items-center gap-2">
+                {items.length > 0 && <ShowQueueActions playlist />}
+                {slots?.toolbar}
+                {!slots && hasLongProse(view) && <TextToggle />}
+              </div>
+              {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
             {blocks.length === 0 && !slots ? (
               <p className="text-text-muted">Nothing here yet.</p>
@@ -494,10 +498,11 @@ function RowContent({
           editHref={editHref}
           className={cn(
             // The author's longer writing, between the tracks: it starts where their
-            // titles do, so it reads as one column with them; about 65 characters a
-            // line; a touch softer than the titles, as commentary on them.
+            // titles do, so it reads as one column with them (on phones, where their
+            // play buttons do); about 65 characters a line; a touch softer than the
+            // titles, as commentary on them.
             `
-              max-w-[calc(var(--spacing-measure)+var(--spacing-flow-indent))] pl-flow-indent
+              max-w-[calc(var(--spacing-measure)+var(--spacing-prose-indent))] pl-prose-indent
               text-text-primary/85
             `,
             // In a section's box: its tint and corners, and room inside it.
@@ -567,7 +572,7 @@ export function ComposerFrame({ children }: { children: ReactNode }) {
     <div
       className="
         rounded-xl border border-dashed border-text-primary/15 py-2 pr-3
-        pl-[calc(var(--spacing-flow-indent)-1px)]
+        pl-[calc(var(--spacing-prose-indent)-1px)]
       "
     >
       {children}

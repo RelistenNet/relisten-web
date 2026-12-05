@@ -4,7 +4,6 @@ import Player from '@/player/PlayerBar';
 import { Toaster } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/base/shadcn/popover';
 import MainNavHeader from './MainNavHeader';
-import AndroidUpgradeNotification from './AndroidUpgradeNotification';
 import GlobalSearch from './GlobalSearch';
 import { CircleUserRoundIcon, SettingsIcon } from 'lucide-react';
 import SettingsPanel from './SettingsPanel';
@@ -26,19 +25,29 @@ export default function NavBar() {
   return (
     <>
       {/* The player's toasts (playback failures, play prompts), wherever the player is. */}
-      <Toaster id={TOASTER_ID} position="top-center" offset="54px" richColors closeButton />
+      <Toaster
+        id={TOASTER_ID}
+        position="bottom-center"
+        // Clear of the home indicator on phones (sonner's default offsets, plus the inset).
+        offset={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}
+        mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
+        richColors
+        closeButton
+      />
       <div
         className="
-          navigation relative grid h-[50px] max-h-[50px] min-h-[50px] grid-cols-[auto_1fr_auto]
+          navigation relative grid grid-cols-[auto_1fr_auto] grid-rows-[50px_auto]
           border-b border-b-hairline bg-surface-raised px-2 text-text-primary
           max-lg:sticky max-lg:top-0 max-lg:z-20
-          lg:grid-cols-[1fr_auto_1fr] lg:px-4
+          lg:h-[50px] lg:grid-cols-[1fr_auto_1fr] lg:grid-rows-1 lg:px-4
         "
       >
         <MainNavHeader />
+        {/* Below lg, a row of its own under the nav, shown only while a track is loaded. */}
         <div
           className="
             player overflow-hidden text-center
+            max-lg:col-span-full max-lg:row-start-2 max-lg:-mx-2
             lg:max-w-[44vw] lg:min-w-[44vw] lg:justify-self-center
             xl:max-w-[38vw] xl:min-w-[38vw]
           "
@@ -48,7 +57,8 @@ export default function NavBar() {
 
         <div
           className="
-            flex h-full items-center gap-0.5 justify-self-end text-sm font-medium
+            flex h-full items-center gap-0.5 justify-self-end text-sm font-medium max-xl:gap-2
+            max-lg:col-start-3 max-lg:row-start-1
           "
         >
           <GlobalSearch />
@@ -56,7 +66,7 @@ export default function NavBar() {
           <SiteMenu
             signedIn={signedIn}
             blogHasNew={blogHasNew}
-            className="nav-btn ml-2 cursor-pointer gap-1 xl:ml-0"
+            className="nav-btn cursor-pointer gap-1 max-xl:order-last"
           />
 
           <span aria-hidden="true" className="mx-1.5 h-4 w-px bg-hairline max-xl:hidden" />
@@ -72,7 +82,7 @@ export default function NavBar() {
               {account.label}
             </Link>
           )}
-          {/* At every width: the Site menu holds links only. */}
+          {/* At every width: the Site menu holds links only. Below xl, the menu comes after it. */}
           <Popover align="end" sideOffset={4}>
             <PopoverTrigger aria-label="Settings" className="nav-btn cursor-pointer">
               <SettingsIcon className="size-4" aria-hidden="true" />
@@ -87,7 +97,6 @@ export default function NavBar() {
         </div>
       </div>
       <ArtistTabs />
-      <AndroidUpgradeNotification />
     </>
   );
 }

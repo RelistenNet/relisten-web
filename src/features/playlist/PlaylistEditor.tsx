@@ -305,6 +305,7 @@ export default function PlaylistEditor({
   }, [leaving]);
   // Archived or deleted elsewhere: nothing more saves, and this is the way out.
   const exit = state.gone && goneExit(state.gone, viewHref);
+  useSaveToast({ state, refreshing, exit, onRetry: () => store.retry() });
 
   // The playlist as laid out. A move (anything that rearranges it: a drop, a menu's
   // move, a removal, an undo) is made in a transition typed MOVE: until that renders,
@@ -784,12 +785,6 @@ export default function PlaylistEditor({
 
     toolbar: (
       <div className="flex items-center gap-2 text-sm">
-        <SaveStatus
-          state={state}
-          refreshing={refreshing}
-          exit={exit}
-          onRetry={() => store.retry()}
-        />
         {!content.description && (
           <button
             type="button"
@@ -1117,7 +1112,14 @@ function useWarnBeforeLeaving(
   }, [store, root, unsentCount]);
 }
 
-function SaveStatus({
+/**
+ * The toast saying how saving is going: Saving…, then Saved, which goes by itself;
+ * or what went wrong, which stays until it's put right or dismissed, with the way on
+ * (Retry, or out once the playlist's gone). One toast, updated in place.
+ */
+const SAVE_TOAST = 'playlist-save';
+
+function useSaveToast({
   state,
   refreshing,
   exit,
@@ -1130,37 +1132,64 @@ function SaveStatus({
   exit?: { href: string; label: string } | false;
   onRetry: () => void;
 }) {
-  if (state.status === 'gone' && state.gone && exit)
-    return (
-      <span role="status" className="flex items-center gap-2 text-red-500">
-        {GONE_MESSAGE[state.gone]}: edits here can’t be saved.
-        <Link href={exit.href} className="underline underline-offset-2">
-          {exit.label}
-        </Link>
-      </span>
-    );
-  if (state.status === 'error') {
-    const message =
-      state.error?.kind === 'signed-out' ? 'Signed out: sign in to save' : 'Couldn’t save';
-    return (
-      <span role="status" className="flex items-center gap-2 text-red-500">
-        {message}
-        <button type="button" onClick={onRetry} className="underline underline-offset-2">
-          Retry
-        </button>
-      </span>
-    );
-  }
-  return (
-    <span role="status" className={state.refused ? 'text-red-500' : 'text-text-muted'}>
-      {state.status === 'saving' || refreshing
-        ? 'Saving…'
+  const router = useRouter();
+  const kind =
+    state.status === 'gone' || state.status === 'error'
+      ? state.status
+      : state.status === 'saving' || refreshing
+        ? 'saving'
         : // Refused, though nothing's left unsaved: say why until the next edit.
           state.refused
-          ? (state.refused.error.detail ?? 'That edit was refused')
-          : 'Saved'}
-    </span>
-  );
+          ? 'refused'
+          : 'saved';
+  const message =
+    kind === 'gone' && state.gone
+      ? `${GONE_MESSAGE[state.gone]}: edits here can’t be saved.`
+      : kind === 'error'
+        ? state.error?.kind === 'signed-out'
+          ? 'Signed out: sign in to save'
+          : 'Couldn’t save'
+        : kind === 'refused'
+          ? (state.refused?.error.detail ?? 'That edit was refused')
+          : '';
+  // Saved says so only after a save: not as the editor opens.
+  const saved = useRef(false);
+
+  const show = useEffectEvent(() => {
+    // An update merges into the toast it replaces: clear the last one's action.
+    const options = { id: SAVE_TOAST, toasterId: TOASTER_ID, action: undefined };
+    const stays = { ...options, duration: Infinity };
+    switch (kind) {
+      case 'saving':
+        // A refresh with no save behind it isn't saving: the editor mounts in the
+        // render that ends the navigation opening it, where usePendingNavigation's
+        // `from` is the editor's own URL, so it reads as `refreshing`.
+        if (state.status !== 'saving' && !saved.current) return;
+        saved.current = true;
+        toast.loading('Saving…', stays);
+        return;
+      case 'saved':
+        if (saved.current) toast.success('Saved', { ...options, duration: 2000 });
+        return;
+      case 'refused':
+        toast.error(message, stays);
+        return;
+      case 'error':
+        toast.error(message, { ...stays, action: { label: 'Retry', onClick: onRetry } });
+        return;
+      case 'gone':
+        // The gone toast an edit refused for it would show: say it once, not twice.
+        toast.dismiss(SAVE_TOAST);
+        toast.error(message, {
+          ...stays,
+          id: GONE_TOAST,
+          ...(exit && { action: { label: exit.label, onClick: () => router.push(exit.href) } }),
+        });
+    }
+  });
+  useEffect(() => show(), [kind, message]);
+  // Closed, it has nothing more to say: what wasn't saved, onClosed says.
+  useEffect(() => () => void toast.dismiss(SAVE_TOAST), []);
 }
 
 /** The title, as an input that looks like it. Saves on Enter or blur; Escape reverts. */
