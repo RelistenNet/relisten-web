@@ -4,7 +4,6 @@ import Player from '@/player/PlayerBar';
 import { Toaster } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/base/shadcn/popover';
 import MainNavHeader from './MainNavHeader';
-import AndroidUpgradeNotification from './AndroidUpgradeNotification';
 import GlobalSearch from './GlobalSearch';
 import { CircleUserRoundIcon, SettingsIcon } from 'lucide-react';
 import SettingsPanel from './SettingsPanel';
@@ -98,7 +97,6 @@ export default function NavBar() {
         </div>
       </div>
       <ArtistTabs />
-      <AndroidUpgradeNotification />
     </>
   );
 }
