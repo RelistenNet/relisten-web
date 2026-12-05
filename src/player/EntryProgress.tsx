@@ -5,6 +5,7 @@ import { durationToHHMMSS } from '@/lib/utils';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { playSongRows, seek } from './commands';
+import { playableRange } from './queue/items';
 import {
   readPlayback,
   usePlayback,
@@ -62,9 +63,10 @@ export default function EntryProgress({
   });
   if (!duration) return null;
 
-  // What plays: a trimmed entry's range, else the file.
-  const first = start ?? 0;
-  const last = Math.min(end ?? duration, duration);
+  // What plays: a trimmed entry's range (as the queue plays it), else the file.
+  const range = playableRange(start, end, duration);
+  const first = range.start ?? 0;
+  const last = range.end ?? duration;
   const inRange = (time: number) => Math.min(last, Math.max(first, time));
   const playable = isCurrent || !!rows?.items.some((i) => i.key === queueKey);
   const go = (time: number) => {
@@ -77,7 +79,7 @@ export default function EntryProgress({
     return inRange(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * duration);
   };
   const shown = Math.round(dragging ?? (isCurrent ? second : first));
-  const trimmed = start !== undefined || end !== undefined;
+  const trimmed = range.start !== undefined || range.end !== undefined;
   const pct = (time: number) => `${(time / duration) * 100}%`;
   // Within 5% of the file's own ends there's no room outside the range for its time.
   const startEdge = first / duration < 0.05;
@@ -146,12 +148,12 @@ export default function EntryProgress({
               group-hover/seek:h-2 group-active/seek:h-2
             `}
             >
-              <RangeBand duration={duration} start={start} end={end} />
+              <RangeBand duration={duration} start={range.start} end={range.end} />
               {isCurrent && <BufferedRanges duration={duration} />}
               {(isCurrent || dragging !== null) && (
                 <div ref={fillRef} className="absolute inset-y-0 left-0 bg-accent" />
               )}
-              <OutsideRange duration={duration} start={start} end={end} />
+              <OutsideRange duration={duration} start={range.start} end={range.end} />
             </div>
           </div>
         </div>

@@ -50,6 +50,30 @@ describe('duplicateRequest', () => {
     expect(request.metadata.description).toBe(`Start [here](#entry=${b.entry_id}&t=2:00)`);
   });
 
+  it('keeps entries’ ranges and the crossfade, so a copy of chapters is chapters', () => {
+    const ranged: PlaylistSnapshotWire = {
+      ...snapshot,
+      metadata: { ...snapshot.metadata, crossfade_ms: 0 },
+      segments: [
+        {
+          segment_id: 'playlist_segment_1',
+          rank: 'a',
+          entries: [
+            { entry_id: A, track_id: 'track_1', rank: 'a', start_ms: null, end_ms: 214_000 },
+            { entry_id: B, track_id: 'track_1', rank: 'b', start_ms: 214_000, end_ms: null },
+          ],
+        },
+      ],
+    };
+    const request = duplicateRequest(ranged);
+    expect(request.metadata.crossfade_ms).toBe(0);
+    const [a, b] = request.segments[0].entries;
+    expect(a).toMatchObject({ track_id: 'track_1', end_ms: 214_000 });
+    expect(a).not.toHaveProperty('start_ms');
+    expect(b).toMatchObject({ track_id: 'track_1', start_ms: 214_000 });
+    expect(b).not.toHaveProperty('end_ms');
+  });
+
   it('shortens the name, not the suffix, to fit', () => {
     expect(copyName('x'.repeat(100))).toBe(`${'x'.repeat(95)} copy`);
   });

@@ -105,16 +105,22 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
   return {
     ...item,
     ...(row.queueKey && { key: row.queueKey }),
-    ...clip(row.start, row.end, item.duration),
+    ...playableRange(row.start, row.end, item.duration),
   };
 }
 
 /**
- * A range as the player takes it: an end past the file's end plays to the end,
- * and a range that leaves nothing to play (the catalog's length shorter than
- * the server knew) plays the whole file rather than failing.
+ * A range as the player takes it, in seconds: an end past the file's end plays
+ * to the end, and a range that leaves nothing to play (the catalog's length
+ * shorter than the server knew) plays the whole file rather than failing.
+ * Everything that shows a range (lengths, the scrubber) uses this, so it shows
+ * what plays.
  */
-function clip(start: number | undefined, end: number | undefined, duration: number | undefined) {
+export function playableRange(
+  start: number | undefined,
+  end: number | undefined,
+  duration: number | undefined
+): { start?: number; end?: number } {
   const last = end !== undefined && duration !== undefined && end >= duration ? undefined : end;
   if (start !== undefined && (last ?? duration ?? Infinity) <= start) return {};
   return {
