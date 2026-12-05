@@ -46,6 +46,7 @@ describe('showContext', () => {
       trackSlug: 'song-1',
       title: 'Song 1',
       duration: 301,
+      position: 1,
       venue: 'Barton Hall',
       mp3Url: 'https://archive.org/1.mp3',
     });

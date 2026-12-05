@@ -400,8 +400,17 @@ async function resolveTracks(trackIds: string[]): Promise<PlaylistCatalog> {
   const catalog: PlaylistCatalog = { tracks: {}, shows: {} };
   for (const { entities } of results) {
     for (const t of entities.tracks ?? []) {
-      const { id, sourceId, title, slug, duration, mp3Url } = toTrack(t);
-      catalog.tracks[id] = { id, sourceId, title, slug, duration, mp3Url, showId: t.show_id };
+      const { id, sourceId, title, slug, duration, position, mp3Url } = toTrack(t);
+      catalog.tracks[id] = {
+        id,
+        sourceId,
+        title,
+        slug,
+        duration,
+        position,
+        mp3Url,
+        showId: t.show_id,
+      };
     }
     for (const s of entities.shows ?? []) {
       const show = toShowSummary(s);

@@ -116,6 +116,7 @@ function trackItem(
     trackSlug: t.slug ?? '',
     title: t.title ?? '',
     ...(t.duration ? { duration: t.duration } : {}),
+    ...(t.position ? { position: t.position } : {}),
     ...(show.venue ? { venue: show.venue } : {}),
     mp3Url: t.mp3Url,
   };

@@ -26,8 +26,17 @@ export type QueueItem = {
   date: string;
   trackSlug: string;
   title: string;
-  /** Seconds. */
+  /** Seconds: the file's length. */
   duration?: number;
+  /** 1-based, within its tape: which track plays seamlessly after it (see joins.ts). */
+  position?: number;
+  /**
+   * A playlist entry's range, in seconds into the file: it plays from `start`
+   * (else the file's start) to `end` (else the file's end). Times everywhere
+   * outside the engine are file times, never clip times. docs/playlist-ranges.md.
+   */
+  start?: number;
+  end?: number;
   venue?: string;
   /** The file, as the API gives it (proxied when played; see proxyStreamUrl). */
   mp3Url: string;
@@ -48,6 +57,11 @@ export type QueueContext = {
    * listener's own playlist page included.
    */
   playlistId?: string;
+  /**
+   * Set for a playlist's context (own or public): seconds to crossfade between
+   * its entries where they don't join seamlessly; 0 is off. See joins.ts.
+   */
+  crossfade?: number;
 };
 
 export type QueueState = {

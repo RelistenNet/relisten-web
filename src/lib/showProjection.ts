@@ -13,7 +13,10 @@ import { sortSources, type SortableSource } from './sortSources';
  * A track row. The queue menu builds a queue item from it, so it keeps `mp3Url`;
  * its `sourceId` is the tape's id, so the menu takes that from the tape instead.
  */
-export type SongsTrack = Pick<Track, 'id' | 'slug' | 'title' | 'duration' | 'mp3Url' | 'songs'>;
+export type SongsTrack = Pick<
+  Track,
+  'id' | 'slug' | 'title' | 'duration' | 'position' | 'mp3Url' | 'songs'
+>;
 
 export type SongsSet = Pick<SourceSet, 'id' | 'name'> & { tracks: SongsTrack[] };
 
@@ -51,6 +54,7 @@ const songsTrack = (t: Track): SongsTrack => ({
   slug: t.slug,
   title: t.title,
   duration: t.duration,
+  position: t.position,
   mp3Url: t.mp3Url,
   ...(t.songs && { songs: t.songs }),
 });
