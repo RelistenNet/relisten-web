@@ -72,6 +72,8 @@ export type ArticleSlots = {
    * Edit menu instead of the queue menu.
    */
   cellMenu?: (row: PlaylistTrackGroupRow) => ReactNode;
+  /** In place of a track card's scrubber while its range is being set (Trim); undefined otherwise. */
+  trim?: (row: PlaylistTrackRow) => ReactNode | undefined;
   /**
    * A seam's control (the + on the rail): inserting text or tracks there. Drawn over
    * the seam's line, so it takes no room.
@@ -914,14 +916,16 @@ function TrackCell({
             )}
             {!row.venueName && row.location && <> · {row.location}</>}
           </span>
-          {/* While it plays: the scrubber, right under the track it's for. */}
-          <EntryProgress
-            queueKey={row.queueKey}
-            title={row.trackTitle ?? 'track'}
-            fallbackDuration={row.songDuration ?? undefined}
-            start={row.start}
-            end={row.end}
-          />
+          {/* The scrubber, right under the track it's for (or, trimming, the trim bar). */}
+          {slots?.trim?.(row) ?? (
+            <EntryProgress
+              queueKey={row.queueKey}
+              title={row.trackTitle ?? 'track'}
+              fallbackDuration={row.songDuration ?? undefined}
+              start={row.start}
+              end={row.end}
+            />
+          )}
           <Note id={row.id} blocks={row.prose} slots={slots} editHref={editHref} />
         </div>
       </TrackCardPlayer>

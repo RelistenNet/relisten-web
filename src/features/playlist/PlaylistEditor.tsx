@@ -7,8 +7,13 @@ import {
   EllipsisIcon,
   EllipsisVerticalIcon,
   GroupIcon,
+  ClockIcon,
   ListMusicIcon,
+  MergeIcon,
   PencilIcon,
+  ScissorsIcon,
+  SplitIcon,
+  XIcon,
   PlusIcon,
   TextIcon,
   Trash2Icon,
@@ -37,6 +42,7 @@ import {
 } from '@/domain/playlists';
 import cn from '@/lib/cn';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
+import { readPlayback, useQueue } from '@/player/hooks';
 import { TOASTER_ID } from '@/player/toasts';
 import {
   createDraftStore,
@@ -49,8 +55,13 @@ import {
 import { playlistTransport } from '@/playlists/transport';
 import { useDraft } from '@/playlists/useDraft';
 import type { PlaylistTrackGroupRow } from './blocks';
+import TrimBar from './TrimBar';
 import {
   hasProseOwner,
+  type Join,
+  joinAfter,
+  joinNext,
+  splitAt,
   insertText,
   insertTracks,
   moveEntry,
@@ -120,8 +131,11 @@ type TextField =
  */
 type AddingTracks = { kind: 'tracks'; after: string; into?: string };
 
-/** What's open: a text field, Add Tracks, or nothing. */
-type Editing = TextField | AddingTracks | null;
+/** A track card's range being set: its trim bar, in place of its scrubber. */
+type Trimming = { kind: 'trim'; id: string };
+
+/** What's open: a text field, Add Tracks, a trim bar, or nothing. */
+type Editing = TextField | AddingTracks | Trimming | null;
 
 /** Text sent from a field: where it was written, to reopen there if it's refused. */
 type Sent = { from: TextField; text: string };
@@ -634,8 +648,50 @@ export default function PlaylistEditor({
         }
         moveToGroup={(segmentId) => moveToGroup(row.id, segmentId)}
         groupName={groupName}
+        ranges={
+          row.kind === 'track'
+            ? {
+                trackId: row.track.id,
+                trimmed: row.start !== undefined || row.end !== undefined,
+                join: joinAfter(content, row.id)?.kind,
+                onTrim: () => setEditing({ kind: 'trim', id: row.id }),
+                onSet: (patch) =>
+                  apply([
+                    { operation_type: 'update_entry', payload: { entry_id: row.id, ...patch } },
+                  ]),
+                onSplit: (ms) => {
+                  const ops = splitAt(
+                    content,
+                    row.id,
+                    ms,
+                    (row.songDuration ?? 0) * 1000 || undefined
+                  );
+                  if (ops) apply(ops);
+                  else notify('Too close to the start or end to split there.');
+                },
+                onJoin: () => apply(joinNext(content, row.id) ?? []),
+              }
+            : undefined
+        }
       />
     ),
+
+    // Trim: the card's trim bar in place of its scrubber, each change saved as it's made.
+    trim: (row) =>
+      editing?.kind === 'trim' && editing.id === row.id ? (
+        <TrimBar
+          row={row}
+          onSave={({ startMs, endMs }) =>
+            apply([
+              {
+                operation_type: 'update_entry',
+                payload: { entry_id: row.id, start_ms: startMs, end_ms: endMs },
+              },
+            ])
+          }
+          onClose={() => setEditing(null)}
+        />
+      ) : undefined,
 
     // + Segment Text: the composer at a segment's end, into it (its end seam's Add Text to Segment).
     segmentText: ({ segmentId, after }) => setEditing({ kind: 'composer', after, into: segmentId }),
@@ -1371,7 +1427,9 @@ function CellMenu({
   moveToGroup,
   groupName,
   onRemove,
+  ranges,
 }: {
+  ranges?: RangeActions;
   row: PlaylistTrackGroupRow;
   groups: { id: string }[];
   hasNote: boolean;
@@ -1391,6 +1449,7 @@ function CellMenu({
       <MenuItem icon={ListMusicIcon} onClick={onAddTracksBelow}>
         Add Tracks Below
       </MenuItem>
+      {ranges && <RangeItems {...ranges} />}
       <MenuSeparator />
       <MoveItems moves={moves} onEdit={onEdit} />
       {groups.length > 0 && (
@@ -1414,6 +1473,60 @@ function CellMenu({
         Remove
       </MenuItem>
     </EditMenu>
+  );
+}
+
+/** A track card's range actions (docs/playlist-ranges.md), for its Edit menu. */
+type RangeActions = {
+  trackId: string;
+  trimmed: boolean;
+  /** How it meets the next clip of the same track in its segment, if one follows. */
+  join?: Join['kind'];
+  onTrim: () => void;
+  /** Sets or clears (null) its ends, in ms into the file, as one edit. */
+  onSet: (patch: { start_ms?: number | null; end_ms?: number | null }) => void;
+  onSplit: (ms: number) => void;
+  onJoin: () => void;
+};
+
+/**
+ * Trim, Clear Trim, and (with a clip of the same track after it) Merge with Next
+ * Chapter or Restore Skipped Part. While the track plays, in any form, its
+ * playhead is "now": Set Start/End to Now and Split Here use it.
+ */
+function RangeItems({ trackId, trimmed, join, onTrim, onSet, onSplit, onJoin }: RangeActions) {
+  const playing = useQueue((q) => q.current?.item.trackId === trackId);
+  const now = () => Math.round(readPlayback().currentTime * 1000);
+  return (
+    <>
+      <MenuSeparator />
+      <MenuItem icon={ScissorsIcon} onClick={onTrim}>
+        Trim…
+      </MenuItem>
+      {playing && (
+        <>
+          <MenuItem icon={ClockIcon} onClick={() => onSet({ start_ms: now() })}>
+            Set Start to Now
+          </MenuItem>
+          <MenuItem icon={ClockIcon} onClick={() => onSet({ end_ms: now() })}>
+            Set End to Now
+          </MenuItem>
+          <MenuItem icon={SplitIcon} onClick={() => onSplit(now())}>
+            Split Here
+          </MenuItem>
+        </>
+      )}
+      {trimmed && (
+        <MenuItem icon={XIcon} onClick={() => onSet({ start_ms: null, end_ms: null })}>
+          Clear Trim
+        </MenuItem>
+      )}
+      {(join === 'seam' || join === 'skip') && (
+        <MenuItem icon={MergeIcon} onClick={onJoin}>
+          {join === 'seam' ? 'Merge with Next Chapter' : 'Restore Skipped Part'}
+        </MenuItem>
+      )}
+    </>
   );
 }
 

@@ -299,3 +299,119 @@ export function moveSegmentBy(
         : { segment_id: segmentId, after_segment_id: neighbor.id },
   };
 }
+
+// ---- Ranges (docs/playlist-ranges.md) ----------------------------------------
+// Chapters, skips and replays aren't stored: they're neighbouring entries of one
+// track, and how their ranges meet says which. These make and undo them, each
+// as one edit (the store sends an edit's operations in one batch, which the
+// server applies whole), so neither side of a seam is ever saved alone.
+
+/** The shortest range the server takes (RelistenApi PlaylistValidation.MinimumRangeMs). */
+const MIN_RANGE_MS = 5000;
+
+/** A track entry's range in ms: absent ends are the file's (end: its length, if known). */
+function rangeMs(entry: { startMs?: number; endMs?: number }, durationMs?: number) {
+  return { start: entry.startMs ?? 0, end: entry.endMs ?? durationMs };
+}
+
+/**
+ * Splits a track entry at `atMs` into the file: it ends there, and a new entry of
+ * the same track, in the same segment right after it, plays on from there to
+ * where it ended. Null if either side would be under 5 s (or `atMs` is outside
+ * the range, or the entry isn't a track).
+ */
+export function splitAt(
+  content: PlaylistContent,
+  entryId: string,
+  atMs: number,
+  durationMs?: number,
+  newId: NewId = newTypeId
+): PlaylistOp[] | null {
+  return cutOut(content, entryId, atMs, atMs, durationMs, newId);
+}
+
+/**
+ * Cuts `fromMs`–`toMs` out of a track entry: it ends at `fromMs`, and a new entry
+ * of the same track, right after it, plays from `toMs` to where it ended. Null if
+ * the cut isn't inside the range or leaves either side under 5 s.
+ */
+export function cutOut(
+  content: PlaylistContent,
+  entryId: string,
+  fromMs: number,
+  toMs: number,
+  durationMs?: number,
+  newId: NewId = newTypeId
+): PlaylistOp[] | null {
+  const found = findEntry(content, entryId);
+  const trackId = found?.entry.trackId;
+  if (!found || !trackId || toMs < fromMs) return null;
+  const { entry, segment } = found;
+  const { start, end } = rangeMs(entry, durationMs);
+  if (fromMs - start < MIN_RANGE_MS) return null;
+  if (end !== undefined && end - toMs < MIN_RANGE_MS) return null;
+  const from = Math.round(fromMs);
+  const to = Math.round(toMs);
+  return [
+    { operation_type: 'update_entry', payload: { entry_id: entry.id, end_ms: from } },
+    {
+      operation_type: 'insert_entries',
+      payload: {
+        segment_id: segment.id,
+        after_entry_id: entry.id,
+        entries: [
+          {
+            entry_id: newId('playlist_entry'),
+            track_id: trackId,
+            start_ms: to,
+            ...(entry.endMs !== undefined && { end_ms: entry.endMs }),
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/** How a track entry meets the next track entry of its segment, when that's the same track. */
+export type Join = { next: string; kind: 'seam' | 'skip' | 'replay' };
+
+/**
+ * The next track entry in `entryId`'s segment (text between them doesn't count),
+ * if it plays the same track, and how their ranges meet there: a seam (they
+ * meet), a skip (a gap) or a replay (they overlap). Null otherwise.
+ */
+export function joinAfter(content: PlaylistContent, entryId: string): Join | null {
+  const found = findEntry(content, entryId);
+  if (!found?.entry.trackId) return null;
+  const next = found.segment.entries.slice(found.entryIndex + 1).find((e) => e.trackId !== null);
+  if (!next || next.trackId !== found.entry.trackId || found.entry.endMs === undefined) return null;
+  const end = found.entry.endMs;
+  const start = next.startMs ?? 0;
+  return { next: next.id, kind: end === start ? 'seam' : end < start ? 'skip' : 'replay' };
+}
+
+/**
+ * Joins a track entry with the next one of the same track (Merge, at a seam;
+ * Restore Skipped Part, at a skip): it plays on to where the next one ended,
+ * and the next one goes, its note added to this one's so nothing written is
+ * lost. Null when there's nothing to join (see joinAfter) or at a replay, where
+ * one range can't play both.
+ */
+export function joinNext(content: PlaylistContent, entryId: string): PlaylistOp[] | null {
+  const join = joinAfter(content, entryId);
+  const entry = findEntry(content, entryId)?.entry;
+  const next = join && findEntry(content, join.next)?.entry;
+  if (!join || join.kind === 'replay' || !entry || !next) return null;
+  const notes = [entry.description, next.description].filter(Boolean).join('\n\n');
+  return [
+    {
+      operation_type: 'update_entry',
+      payload: {
+        entry_id: entry.id,
+        end_ms: next.endMs ?? null,
+        ...(next.description && { description: notes }),
+      },
+    },
+    { operation_type: 'delete_entry', payload: { entry_id: next.id } },
+  ];
+}
