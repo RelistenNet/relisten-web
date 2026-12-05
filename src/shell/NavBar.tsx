@@ -57,7 +57,7 @@ export default function NavBar() {
 
         <div
           className="
-            flex h-full items-center gap-0.5 justify-self-end text-sm font-medium
+            flex h-full items-center gap-0.5 justify-self-end text-sm font-medium max-xl:gap-2
             max-lg:col-start-3 max-lg:row-start-1
           "
         >
@@ -66,7 +66,7 @@ export default function NavBar() {
           <SiteMenu
             signedIn={signedIn}
             blogHasNew={blogHasNew}
-            className="nav-btn ml-2 cursor-pointer gap-1 xl:ml-0"
+            className="nav-btn cursor-pointer gap-1 max-xl:order-last"
           />
 
           <span aria-hidden="true" className="mx-1.5 h-4 w-px bg-hairline max-xl:hidden" />
@@ -82,7 +82,7 @@ export default function NavBar() {
               {account.label}
             </Link>
           )}
-          {/* At every width: the Site menu holds links only. */}
+          {/* At every width: the Site menu holds links only. Below xl, the menu comes after it. */}
           <Popover align="end" sideOffset={4}>
             <PopoverTrigger aria-label="Settings" className="nav-btn cursor-pointer">
               <SettingsIcon className="size-4" aria-hidden="true" />
