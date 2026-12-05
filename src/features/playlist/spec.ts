@@ -33,6 +33,9 @@ export type PlaylistTrackRow = ShowRow &
     /** The entry id again: a playlist can repeat a track, so entries are queued by entry. */
     queueKey: string;
     track: NonNullable<ShowRow['track']>;
+    /** The entry's range, in seconds into the file; absent for its start or end. */
+    start?: number;
+    end?: number;
   };
 
 /** A text block, or a track the catalog doesn't have (anymore). Shown, never dropped. */

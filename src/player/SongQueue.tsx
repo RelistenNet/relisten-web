@@ -9,6 +9,8 @@ type SongQueue = {
   items: QueueItem[];
   /** A public playlist's id: plays of these rows are credited to it (QueueContext.playlistId). */
   playlistId?: string;
+  /** A playlist's rows (own or public): its crossfade, in seconds (QueueContext.crossfade). */
+  crossfade?: number;
 };
 
 const SongQueueContext = createContext<SongQueue | null>(null);

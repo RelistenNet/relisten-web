@@ -172,7 +172,12 @@ export default function PlaylistArticle({
 
   return (
     // The whole article shares the queue: a timestamp in any prose plays from it.
-    <SongQueueProvider label={view.name} items={items} playlistId={publicPlaylistId}>
+    <SongQueueProvider
+      label={view.name}
+      items={items}
+      playlistId={publicPlaylistId}
+      crossfade={view.crossfade}
+    >
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>
         <article className="detail-page flex flex-col gap-6">

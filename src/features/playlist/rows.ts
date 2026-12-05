@@ -1,4 +1,8 @@
-import type { PlaylistContent } from '@/domain/playlists';
+import {
+  DEFAULT_CROSSFADE_MS,
+  type PlaylistContent,
+  type PlaylistContentEntry,
+} from '@/domain/playlists';
 import { plainBlocks } from '@/lib/guideMarkdown/plain';
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
 import type { PlaylistRow, PlaylistTrackRow } from './spec';
@@ -10,7 +14,16 @@ import type { PlaylistRow, PlaylistTrackRow } from './spec';
 /** A track's row, without the entry it's in (a playlist can hold a track twice). */
 type ResolvedTrack = Omit<
   PlaylistTrackRow,
-  'id' | 'position' | 'segmentId' | 'description' | 'prose' | 'segment' | 'kind' | 'queueKey'
+  | 'id'
+  | 'position'
+  | 'segmentId'
+  | 'description'
+  | 'prose'
+  | 'segment'
+  | 'kind'
+  | 'queueKey'
+  | 'start'
+  | 'end'
 >;
 
 /** What the server looked up: catalog tracks by track id, and sanitized prose by owner id. */
@@ -36,8 +49,10 @@ export type PlaylistView = {
   rows: PlaylistRow[];
   /** Playable tracks. */
   trackCount: number;
-  /** Seconds, over the tracks the catalog has. */
+  /** Seconds, over the tracks the catalog has: what each plays (its range). */
   duration: number;
+  /** Seconds to crossfade where entries don't join seamlessly (QueueContext.crossfade). */
+  crossfade: number;
   /** What the server hasn't rendered or looked up yet (see `unresolved`). */
   unresolved: Unresolved;
 };
@@ -129,8 +144,10 @@ export function playlistView(content: PlaylistContent, resolved: PlaylistResolve
           ...(lookingUp.has(entry.trackId) && { pending: true }),
         });
       else {
-        duration += track.songDuration ?? 0;
-        rows.push({ ...track, ...fields, kind: 'track', queueKey: entry.id });
+        const range = rangeOf(entry);
+        const length = track.songDuration ?? 0;
+        duration += Math.max(0, (range.end ?? length) - (range.start ?? 0));
+        rows.push({ ...track, ...fields, ...range, kind: 'track', queueKey: entry.id });
       }
     }
   }
@@ -140,6 +157,15 @@ export function playlistView(content: PlaylistContent, resolved: PlaylistResolve
     rows,
     trackCount: rows.filter((r) => r.kind === 'track').length,
     duration,
+    crossfade: (content.crossfadeMs ?? DEFAULT_CROSSFADE_MS) / 1000,
     unresolved: pending,
+  };
+}
+
+/** An entry's range in seconds, as a row holds it: absent ends left out. */
+function rangeOf(entry: PlaylistContentEntry): { start?: number; end?: number } {
+  return {
+    ...(entry.startMs !== undefined && { start: entry.startMs / 1000 }),
+    ...(entry.endMs !== undefined && { end: entry.endMs / 1000 }),
   };
 }

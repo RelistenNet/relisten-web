@@ -73,6 +73,29 @@ const playlist: PlaylistContent = {
 describe('playlistView', () => {
   const view = playlistView(playlist, catalog, artists);
 
+  it('counts what each entry plays, and gives the playlist’s crossfade in seconds', () => {
+    expect(view.duration).toBe(1200);
+    expect(view.crossfade).toBe(4);
+    const trimmed: PlaylistContent = {
+      ...playlist,
+      crossfadeMs: 2500,
+      segments: [
+        { id: 'seg_1', entries: [{ id: 'entry_1', trackId: 'track_a', startMs: 120_000 }] },
+        {
+          id: 'seg_2',
+          entries: [{ id: 'entry_3', trackId: 'track_a', startMs: 60_000, endMs: 90_000 }],
+        },
+      ],
+    };
+    const ranged = playlistView(trimmed, catalog, artists);
+    expect(ranged.duration).toBe(480 + 30);
+    expect(ranged.crossfade).toBe(2.5);
+    expect(ranged.rows.filter(isTrackRow).map((r) => songRowItem(r))).toMatchObject([
+      { key: 'entry_1', start: 120 },
+      { key: 'entry_3', start: 60, end: 90 },
+    ]);
+  });
+
   it('keeps every entry in order: tracks, text and unavailable tracks', () => {
     expect(view.rows.map((r) => [r.id, r.kind, r.position])).toEqual([
       ['entry_1', 'track', 1],
