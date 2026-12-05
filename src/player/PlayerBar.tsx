@@ -6,7 +6,7 @@ import { browser } from 'react-dom';
 
 import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
-import OutsideRange from './OutsideRange';
+import OutsideRange, { RangeBand } from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
 import {
   useCurrentItem,
@@ -87,6 +87,7 @@ function Progress({ fallback, start, end }: { fallback?: number; start?: number;
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
     >
+      <RangeBand duration={duration} start={start} end={end} />
       <BufferedRanges duration={duration} />
       <div ref={fillRef} className="absolute bottom-0 left-0 h-1 bg-accent" />
       <OutsideRange duration={duration} start={start} end={end} />

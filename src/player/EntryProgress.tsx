@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { durationToHHMMSS } from '@/lib/utils';
 import BufferedRanges from './BufferedRanges';
-import OutsideRange from './OutsideRange';
+import OutsideRange, { RangeBand } from './OutsideRange';
 import { seek } from './commands';
 import {
   readPlayback,
@@ -110,6 +110,7 @@ export default function EntryProgress({
           group-hover/seek:h-1 group-focus-visible/seek:h-1 group-active/seek:h-1
         `}
       >
+        <RangeBand duration={duration} start={range.start} end={range.end} />
         <BufferedRanges duration={duration} />
         <div ref={fillRef} className="relative h-full bg-accent" />
         <OutsideRange duration={duration} start={range.start} end={range.end} />

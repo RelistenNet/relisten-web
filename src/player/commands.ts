@@ -114,6 +114,17 @@ export function playSongRows({
 }
 
 /**
+ * Play a trimmed playlist entry's whole track, on its own (Play Full Track). It's
+ * keyed by its track, as a song page's row is, so gapless loads it afresh
+ * rather than keeping the entry's clip.
+ */
+export function playFullTrack(item: QueueItem): void {
+  const { start: _start, end: _end, playlistId: _playlistId, ...rest } = item;
+  const whole: QueueItem = { ...rest, key: item.trackId };
+  playSongRows({ items: [whole], label: item.title, startKey: whole.key });
+}
+
+/**
  * Play a track a track list shows, from the tape the list holds. The URL
  * follows: on the show's pages that is the whole effect of the click, even
  * when the track is already current (playShow leaves it alone).

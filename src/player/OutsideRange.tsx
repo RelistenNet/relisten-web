@@ -9,6 +9,32 @@ const percent = (seconds: number, duration: number) =>
 const ignore = (e: PointerEvent) => e.stopPropagation();
 
 /**
+ * The part of a scrubber's file its entry plays, as a darker band along the
+ * track, so the range's end shows where the bar is still empty. Place it in
+ * the track before the fill (and OutsideRange after it).
+ */
+export function RangeBand({
+  duration,
+  start,
+  end,
+}: {
+  duration: number;
+  start?: number;
+  end?: number;
+}) {
+  if (!duration || (start === undefined && end === undefined)) return null;
+  const from = percent(start ?? 0, duration);
+  const to = percent(end ?? duration, duration);
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-y-0 bg-text-primary/20"
+      style={{ left: `${from}%`, width: `${to - from}%` }}
+    />
+  );
+}
+
+/**
  * Dims the parts of a scrubber's file outside its entry's range (a playlist
  * entry's trim), over the fill, and takes presses there so they don't seek.
  * Seeks that still land outside (a drag released there) the engine keeps
@@ -24,7 +50,7 @@ export default function OutsideRange({
   end?: number;
 }) {
   if (!duration) return null;
-  const className = 'absolute inset-y-0 cursor-default bg-surface/75';
+  const className = 'absolute inset-y-0 cursor-default bg-surface/60';
   return (
     <>
       {start !== undefined && start > 0 && (
