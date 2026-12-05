@@ -331,7 +331,7 @@
   }
 }
 
-/* The nav bar's height, for what sticks or floats below it. Below lg a playing
+/* The nav bar's height, for what sticks below it. Below lg a playing
    track's player takes a second 50px row (NavBar). */
 :root {
   --nav-height: 50px;
@@ -340,6 +340,12 @@
   :root:has(.navigation [data-player-active]) {
     --nav-height: 100px;
   }
+}
+
+/* sonner's toasts are list items: not the base layer's indented ones (li, above),
+   which below 600px, where a toast spans the screen, push it off the right edge. */
+[data-sonner-toast] {
+  margin-left: 0;
 }
 
 /* ── Browse column wrappers ──
