@@ -1,4 +1,5 @@
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
+import { playableRange } from '@/player/queue/items';
 import type { ShowRow } from '@/ui/shows/rows';
 
 // A playlist's entries in authored order, as rows the page lays out (blocks.ts).
@@ -56,6 +57,8 @@ export const isTrackRow = (r: PlaylistRow): r is PlaylistTrackRow => r.kind === 
 export function playedLength(
   row: Pick<PlaylistTrackRow, 'start' | 'end' | 'songDuration'>
 ): number | undefined {
-  const end = row.end ?? row.songDuration ?? undefined;
-  return end === undefined ? undefined : Math.max(0, end - (row.start ?? 0));
+  const duration = row.songDuration ?? undefined;
+  const range = playableRange(row.start, row.end, duration);
+  const end = range.end ?? duration;
+  return end === undefined ? undefined : Math.max(0, end - (range.start ?? 0));
 }

@@ -6,6 +6,7 @@ import { durationToHHMMSS } from '@/lib/utils';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { playSongRows, seek } from './commands';
+import { playableRange } from './queue/items';
 import {
   readPlayback,
   usePlayback,
@@ -84,10 +85,11 @@ export default function EntryProgress({
   });
   if (!duration) return null;
 
-  // What plays: a trimmed entry's range, else the file. While an end is being
-  // dragged, the range drawn is where it would be.
-  const first = start ?? 0;
-  const last = Math.min(end ?? duration, duration);
+  // What plays: a trimmed entry's range (as the queue plays it), else the file.
+  // While an end is being dragged, the range drawn is where it would be.
+  const range = playableRange(start, end, duration);
+  const first = range.start ?? 0;
+  const last = range.end ?? duration;
   const shownFirst = trimming?.which === 'start' ? trimming.time : first;
   const shownLast = trimming?.which === 'end' ? trimming.time : last;
   const inRange = (t: number) => Math.min(last, Math.max(first, t));
