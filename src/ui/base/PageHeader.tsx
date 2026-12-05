@@ -121,12 +121,17 @@ export default function PageHeader({
 }
 
 /**
- * Key numbers in a row, split by hairlines; two columns on narrow screens.
- * Values carry the contrast, so no cards.
+ * Key numbers in a row, split by hairlines; on narrow screens two columns, one at
+ * each edge. Values carry the contrast, so no cards.
  */
 function StatList({ items }: { items: StatItem[] }) {
   return (
-    <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:w-auto sm:flex-wrap sm:gap-x-0">
+    <dl
+      className="
+        grid w-full grid-cols-[repeat(2,auto)] justify-between gap-x-6 gap-y-3
+        sm:flex sm:w-auto sm:flex-wrap sm:gap-x-0
+      "
+    >
       {items.map((item, i) => (
         <div
           key={item.label}

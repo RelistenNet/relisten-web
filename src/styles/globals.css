@@ -482,6 +482,8 @@
   --spacing-flow-indent: calc(
     1px + var(--spacing-card-x) + var(--spacing-play-button) + var(--spacing-card-gap)
   );
+  /* Where the writing between cards starts: at the titles, except on phones (below). */
+  --spacing-prose-indent: var(--spacing-flow-indent);
   /* The author's longer writing: about 65 characters a line. */
   --spacing-measure: 65ch;
   /* The rail: its column (from md up it hangs in the margin), its 1px line in the
@@ -493,6 +495,14 @@
   --spacing-dot-y: calc(1px + var(--spacing-card-y) + var(--spacing-play-button) / 2);
   /* Half an editor seam's + (its 24px hit target), on the rail (PlaylistArticle). */
   --spacing-seam: 12px;
+}
+
+/* On phones, the rail beside it and the titles' indent leave the writing too little
+   room: it starts where a card's play button does. */
+@media (max-width: 639px) {
+  :root {
+    --spacing-prose-indent: calc(1px + var(--spacing-card-x));
+  }
 }
 
 /* A card the dragged track would be grouped with (its row is the drop target). */
