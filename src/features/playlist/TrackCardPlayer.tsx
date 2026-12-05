@@ -2,8 +2,6 @@
 
 import type { ReactNode } from 'react';
 import type { PlayableTrack } from '@/domain/types';
-import EntryProgress from '@/player/EntryProgress';
-import { useQueue } from '@/player/hooks';
 import { useEntryElapsed } from '@/player/useEntryElapsed';
 import PlayTrackButton, { PlayTrackRow } from '@/player/PlayTrackButton';
 import QueueButtons from '@/player/QueueButtons';
@@ -26,7 +24,6 @@ export default function TrackCardPlayer({
   entry,
   name,
   length,
-  fileLength = length,
   menu,
   children,
 }: {
@@ -35,8 +32,6 @@ export default function TrackCardPlayer({
   name: string;
   /** Seconds the entry plays (its range, else the track), under the play button. */
   length?: number;
-  /** The file's length, at the progress bar's end while it plays: the bar is the whole file. */
-  fileLength?: number;
   /** The editor's menu in the queue menu's place. */
   menu?: ReactNode;
   children: ReactNode;
@@ -52,8 +47,7 @@ export default function TrackCardPlayer({
         <ElapsedOrLength queueKey={entry.queueKey} length={length} />
       </div>
       {children}
-      {/* Stretched to the card's height, for the length at its foot while it plays. */}
-      <div className="relative shrink-0 self-stretch">
+      <div className="shrink-0 self-start">
         <div className="flex items-center gap-1">
           {entry.track.mp3Url && (
             <QueueButtons
@@ -78,15 +72,6 @@ export default function TrackCardPlayer({
             />
           )}
         </div>
-        <PlayingLength queueKey={entry.queueKey} length={fileLength} />
-      </div>
-      {/* Clipped to the card's corners. Only the scrubber takes pointer events. */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-        <EntryProgress
-          queueKey={entry.queueKey}
-          title={entry.track.title ?? 'track'}
-          fallbackDuration={entry.track.duration ?? undefined}
-        />
       </div>
     </>
   );
@@ -106,17 +91,6 @@ function ElapsedOrLength({ queueKey, length }: { queueKey: string; length?: numb
       )}
     >
       {elapsed === null ? fmt(length) : durationToHHMMSS(elapsed)}
-    </span>
-  );
-}
-
-/** While it's the current track, the file's length at the card's foot, at the progress bar's end. */
-function PlayingLength({ queueKey, length }: { queueKey: string; length?: number }) {
-  const isCurrent = useQueue((q) => q.current?.key === queueKey);
-  if (!isCurrent) return null;
-  return (
-    <span className="absolute right-1.5 bottom-0 text-xs leading-tight whitespace-nowrap text-text-muted tabular-nums">
-      {fmt(length)}
     </span>
   );
 }
