@@ -3,6 +3,8 @@
 import { Link, usePendingNavigation, useRouter } from '@timber-js/app/client';
 import {
   ArrowDownIcon,
+  AudioWaveformIcon,
+  CheckIcon,
   ArrowUpIcon,
   EllipsisIcon,
   EllipsisVerticalIcon,
@@ -35,6 +37,7 @@ import {
 import { toast } from 'sonner';
 import { applyOp, PlaylistOpError } from '@/domain/playlistOps';
 import {
+  DEFAULT_CROSSFADE_MS,
   PLAYLIST_NAME_MAX,
   type PlaylistContent,
   PlaylistName,
@@ -856,6 +859,12 @@ export default function PlaylistEditor({
             Add Description
           </button>
         )}
+        <CrossfadeMenu
+          ms={content.crossfadeMs ?? DEFAULT_CROSSFADE_MS}
+          onChange={(ms) =>
+            apply([{ operation_type: 'update_metadata', payload: { crossfade_ms: ms } }])
+          }
+        />
         <button type="button" onClick={undo} disabled={!state.canUndo} className={TOOL}>
           <UndoIcon className="size-4" aria-hidden />
           Undo
@@ -923,6 +932,38 @@ const FIELD_LABEL: Record<ProseOwner['kind'], string> = {
   text: 'Text',
   note: 'Track note',
 };
+
+/** The crossfades offered: Off, and a few lengths (the server takes 0–12 s). */
+const CROSSFADES_MS = [0, 2000, 4000, 8000];
+
+const crossfadeLabel = (ms: number) => (ms ? `${ms / 1000} s` : 'Off');
+
+/**
+ * The playlist's crossfade: how long joins that aren't seamless fade
+ * (docs/playlist-ranges.md). Seamless joins, a chapter's seam or a set's segue,
+ * never fade.
+ */
+function CrossfadeMenu({ ms, onChange }: { ms: number; onChange: (ms: number) => void }) {
+  return (
+    <MenuRoot>
+      <MenuTrigger className={TOOL} aria-label={`Crossfade: ${crossfadeLabel(ms)}`}>
+        <AudioWaveformIcon className="size-4" aria-hidden />
+        Crossfade: {crossfadeLabel(ms)}
+      </MenuTrigger>
+      <MenuContent align="end">
+        {CROSSFADES_MS.map((option) => (
+          <MenuItem
+            key={option}
+            icon={option === ms ? CheckIcon : undefined}
+            onClick={() => onChange(option)}
+          >
+            {crossfadeLabel(option)}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </MenuRoot>
+  );
+}
 
 const TOOL = `
   inline-flex items-center gap-1.5 rounded-lg border border-hairline px-2.5 py-1.5 text-sm
