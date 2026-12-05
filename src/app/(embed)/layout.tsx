@@ -9,10 +9,7 @@ import { TOASTER_ID } from '@/player/toasts';
 export default async function EmbedLayout({ children }: { children: ReactNode }) {
   return (
     <TooltipThemeProvider theme="light">
-      <Flex
-        column
-        className="embed-force-light h-[calc(100dvh-var(--preview-banner-height,0px))] bg-white"
-      >
+      <Flex column className="embed-force-light h-dvh bg-white">
         <Toaster id={TOASTER_ID} position="top-center" offset="54px" richColors closeButton />
         <EmbedHeader />
         <div className="flex h-[50px] min-h-[50px] items-center justify-center border-b border-gray-300 bg-white">
