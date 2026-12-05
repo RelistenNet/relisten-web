@@ -134,6 +134,21 @@ describe('createDraftStore', () => {
     expect(store.getState().content).toBe(edited);
   });
 
+  it('shows a range or crossfade edit at once, and keeps it through the save', async () => {
+    const server = fakeServer();
+    const store = createDraftStore(content, { transport: server.transport, newId: ids() });
+    store.edit(op('update_entry', { entry_id: 'e1', start_ms: 60_000, end_ms: 120_000 }));
+    expect(store.getState().content.segments[0].entries[0]).toMatchObject({
+      startMs: 60_000,
+      endMs: 120_000,
+    });
+    store.edit(op('update_metadata', { crossfade_ms: 0 }));
+    expect(store.getState().content.crossfadeMs).toBe(0);
+    const edited = store.getState().content;
+    await settle();
+    expect(store.getState().content).toBe(edited);
+  });
+
   it('sends a text edit at once, as its own undo step', async () => {
     const server = fakeServer();
     const store = createDraftStore(content, { transport: server.transport, newId: ids() });
