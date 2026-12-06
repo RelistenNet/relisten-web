@@ -360,39 +360,64 @@ function unqueued(state: QueueState, items: QueueItem[]): QueueItem[] {
   });
 }
 
+/** A playlist entry as the queue takes it in: its track, and its range in seconds into the file. */
+export type PlaylistEntryRange = { entryId: string; trackId: string; start?: number; end?: number };
+
 /**
  * The queue's copies of a playlist's entries brought up to date with the
- * playlist as it now is (`items`: its playable entries, in order; an edit, an
- * undo, a save coming back):
+ * playlist as it now is (`entries`: its track entries, in order; an edit, an
+ * undo, a save coming back). It takes the playlist's content alone, not its
+ * page's rows, so the draft store can call it on every change:
  *
- * - each of its entries takes its range now, wherever it is in the queue
- *   (the context, Next up, or playing; entry ids are unique, so an entry
- *   queued from it into another playlist's context too);
+ * - each of its entries takes its range now (as the queue plays it), wherever
+ *   it is in the queue (the context, Next up, or playing; entry ids are
+ *   unique, so an entry queued from it into another playlist's context too);
  * - if the context was played from it, the context takes its shape: an entry
  *   it no longer has leaves (unless it's playing; the cursor moves back to the
- *   entry before it), an entry new to it (a split's second part) goes in after
- *   the entry before it in the playlist (unless the listener had removed it),
- *   and it takes its crossfade. The queue's own order is kept, and entries
- *   queued from elsewhere stay.
+ *   entry before it), an entry new to it goes in after the entry before it in
+ *   the playlist (unless the listener had removed it), and it takes its
+ *   crossfade. A new entry is made from a queued copy of its track (a split's
+ *   second part always has one); one whose track isn't in the queue (a track
+ *   just added) joins the next time the playlist is played. The queue's own
+ *   order is kept, and entries queued from elsewhere stay.
  *
  * The same state when nothing changed.
  */
 export function refreshPlaylist(
   state: QueueState,
   playlist: string,
-  items: readonly QueueItem[],
+  entries: readonly PlaylistEntryRange[],
   crossfade?: number
 ): QueueState {
-  const fresh = new Map(items.flatMap((i) => (i.entryId ? [[i.entryId, i] as const] : [])));
+  const fresh = new Map(entries.map((e) => [e.entryId, e] as const));
+  const withRange = (item: QueueItem, entry: PlaylistEntryRange): QueueItem => {
+    const range = playableRange(entry.start, entry.end, item.duration);
+    if (range.start === item.start && range.end === item.end) return item;
+    const { start: _start, end: _end, ...rest } = item;
+    return { ...rest, ...range };
+  };
   const update = (item: QueueItem): QueueItem => {
     const now = item.entryId ? fresh.get(item.entryId) : undefined;
-    if (!now || (now.start === item.start && now.end === item.end)) return item;
-    const { start: _start, end: _end, ...rest } = item;
-    return {
-      ...rest,
-      ...(now.start !== undefined && { start: now.start }),
-      ...(now.end !== undefined && { end: now.end }),
-    };
+    return now ? withRange(item, now) : item;
+  };
+  const queued = [
+    ...(state.context?.items ?? []),
+    ...state.upNext,
+    ...(state.current ? [state.current.item] : []),
+  ];
+  /** A new entry as a queue item, from a queued copy of its track; null without one. */
+  const made = (entry: PlaylistEntryRange): QueueItem | null => {
+    const like = queued.find((q) => q.trackId === entry.trackId);
+    if (!like) return null;
+    const {
+      key: _key,
+      entryId: _entryId,
+      start: _start,
+      end: _end,
+      playlistId: _playlistId,
+      ...track
+    } = like;
+    return withRange({ ...track, key: entry.entryId, entryId: entry.entryId }, entry);
   };
 
   let { context, cursor } = state;
@@ -413,15 +438,21 @@ export function refreshPlaylist(
       else if (cursor === item.key) cursor = next.at(-1)?.key ?? null;
     }
     if (ours) {
-      items.forEach((item, at) => {
-        if (!item.entryId || known.has(item.entryId) || next.some((n) => n.key === item.key))
-          return;
-        const before = items.slice(0, at).findLast((p) => next.some((n) => n.key === p.key));
-        const index = before ? next.findIndex((n) => n.key === before.key) + 1 : 0;
+      entries.forEach((entry, at) => {
+        if (known.has(entry.entryId) || next.some((n) => n.key === entry.entryId)) return;
+        const item = made(entry);
+        if (!item) return;
+        const before = entries.slice(0, at).findLast((p) => next.some((n) => n.key === p.entryId));
+        const index = before ? next.findIndex((n) => n.key === before.entryId) + 1 : 0;
         next = [...next.slice(0, index), item, ...next.slice(index)];
       });
     }
-    const entryIds = ours ? items.flatMap((i) => i.entryId ?? []) : context.entryIds;
+    // Known: what it has now, less what's waiting to join (it isn't in the queue yet).
+    const entryIds = ours
+      ? entries.flatMap((e) =>
+          known.has(e.entryId) || next.some((n) => n.entryId === e.entryId) ? [e.entryId] : []
+        )
+      : context.entryIds;
     const same =
       next.length === context.items.length &&
       next.every((n, i) => n === context?.items[i]) &&
@@ -443,4 +474,24 @@ export function refreshPlaylist(
     upNext.every((u, i) => u === state.upNext[i]) &&
     current?.item === state.current?.item;
   return unchanged ? state : { ...state, context, cursor, upNext, current };
+}
+
+/**
+ * A range as the player takes it, in seconds: an end past the file's end plays
+ * to the end, and a range that leaves nothing to play (the catalog's length
+ * shorter than the server knew) plays the whole file rather than failing.
+ * Everything that shows a range (lengths, the scrubber) uses this, so it shows
+ * what plays.
+ */
+export function playableRange(
+  start: number | undefined,
+  end: number | undefined,
+  duration: number | undefined
+): { start?: number; end?: number } {
+  const last = end !== undefined && duration !== undefined && end >= duration ? undefined : end;
+  if (start !== undefined && (last ?? duration ?? Infinity) <= start) return {};
+  return {
+    ...(start !== undefined && start > 0 && { start }),
+    ...(last !== undefined && { end: last }),
+  };
 }

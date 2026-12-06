@@ -19,6 +19,7 @@ import {
   move,
   playContext,
   playNext,
+  type PlaylistEntryRange,
   refreshPlaylist,
   remove,
   type QueueItem,
@@ -43,7 +44,12 @@ export type PlayerEvent =
   | { type: 'MOVE'; key: string; after: string | null }
   | { type: 'REMOVE'; key: string }
   /** A playlist changed (an edit): its entries in the queue take it in (refreshPlaylist). */
-  | { type: 'REFRESH_PLAYLIST'; playlist: string; items: QueueItem[]; crossfade?: number };
+  | {
+      type: 'REFRESH_PLAYLIST';
+      playlist: string;
+      entries: PlaylistEntryRange[];
+      crossfade?: number;
+    };
 
 export const initialPlayer: PlayerState = { mode: 'booting', queue: emptyQueue };
 
@@ -85,7 +91,9 @@ export function playerTransition(state: PlayerState, event: PlayerEvent): Player
     case 'REMOVE':
       return withQueue(remove(state.queue, event.key));
     case 'REFRESH_PLAYLIST':
-      return withQueue(refreshPlaylist(state.queue, event.playlist, event.items, event.crossfade));
+      return withQueue(
+        refreshPlaylist(state.queue, event.playlist, event.entries, event.crossfade)
+      );
     default:
       // Events from outside the app's types (devtools, an older client) mustn't wipe the state.
       return state;

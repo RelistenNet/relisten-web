@@ -6,7 +6,7 @@
 import { href } from '@timber-js/app/routes';
 import type { PlayableTrack, TrackSong } from '@/domain/types';
 import type { ShowRow } from '@/ui/shows/rows';
-import type { QueueContext, QueueItem } from './model';
+import { playableRange, type QueueContext, type QueueItem } from './model';
 
 export type ShowInfo = { id: string; date: string; venue?: { name?: string } };
 
@@ -107,26 +107,6 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
     // A playlist entry: keyed by it, and it named, so its edits reach the queue.
     ...(row.queueKey && { key: row.queueKey, entryId: row.queueKey }),
     ...playableRange(row.start, row.end, item.duration),
-  };
-}
-
-/**
- * A range as the player takes it, in seconds: an end past the file's end plays
- * to the end, and a range that leaves nothing to play (the catalog's length
- * shorter than the server knew) plays the whole file rather than failing.
- * Everything that shows a range (lengths, the scrubber) uses this, so it shows
- * what plays.
- */
-export function playableRange(
-  start: number | undefined,
-  end: number | undefined,
-  duration: number | undefined
-): { start?: number; end?: number } {
-  const last = end !== undefined && duration !== undefined && end >= duration ? undefined : end;
-  if (start !== undefined && (last ?? duration ?? Infinity) <= start) return {};
-  return {
-    ...(start !== undefined && start > 0 && { start }),
-    ...(last !== undefined && { end: last }),
   };
 }
 

@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 
 import { href } from '@timber-js/app/routes';
+import { DEFAULT_CROSSFADE_MS, type PlaylistContent } from '@/domain/playlists';
 import { showContext, type PlayableTape, type ShowInfo } from './queue/items';
 import { nextUpKey, type QueueContext, type QueueItem } from './queue/model';
 import { loadShowQueue } from './showQueueAction';
@@ -119,13 +120,33 @@ export function playSongRows({
 }
 
 /**
- * A playlist changed (the editor's draft: an edit, an undo, a save coming
- * back): its entries in the queue take their new ranges, and a context played
- * from it takes its new shape and crossfade (refreshPlaylist). `items`: its
- * playable entries, in order, as its page queues them.
+ * A playlist changed (the editor's draft store calls this on every change: an
+ * edit, an undo, a save coming back): its entries in the queue take their new
+ * ranges, and a context played from it takes its new shape and crossfade
+ * (refreshPlaylist). From its content alone, so no component has to watch it.
  */
-export const refreshPlaylistQueue = (playlist: string, items: QueueItem[], crossfade?: number) =>
-  playerActor.send({ type: 'REFRESH_PLAYLIST', playlist, items, crossfade });
+export function refreshPlaylistQueue(content: PlaylistContent): void {
+  const entries = content.segments.flatMap((s) =>
+    s.entries.flatMap((e) =>
+      e.trackId
+        ? [
+            {
+              entryId: e.id,
+              trackId: e.trackId,
+              ...(e.startMs !== undefined && { start: e.startMs / 1000 }),
+              ...(e.endMs !== undefined && { end: e.endMs / 1000 }),
+            },
+          ]
+        : []
+    )
+  );
+  playerActor.send({
+    type: 'REFRESH_PLAYLIST',
+    playlist: content.playlistId,
+    entries,
+    crossfade: (content.crossfadeMs ?? DEFAULT_CROSSFADE_MS) / 1000,
+  });
+}
 
 /**
  * Play a trimmed playlist entry's whole track, on its own (Play Full Track). It's

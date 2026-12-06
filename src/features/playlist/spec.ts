@@ -1,5 +1,5 @@
 import type { GuideBlock } from '@/lib/guideMarkdown/types';
-import { playableRange } from '@/player/queue/items';
+import { playableRange } from '@/player/queue/model';
 import type { ShowRow } from '@/ui/shows/rows';
 
 // A playlist's entries in authored order, as rows the page lays out (blocks.ts).

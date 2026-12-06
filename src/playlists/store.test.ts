@@ -149,6 +149,23 @@ describe('createDraftStore', () => {
     expect(store.getState().content).toBe(edited);
   });
 
+  it('tells onContent of each change to what it says, and only those', async () => {
+    const server = fakeServer();
+    const onContent = vi.fn();
+    const store = createDraftStore(content, {
+      transport: server.transport,
+      newId: ids(),
+      onContent,
+    });
+    store.edit(op('update_entry', { entry_id: 'e1', end_ms: 120_000 }));
+    expect(onContent).toHaveBeenCalledTimes(1);
+    expect(onContent.mock.calls[0][0].segments[0].entries[0].endMs).toBe(120_000);
+    await settle(); // the save going out and coming back says nothing new
+    expect(onContent).toHaveBeenCalledTimes(1);
+    store.undo();
+    expect(onContent).toHaveBeenCalledTimes(2);
+  });
+
   it('sends a text edit at once, as its own undo step', async () => {
     const server = fakeServer();
     const store = createDraftStore(content, { transport: server.transport, newId: ids() });

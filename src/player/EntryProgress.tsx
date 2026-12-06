@@ -6,7 +6,7 @@ import { durationToHHMMSS } from '@/lib/utils';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { playSongRows, seek } from './commands';
-import { playableRange } from './queue/items';
+import { playableRange } from './queue/model';
 import {
   readPlayback,
   usePlayback,
