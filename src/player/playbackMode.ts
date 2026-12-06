@@ -1,14 +1,19 @@
+import type { GaplessOptions } from 'gapless';
 import { z } from 'zod/v4';
 import { readStorage, writeStorage } from '@/lib/browserStorage';
 
+/** Gapless's playback method (its type isn't exported by name; this is the same type). */
+type PlaybackMethod = NonNullable<GaplessOptions['playbackMethod']>;
+
 /**
- * How the player plays. `auto`: gapless, preloading 2 tracks ahead. `preload-1`:
- * the same, preloading 1. `no-gapless`: HTML5 only, nothing preloaded. Phones use
- * HTML5 either way (their browsers suspend Web Audio in the background) unless
- * `forceGaplessOnMobile`.
+ * How the player plays. `auto`: gapless, preloading the next track. `preload-2`:
+ * the same, preloading 2. `streaming` (experimental): gapless's STREAMING method,
+ * decoding MP3s as they download straight onto Web Audio. `no-gapless`: HTML5
+ * only, nothing preloaded. Phones use HTML5 either way (their browsers suspend
+ * Web Audio in the background) unless `forceGaplessOnMobile`.
  */
 const PlaybackSettingsSchema = z.object({
-  mode: z.enum(['auto', 'preload-1', 'no-gapless']).catch('auto'),
+  mode: z.enum(['auto', 'preload-2', 'streaming', 'no-gapless']).catch('auto'),
   forceGaplessOnMobile: z.boolean().catch(false),
 });
 
@@ -56,12 +61,15 @@ export function isMobileDevice(): boolean {
   );
 }
 
-/** Whether to skip Web Audio: always for `no-gapless`, on phones unless forced. */
-export function html5OnlyFor(settings: PlaybackSettings, mobile: boolean): boolean {
-  return settings.mode === 'no-gapless' || (mobile && !settings.forceGaplessOnMobile);
+/** Gapless's playback method: HTML5 only for `no-gapless`, and on phones unless forced. */
+export function playbackMethodFor(settings: PlaybackSettings, mobile: boolean): PlaybackMethod {
+  if (settings.mode === 'no-gapless' || (mobile && !settings.forceGaplessOnMobile)) {
+    return 'HTML5_ONLY';
+  }
+  return settings.mode === 'streaming' ? 'STREAMING' : 'HYBRID';
 }
 
 /** Tracks to preload ahead once playing. */
 export function preloadTracksFor(settings: PlaybackSettings): number {
-  return settings.mode === 'no-gapless' ? 0 : settings.mode === 'preload-1' ? 1 : 2;
+  return settings.mode === 'no-gapless' ? 0 : settings.mode === 'preload-2' ? 2 : 1;
 }

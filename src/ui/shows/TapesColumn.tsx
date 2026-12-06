@@ -2,8 +2,9 @@
 
 import { href } from '@timber-js/app/routes';
 import React from 'react';
+import cn from '@/lib/cn';
 
-import { durationToHHMMSS } from '@/lib/utils';
+import { durationToHHMMSS, simplePluralize } from '@/lib/utils';
 
 import { sourceQuery, sourceSearchParamsLoader } from '@/lib/searchParams/sourceSearchParam';
 import { toSourceParam } from '@/lib/sourceParam';
@@ -19,13 +20,6 @@ const exists = (str = ''): boolean => {
   return !!str && !/unknown/i.test(str);
 };
 
-// TODO: i18n
-const pluralize = (str: string, count: number): string => {
-  if (count === 1) return str;
-
-  return str + 's';
-};
-
 const author = (sourceObj: TapesSource) => {
   if (sourceObj.taper) {
     return `Taper: ${sourceObj.taper}`;
@@ -39,11 +33,14 @@ const author = (sourceObj: TapesSource) => {
 
 const TapesColumn = ({
   hrefFor,
+  variant = 'column',
   ...props
 }: ShowDateProps & {
   show?: TapesShow;
   /** Where a source's row links; the browse view's show by default. */
   hrefFor?: (source: TapesSource) => string;
+  /** 'panel' on the show page: styled like the page's tables (see Column). */
+  variant?: 'column' | 'panel';
 }) => {
   const [{ source: sourceId }] = sourceSearchParamsLoader.useQueryStates();
 
@@ -52,10 +49,12 @@ const TapesColumn = ({
   const { sourcesData, activeSourceId } = useSourceData({ ...props, source: String(sourceId) });
 
   return (
-    <Column heading="Sources" className="tapes-column">
+    <Column heading="Sources" className="tapes-column" variant={variant}>
       {sourcesData?.map((sourceObj, idx) => (
         <div key={sourceObj.id}>
-          <RowHeader>{author(sourceObj) || `Source ${idx + 1} of ${sourcesData.length}`}</RowHeader>
+          <RowHeader variant={variant}>
+            {author(sourceObj) || `Source ${idx + 1} of ${sourcesData.length}`}
+          </RowHeader>
           <Row
             href={
               hrefFor
@@ -66,7 +65,7 @@ const TapesColumn = ({
             }
             active={activeSourceId === sourceObj?.id}
           >
-            <div className="w-full">
+            <div className={cn('w-full', variant === 'panel' && 'px-2 py-1')}>
               <Flex className="mb-1">
                 <div className="min-w-[53px]">{durationToHHMMSS(sourceObj.duration)}</div>
                 {sourceObj.isSoundboard && <Tag>SBD</Tag>}
@@ -79,8 +78,7 @@ const TapesColumn = ({
                   </div>{' '}
                   <div className="truncate">
                     {Number(sourceObj.avgRating).toFixed(2)} /{' '}
-                    {sourceObj.numRatings || sourceObj.numReviews}{' '}
-                    {pluralize('rating', sourceObj?.numRatings || sourceObj?.numReviews || 0)}
+                    {simplePluralize('rating', sourceObj.numRatings || sourceObj.numReviews || 0)}
                   </div>
                 </Flex>
               )}
@@ -142,11 +140,11 @@ const TaperNotes = ({ notes }: { notes?: string }) => {
   };
 
   return (
-    <details onClick={(e) => onClick(e)} style={{ whiteSpace: 'pre-wrap' }}>
+    <details onClick={(e) => onClick(e)} className="min-w-0 wrap-anywhere whitespace-pre-wrap">
       <summary>View Notes</summary>
       {notes}
     </details>
   );
 };
 
-export default React.memo(TapesColumn);
+export default TapesColumn;

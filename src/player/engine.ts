@@ -22,7 +22,14 @@ export type EngineCallbacks = {
   /** gapless made `key` current by itself. */
   onAdvanced(key: string): void;
   /** ~60 fps while playing, and once on pause. */
-  onProgress(p: { key: string; currentTime: number; duration: number; isPaused: boolean }): void;
+  onProgress(p: {
+    key: string;
+    currentTime: number;
+    duration: number;
+    isPaused: boolean;
+    /** Seconds that can play without waiting on the network, as sorted [start, end] ranges. */
+    buffered: Array<[number, number]>;
+  }): void;
   /** Whether the queue is playing, whenever that changes. */
   onPlayingChange(playing: boolean): void;
   /** Web Audio load state per entry key, whenever any changes. */
@@ -55,13 +62,13 @@ export type QueueLike = {
   readonly tracks: readonly TrackInfo[];
 };
 
-export type QueueFactory = (callbacks: {
+type QueueFactory = (callbacks: {
   onProgress(info: TrackInfo): void;
   onError(error: Error): void;
   onPlayBlocked(): void;
 }) => QueueLike;
 
-export type SyncInput = {
+type SyncInput = {
   entries: EngineEntry[];
   currentKey: string | null;
 };
@@ -69,7 +76,7 @@ export type SyncInput = {
 const STATUS_INTERVAL_MS = 250;
 
 /** Tracks to preload ahead once audio is playing (gapless starts with none). */
-export const PRELOAD_TRACKS_WHILE_PLAYING = 2;
+export const PRELOAD_TRACKS_WHILE_PLAYING = 1;
 
 export function createEngine(
   createQueue: QueueFactory,
@@ -110,6 +117,8 @@ export function createEngine(
         currentTime: info.currentTime,
         duration: info.duration,
         isPaused: info.isPaused,
+        // Missing on a fake TrackInfo in tests.
+        buffered: info.buffered ?? [],
       });
       reportPlaying();
       reportStatus();
@@ -169,6 +178,15 @@ export function createEngine(
     reportPlaying();
   }
 
+  /**
+   * Create and resume Web Audio ahead of the first play. Creating the
+   * AudioContext blocks the main thread for 70–130 ms; done in the click that
+   * plays, it delays the first request by that much. Call it from a user gesture.
+   */
+  function warmUp(): void {
+    void queue.resumeAudioContext();
+  }
+
   function pause(): void {
     queue.pause();
     reportPlaying();
@@ -182,6 +200,7 @@ export function createEngine(
     },
     play,
     pause,
+    warmUp,
     next: () => queue.next(),
     previous: () => queue.previous(),
     seek: (time: number) => queue.seek(time),

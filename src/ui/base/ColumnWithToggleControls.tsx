@@ -1,7 +1,6 @@
 'use client';
 
 import cn from '@/lib/cn';
-import { ArrowUp, ArrowDown } from 'lucide-react';
 import React, { useRef } from 'react';
 import Flex from './Flex';
 import Scroller from './Scroller';
@@ -29,7 +28,6 @@ type ColumnWithToggleControlsProps = {
   onClearFilters?: () => void;
   subHeader?: React.ReactNode;
   scrollContainerRef?: React.Ref<HTMLDivElement>;
-  height?: number;
 };
 
 const ColumnWithToggleControls = ({
@@ -42,7 +40,6 @@ const ColumnWithToggleControls = ({
   onClearFilters,
   subHeader,
   scrollContainerRef,
-  height,
 }: ColumnWithToggleControlsProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -93,15 +90,7 @@ const ColumnWithToggleControls = ({
                 )}
                 title={toggle.title}
               >
-                {toggle.icon ? (
-                  toggle.icon
-                ) : toggle.type === 'sort' ? (
-                  toggle.isActive ? (
-                    <ArrowUp className="h-3 w-3" />
-                  ) : !toggle.label ? (
-                    <ArrowDown className="h-3 w-3" />
-                  ) : null
-                ) : null}
+                {toggle.icon}
                 {toggle.label && <span>{toggle.label}</span>}
               </button>
             ))}
@@ -111,7 +100,7 @@ const ColumnWithToggleControls = ({
       {subHeader}
       <Flex ref={scrollContainerRef} column className="flex-1 overflow-x-hidden overflow-y-auto">
         {filteredCount !== undefined && totalCount !== undefined && filteredCount < totalCount && (
-          <div className="mx-2 my-2 flex items-center justify-between rounded bg-accent/10 px-3 py-1.5 text-xs text-accent">
+          <div className="m-2 flex items-center justify-between rounded bg-accent/10 px-3 py-1.5 text-xs text-accent">
             <span>
               {filteredCount === 0
                 ? `All ${simplePluralize('row', hiddenRows)} hidden`
@@ -125,7 +114,7 @@ const ColumnWithToggleControls = ({
             </button>
           </div>
         )}
-        <div style={{ minHeight: height }}>{children}</div>
+        <div>{children}</div>
       </Flex>
     </Flex>
   );

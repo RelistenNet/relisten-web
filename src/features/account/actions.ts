@@ -5,6 +5,7 @@ import { href } from '@timber-js/app/routes';
 import type { SessionNavigationResult } from '@/domain/account';
 import { logoutSession, switchAccountSession } from '@/data/session';
 import { AUTH_ORIGIN } from '@/lib/session/config';
+import { switchAccountReturnHref } from '@/lib/searchParams/sessionSearchParams';
 
 export type SessionFormState = { error: 'rejected' | 'unavailable' } | null;
 
@@ -29,5 +30,5 @@ export async function signOut(_prev: SessionFormState): Promise<SessionFormState
 }
 
 export async function switchAccount(_prev: SessionFormState): Promise<SessionFormState> {
-  return follow(await switchAccountSession(href('/account')));
+  return follow(await switchAccountSession(switchAccountReturnHref()));
 }

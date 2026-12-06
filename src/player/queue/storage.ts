@@ -12,11 +12,11 @@
 import type { QueueState } from './model';
 
 export const QUEUE_KEY = 'relisten.queue';
-export const POSITION_KEY = 'relisten.position';
+const POSITION_KEY = 'relisten.position';
 /** 3: keyed by trackId, no context ref, shuffle or repeat. Older saved queues are ignored. */
 export const STORAGE_VERSION = 3;
 
-export type SavedPosition = { key: string; time: number; duration?: number };
+type SavedPosition = { key: string; time: number; duration?: number };
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 

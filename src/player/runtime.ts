@@ -12,13 +12,13 @@ import { createActor } from 'xstate';
 import { replaceUrl } from '@timber-js/app/client';
 import { playerLogic, restores } from './queueLogic';
 import { playbackLogic } from './playback';
-import { compose, type QueueItem, type QueueState } from './queue/model';
+import { compose, playlistCredit, type QueueItem, type QueueState } from './queue/model';
 import { createQueueStorage, type QueueStorage } from './queue/storage';
 import { createEngine, type Engine, type EngineEntry } from './engine';
 import {
-  html5OnlyFor,
   isMobileDevice,
   playbackSettingsAtLoad,
+  playbackMethodFor,
   preloadTracksFor,
 } from './playbackMode';
 import { proxyStreamUrl } from './proxyStreamUrl';
@@ -30,7 +30,7 @@ import {
   showPlaybackFailure,
   showPlayPrompt,
 } from './toasts';
-import { diagnose, diagnoseStall, parseGaplessError } from './failure';
+import { diagnose, diagnoseStall, hasLoaded, parseGaplessError } from './failure';
 import { rememberListener } from './autoplay';
 import { savedVolume } from './volume';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
@@ -79,6 +79,16 @@ let storage: QueueStorage | null = null;
  */
 const failed = new Map<string, Parameters<typeof showPlaybackFailure>[0] | null>();
 
+let lastDebugAt = 0;
+
+/** "[gapless 12.345s +84ms]": time since page load, and since gapless's previous line. */
+function gaplessClock(): string {
+  const now = performance.now();
+  const since = lastDebugAt ? Math.round(now - lastDebugAt) : 0;
+  lastDebugAt = now;
+  return `[gapless ${(now / 1000).toFixed(3)}s +${since}ms]`;
+}
+
 /** Make gapless match the queue, with whatever stream URLs are known now. */
 function syncEngine(queue: QueueState, list = compose(queue)): void {
   engine?.sync({
@@ -92,7 +102,7 @@ export const getEngine = () => engine;
 if (isBrowser) {
   const playbackSettings = playbackSettingsAtLoad();
   // Mobile browsers suspend Web Audio in the background; HTML5 keeps playing.
-  const html5Only = html5OnlyFor(playbackSettings, isMobileDevice());
+  const playbackMethod = playbackMethodFor(playbackSettings, isMobileDevice());
 
   const listens = createListenTracker();
   const queueOf = () => playerActor.getSnapshot().context.queue;
@@ -110,21 +120,23 @@ if (isBrowser) {
   engine = createEngine(
     (callbacks) =>
       new Queue({
-        playbackMethod: html5Only ? 'HTML5_ONLY' : 'HYBRID',
+        playbackMethod,
         // No downloads until audio plays; the engine turns preloading on then.
         preloadNumTracks: 0,
-        onDebug: (msg) => console.debug('[gapless]', msg),
+        onDebug: (msg) => console.debug(gaplessClock(), msg),
         ...callbacks,
       }),
     {
       onAdvanced: (key) => playerActor.send({ type: 'GOTO', key }),
-      onProgress: ({ key, currentTime, duration, isPaused }) => {
-        playbackActor.send({ type: 'PROGRESS', key, currentTime, duration });
+      onProgress: ({ key, currentTime, duration, isPaused, buffered }) => {
+        playbackActor.send({ type: 'PROGRESS', key, currentTime, duration, buffered });
         if (!isPaused) dismissAutoplayToast();
         const item = itemFor(key);
         if (!item) return;
         watchStall(item, currentTime, isPaused);
-        if (listens.progress(key, { currentTime, isPaused })) scrobblePlay(item.trackId);
+        if (listens.progress(key, { currentTime, isPaused })) {
+          scrobblePlay(item.trackId, playlistCredit(queueOf(), key));
+        }
         if (saving()) {
           storage?.savePosition({
             key,
@@ -144,6 +156,19 @@ if (isBrowser) {
     },
     preloadTracksFor(playbackSettings)
   );
+
+  // Create Web Audio on the first press, so the click that plays finds it ready:
+  // a click's press comes ~100 ms before it, about what creating it costs.
+  // Pointer and key presses count as user gestures, which resuming it needs.
+  if (playbackMethod !== 'HTML5_ONLY') {
+    const warmUp = () => {
+      window.removeEventListener('pointerdown', warmUp, true);
+      window.removeEventListener('keydown', warmUp, true);
+      engine?.warmUp();
+    };
+    window.addEventListener('pointerdown', warmUp, true);
+    window.addEventListener('keydown', warmUp, true);
+  }
 
   // ---- failures --------------------------------------------------------------
 
@@ -219,10 +244,12 @@ if (isBrowser) {
     }
     if (stall.reported || failed.has(item.key) || now - stall.since < STALL_MS) return;
     stall.reported = true;
+    const playback = playbackActor.getSnapshot().context;
+    const loaded =
+      playback.key === item.key && hasLoaded(playback.buffered, currentTime, playback.duration);
     showPlaybackFailure({
       title: item.title,
-      stalled: true,
-      ...diagnoseStall(item.mp3Url, isProxied(item), navigator.onLine),
+      ...diagnoseStall(item.mp3Url, isProxied(item), navigator.onLine, loaded),
       skip: hasNext(item.key) ? () => engine?.next() : undefined,
     });
   };

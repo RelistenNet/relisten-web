@@ -4,8 +4,7 @@ import { href } from '@timber-js/app/routes';
 import { useFilterState } from '@/hooks/useFilterState';
 import type { ShowSummary } from '@/domain/types';
 import { useSegmentParams } from '@timber-js/app/client';
-import { Fragment, useMemo } from 'react';
-import sortActiveBands from '@/lib/sortActiveBands';
+import { Fragment } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import { Link } from '@timber-js/app/client';
@@ -36,7 +35,7 @@ const ShowsColumnWithControls = ({
   shows,
   fullDate,
 }: ShowsColumnWithControlsProps) => {
-  const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleFilter, clearFilters } = useFilterState(
+  const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleSbd, clearFilters } = useFilterState(
     `${artistSlug}:shows`,
     'alpha'
   );
@@ -44,7 +43,7 @@ const ShowsColumnWithControls = ({
   const currentMonth = unwrapSegment(params.month);
   const currentDay = unwrapSegment(params.day);
 
-  const dirIcon = alphaAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
   const toggles = [
     {
@@ -76,37 +75,23 @@ const ShowsColumnWithControls = ({
     {
       type: 'filter' as const,
       isActive: !!sbdOnly,
-      onToggle: () => toggleFilter('sbd'),
+      onToggle: toggleSbd,
       title: sbdOnly ? 'All Shows' : 'SBD Only',
       label: 'SBD',
     },
   ];
 
-  const processedShows = useMemo(() => {
-    let processedShows = [...shows];
-
-    if (sbdOnly) {
-      processedShows = processedShows.filter((show) => show.sbd);
-    }
-
-    if (sortBy === 'popularity') {
-      const dir = alphaAsc ? -1 : 1;
-      processedShows.sort((a, b) => {
-        const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
-        const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
-        return dir * (bp - ap);
-      });
-    } else {
-      if (artistSlug) {
-        processedShows = sortActiveBands(artistSlug, processedShows);
-      }
-      if (!alphaAsc) {
-        processedShows.reverse();
-      }
-    }
-
-    return processedShows;
-  }, [shows, artistSlug, alphaAsc, sortBy, sbdOnly]);
+  const processedShows = sbdOnly ? shows.filter((show) => show.sbd) : [...shows];
+  if (sortBy === 'popularity') {
+    const dir = alphaAsc ? -1 : 1;
+    processedShows.sort((a, b) => {
+      const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
+      const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
+      return dir * (bp - ap);
+    });
+  } else if (!alphaAsc) {
+    processedShows.reverse();
+  }
 
   // Each tour's header goes above its first show only.
   const tours: Record<string, true> = {};
@@ -154,7 +139,7 @@ const ShowsColumnWithControls = ({
                     </div>
                   )}
                 </div>
-                <div className="flex min-w-[20%] flex-col self-stretch justify-between text-right text-xxs text-foreground-muted">
+                <div className="flex min-w-[20%] flex-col justify-between self-stretch text-right text-xxs text-foreground-muted">
                   <PopularityBadge popularity={show.popularity} align="right" />
                   <div>{durationToHHMMSS(avgDuration ?? undefined)}</div>
                   <Count unit="tape" value={show.tapes} />

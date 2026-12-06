@@ -18,7 +18,8 @@ type Props = {
  * Entries per year as a row of bars; each bar filters the table to its year.
  * Years sit below the bars, as many as fit: each column is a size container,
  * so labels appear by the column's actual width (every year when wide; every
- * 2, 5, or 10 years as it narrows). The busiest and selected years show their
+ * 2, 5, or 10 years as it narrows, with all but the decades shortened to
+ * '95 once the full years stop fitting). The busiest and selected years show their
  * count; hovering or focusing any year shows its count and a tooltip.
  */
 
@@ -51,7 +52,7 @@ export default function YearChart({ counts, hrefFor, selectedYear, noun }: Props
               {/* The whole column is the hover target, so short bars are as easy to hit as tall ones. */}
               <Tooltip
                 align="top"
-                className="flex h-full w-full items-end"
+                className="flex size-full items-end"
                 contentClassName="tabular-nums whitespace-nowrap"
                 content={
                   <>
@@ -112,7 +113,16 @@ export default function YearChart({ counts, hrefFor, selectedYear, noun }: Props
                 year === selectedYear && 'font-medium text-text-primary'
               )}
             >
-              {year}
+              {Number(year) % 10 === 0 ? (
+                year
+              ) : (
+                // Shortened ('95) until every year fits in full, so a year
+                // labeled for 5s or 2s doesn't run into its neighbors.
+                <>
+                  <span className="@min-[2.75rem]:hidden">’{year.slice(2)}</span>
+                  <span className="hidden @min-[2.75rem]:inline">{year}</span>
+                </>
+              )}
             </span>
           </div>
         ))}

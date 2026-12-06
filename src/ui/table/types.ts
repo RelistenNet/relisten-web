@@ -9,6 +9,11 @@ export type Column<Row> = {
   /** Direction on first click (default ascending). */
   firstDir?: 'asc' | 'desc';
   /**
+   * Sorted one way only (by a server that offers no other): the header always
+   * links to `firstDir` rather than flipping on a second click.
+   */
+  oneWay?: boolean;
+  /**
    * For a column showing several fields: one sort link per field in the
    * header ("Date · Venue"). Replaces `label`/`sortable` for the header.
    */
@@ -22,8 +27,10 @@ export type Column<Row> = {
    * width to take the remaining space.
    */
   width?: string;
+  /** Classes for its cells, over the table's (`pr-0` for a button column, say). */
+  cellClassName?: string;
   /** Hide on narrow screens. */
-  hideBelow?: 'sm' | 'md';
+  hideBelow?: 'sm' | 'md' | 'lg';
   /** Show only on narrow screens (a fallback for what a wider column holds). */
   showBelow?: 'sm' | 'md';
   /**
