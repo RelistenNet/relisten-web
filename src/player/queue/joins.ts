@@ -15,7 +15,7 @@ export const DEFAULT_CROSSFADE = 4;
 
 type Joined = Pick<
   QueueItem,
-  'key' | 'trackId' | 'sourceId' | 'position' | 'start' | 'end' | 'duration'
+  'key' | 'trackId' | 'sourceId' | 'position' | 'start' | 'end' | 'duration' | 'entryId'
 >;
 
 /** Range ends come from whole milliseconds: equal to the millisecond is the same point. */
@@ -58,14 +58,19 @@ const maxFade = (item: Joined) => {
  */
 export function crossfades(
   list: readonly Joined[],
-  context: Pick<QueueContext, 'items' | 'crossfade'> | null
+  context: Pick<QueueContext, 'items' | 'crossfade' | 'entryIds'> | null
 ): number[] {
-  const playlist =
-    context?.crossfade !== undefined ? new Set(context.items.map((i) => i.key)) : null;
+  // The playlist's own entries, by entry id: not whatever else Add to Queue put
+  // in its context. (A context saved before entry ids: its keys.)
+  const entries = context?.entryIds ? new Set(context.entryIds) : null;
+  const keys = new Set(context?.items.map((i) => i.key));
+  const ofPlaylist = (item: Joined) =>
+    context?.crossfade !== undefined &&
+    (entries ? !!item.entryId && entries.has(item.entryId) : keys.has(item.key));
   return list.map((b, i) => {
     const a = list[i - 1];
     if (!a || isSeamless(a, b)) return 0;
-    const inPlaylist = playlist !== null && playlist.has(a.key) && playlist.has(b.key);
+    const inPlaylist = ofPlaylist(a) && ofPlaylist(b);
     const trimmed = a.end !== undefined || b.start !== undefined;
     const fade = inPlaylist ? (context?.crossfade ?? 0) : trimmed ? DEFAULT_CROSSFADE : 0;
     return Math.min(fade, maxFade(a), maxFade(b));

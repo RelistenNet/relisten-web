@@ -115,4 +115,14 @@ describe('crossfades', () => {
     expect(crossfades([a, b], { items: [a, b], crossfade: 4 })).toEqual([0, 0]);
     expect(crossfades([b, a], { items: [a, b], crossfade: 4 })).toEqual([0, 4]);
   });
+
+  it('fades only the playlist’s own entries by its fade, not what Add to Queue put with them', () => {
+    const own = (key: string, range = {}) => ({ ...track(key, 'tahoe', 3, range), entryId: key });
+    const a = own('a', { end: 600 });
+    const b = own('b', { start: 700 });
+    // Appended to the playlist's context, a clip from elsewhere: not one of its entries.
+    const extra = track('extra', 'denver', 7, { start: 60 });
+    const ctx = { items: [a, b, extra], crossfade: 0, entryIds: ['a', 'b'] };
+    expect(crossfades([a, b, extra], ctx)).toEqual([0, 0, DEFAULT_CROSSFADE]);
+  });
 });

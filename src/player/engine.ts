@@ -35,6 +35,15 @@ export type EngineEntry = {
 
 type Clip = { start: number; end?: number; duration?: number };
 
+/** An error from gapless with any rebuilt key in its message (`<key>#r<n>`) back to the queue's. */
+function withQueueKeys(error: Error): Error {
+  const message = error.message.replace(/#r\d+(?=\s|\)|$)/g, '');
+  if (message === error.message) return error;
+  const copy = new Error(message, { cause: error });
+  copy.name = error.name;
+  return copy;
+}
+
 /** Whether two clips play the same part of their file (no clip is the whole file). */
 const sameClip = (a: Clip | undefined, b: Clip | undefined) =>
   (a?.start ?? 0) === (b?.start ?? 0) && a?.end === b?.end;
@@ -182,7 +191,8 @@ export function createEngine(
       reportPlaying();
       reportStatus();
     },
-    onError: (e) => callbacks.onError(e),
+    // An error names gapless's key in its message (a rebuilt entry's too): the queue's, as reported.
+    onError: (e) => callbacks.onError(withQueueKeys(e)),
     onPlayBlocked: () => {
       reportPlaying();
       // gapless dropped the loads the attempt started: the tracks aren't loading.

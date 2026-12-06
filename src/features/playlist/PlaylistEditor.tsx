@@ -374,6 +374,9 @@ export default function PlaylistEditor({
     );
   });
   useEffect(() => store.subscribe(() => syncQueue()), [store]);
+  // And when the server's lookups come back: a track added before it was
+  // looked up joins the queue once it's playable.
+  useEffect(() => syncQueue(), [resolved]);
   useNearestSeam(root);
   useTouchSelection(root);
   // What's being dragged: the flow lays out its drop zones while it is.

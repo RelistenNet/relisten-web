@@ -120,7 +120,9 @@ function setup() {
   /** A progress frame from gapless. */
   const progress = (key: string, isPaused: boolean, currentTime = 1, more?: Partial<TrackInfo>) =>
     gaplessCallbacks.onProgress({ key, isPaused, currentTime, duration: 30, ...more } as TrackInfo);
-  return { q, cb, engine, progress };
+  /** An error from gapless. */
+  const fail = (error: Error) => gaplessCallbacks.onError(error);
+  return { q, cb, engine, progress, fail };
 }
 
 const entry = (key: string, url = `${key}.mp3`): EngineEntry => ({
@@ -350,6 +352,19 @@ describe('engine clips (a playlist entry’s range)', () => {
     progress(rebuiltKey, false, 70);
     expect(cb.onProgress).toHaveBeenLastCalledWith(
       expect.objectContaining({ key: 'tweezer', currentTime: 790 })
+    );
+  });
+
+  it('reports a rebuilt entry’s errors under its queue key', () => {
+    const { q, cb, engine, progress, fail } = setup();
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    progress('tweezer', false, 100);
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.sync({ entries: [{ ...clip(), start: 720 }], currentKey: 'tweezer' });
+    const rebuiltKey = setEntries.mock.calls[0][0][0].key;
+    fail(new Error(`HTML5 audio error on track ${rebuiltKey} (code 4)`));
+    expect(cb.onError).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: 'HTML5 audio error on track tweezer (code 4)' })
     );
   });
 
