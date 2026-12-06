@@ -11,6 +11,7 @@ import {
   playlistCredit,
   remove,
   queueView,
+  refreshPlaylist,
   type QueueContext,
   type QueueItem,
   type QueueState,
@@ -325,5 +326,87 @@ describe('playlistCredit', () => {
   it('stops crediting once another context replaces the playlist', () => {
     const s = playContext(fromPlaylist(), ctx(2, 'd'), 'd1');
     expect(playlistCredit(s, 'd1')).toBeUndefined();
+  });
+});
+
+describe('refreshPlaylist', () => {
+  // A playlist's entries as its page queues them: keyed and named by entry.
+  const entry = (id: string, range: { start?: number; end?: number } = {}): QueueItem => ({
+    ...item(id),
+    trackId: 'tweezer',
+    entryId: id,
+    ...range,
+  });
+  const chapters = [
+    entry('e1', { end: 214 }),
+    entry('e2', { start: 214, end: 279 }),
+    entry('e3', { start: 279 }),
+  ];
+  const playing = (key: string, items = chapters) =>
+    playContext(
+      emptyQueue,
+      { label: 'Jams', items, crossfade: 4, entryIds: items.map((i) => i.entryId!) },
+      key
+    );
+  const ranges = (items: QueueItem[]) => items.map((i) => [i.key, i.start ?? 0, i.end ?? 'end']);
+
+  it('gives each entry its new range: in the context, Next up, and playing', () => {
+    // Play Next gives it a key of its own, as the command does; it keeps its entryId.
+    const before = playNext(playing('e1'), [
+      { ...entry('e3', { start: 279 }), key: nextUpKey('tweezer', 'x') },
+    ]);
+    const trimmed = [entry('e1', { end: 200 }), chapters[1], entry('e3', { start: 300 })];
+    const after = refreshPlaylist(before, trimmed, 4);
+    expect(ranges(after.context!.items)).toEqual([
+      ['e1', 0, 200],
+      ['e2', 214, 279],
+      ['e3', 300, 'end'],
+    ]);
+    expect(after.current!.item.end).toBe(200);
+    expect(after.upNext[0]).toMatchObject({ entryId: 'e3', start: 300 });
+    expect(after.upNext[0].key).not.toBe('e3'); // Next up keeps its own key
+  });
+
+  it('puts a split’s new part after its source, and drops a joined-away one', () => {
+    const split = [
+      entry('e1', { end: 100 }),
+      entry('n1', { start: 100, end: 214 }),
+      ...chapters.slice(1),
+    ];
+    expect(ranges(refreshPlaylist(playing('e1'), split).context!.items).map((r) => r[0])).toEqual([
+      'e1',
+      'n1',
+      'e2',
+      'e3',
+    ]);
+    const joined = [entry('e1', { end: 279 }), chapters[2]];
+    expect(refreshPlaylist(playing('e1'), joined).context!.items.map((i) => i.key)).toEqual([
+      'e1',
+      'e3',
+    ]);
+  });
+
+  it('keeps the playing entry even when the playlist drops it', () => {
+    const joined = [entry('e1', { end: 279 }), chapters[2]];
+    const after = refreshPlaylist(playing('e2'), joined);
+    expect(after.context!.items.map((i) => i.key)).toEqual(['e1', 'e2', 'e3']);
+    expect(after.current!.key).toBe('e2');
+  });
+
+  it('doesn’t bring back an entry the listener removed from the queue', () => {
+    const removed = remove(playing('e1'), 'e2');
+    const after = refreshPlaylist(removed, [entry('e1', { end: 200 }), ...chapters.slice(1)]);
+    expect(after.context!.items.map((i) => i.key)).toEqual(['e1', 'e3']);
+  });
+
+  it('takes the playlist’s crossfade', () => {
+    expect(refreshPlaylist(playing('e1'), chapters, 0).context!.crossfade).toBe(0);
+  });
+
+  it('leaves a queue that isn’t from the playlist, and an unchanged one, as it was', () => {
+    const show = playContext(emptyQueue, { label: 'A show', items: [item('a'), item('b')] }, 'a');
+    expect(refreshPlaylist(show, chapters, 0)).toBe(show);
+    const same = playing('e1');
+    expect(refreshPlaylist(same, chapters, 4)).toBe(same);
   });
 });

@@ -333,13 +333,41 @@ describe('engine clips (a playlist entry’s range)', () => {
     expect(setEntries.mock.calls[0][1]).toMatchObject({ startTime: 12 });
   });
 
-  it('keeps the playing entry’s old range until gapless rebuilds it', () => {
-    const { cb, engine, progress } = setup();
+  it('rebuilds the playing entry when its range changes, from where it was in the file', () => {
+    const { q, cb, engine, progress } = setup();
     engine.sync({ entries: [clip(), entry('b')], currentKey: 'tweezer' });
-    // Trimmed again while it plays: gapless plays on what it had.
-    const retrimmed = { ...clip(), start: 700 };
-    engine.sync({ entries: [retrimmed, entry('b')], currentKey: 'tweezer' });
-    progress('tweezer', false, 10);
-    expect(cb.onProgress).toHaveBeenLastCalledWith(expect.objectContaining({ currentTime: 700 }));
+    progress('tweezer', false, 100); // 13:10 into the file
+    const setEntries = vi.spyOn(q, 'setEntries');
+    // Trimmed to start at 12:00 while it plays.
+    engine.sync({ entries: [{ ...clip(), start: 720 }, entry('b')], currentKey: 'tweezer' });
+    const [sent, opts] = setEntries.mock.calls[0];
+    const rebuiltKey = sent[0].key;
+    expect(rebuiltKey).not.toBe('tweezer');
+    expect(sent[0]).toMatchObject({ start: 720, end: 1145 });
+    // On from 13:10: 70 s into the new clip.
+    expect(opts).toMatchObject({ startKey: rebuiltKey, startTime: 70 });
+    // gapless reports the new key; everything outside the engine sees the entry's.
+    progress(rebuiltKey, false, 70);
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ key: 'tweezer', currentTime: 790 })
+    );
+  });
+
+  it('moves on when the playing entry’s new end is already behind it', () => {
+    const { q, engine, progress } = setup();
+    engine.sync({ entries: [clip(), entry('b')], currentKey: 'tweezer' });
+    progress('tweezer', false, 300); // 16:30
+    const next = vi.spyOn(q, 'next');
+    engine.sync({ entries: [{ ...clip(), end: 900 }, entry('b')], currentKey: 'tweezer' });
+    expect(next).toHaveBeenCalled();
+  });
+
+  it('leaves the playing entry alone when another entry’s range changes', () => {
+    const { q, engine } = setup();
+    engine.sync({ entries: [clip(), clip('later')], currentKey: 'tweezer' });
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.sync({ entries: [clip(), { ...clip('later'), start: 100 }], currentKey: 'tweezer' });
+    expect(setEntries.mock.calls[0][0].map((e) => e.key)).toEqual(['tweezer', 'later']);
+    expect(setEntries.mock.calls[0][1]?.startTime).toBeUndefined();
   });
 });

@@ -37,6 +37,12 @@ export type QueueItem = {
    */
   start?: number;
   end?: number;
+  /**
+   * The playlist entry it came from (`playlist_entry_…`), when it did: kept
+   * through Play Next and Add to Queue (which give it a new key), so an edit to
+   * the playlist reaches it (refreshPlaylist).
+   */
+  entryId?: string;
   venue?: string;
   /** The file, as the API gives it (proxied when played; see proxyStreamUrl). */
   mp3Url: string;
@@ -62,6 +68,12 @@ export type QueueContext = {
    * its entries where they don't join seamlessly; 0 is off. See joins.ts.
    */
   crossfade?: number;
+  /**
+   * A playlist's context: every entry the playlist had when the queue last took
+   * it in (refreshPlaylist), so an entry new to the playlist is told apart from
+   * one the listener removed from the queue.
+   */
+  entryIds?: string[];
 };
 
 export type QueueState = {
@@ -341,4 +353,76 @@ function unqueued(state: QueueState, items: QueueItem[]): QueueItem[] {
     taken.add(i.key);
     return true;
   });
+}
+
+/**
+ * The queue's copies of a playlist's entries brought up to date with the
+ * playlist as it now is (`items`: its playable entries, in order; an edit, an
+ * undo, a save coming back), keeping the queue's own order:
+ *
+ * - each entry's range is the playlist's now, wherever it is in the queue
+ *   (the context, Next up, or playing);
+ * - an entry the playlist no longer has leaves the context, unless it's
+ *   playing (a join while its second part plays);
+ * - an entry new to the playlist (a split's second part) goes in after the
+ *   entry before it in the playlist, unless the listener had removed it;
+ * - the context takes the playlist's crossfade.
+ *
+ * Only a context made from the playlist changes shape; entries elsewhere just
+ * take their new ranges. The same state when nothing changed.
+ */
+export function refreshPlaylist(
+  state: QueueState,
+  items: readonly QueueItem[],
+  crossfade?: number
+): QueueState {
+  const fresh = new Map(items.flatMap((i) => (i.entryId ? [[i.entryId, i] as const] : [])));
+  const update = (item: QueueItem): QueueItem => {
+    const now = item.entryId ? fresh.get(item.entryId) : undefined;
+    if (!now || (now.start === item.start && now.end === item.end)) return item;
+    const { start: _start, end: _end, ...rest } = item;
+    return {
+      ...rest,
+      ...(now.start !== undefined && { start: now.start }),
+      ...(now.end !== undefined && { end: now.end }),
+    };
+  };
+
+  let context = state.context;
+  const fromPlaylist = context?.items.some((i) => i.entryId && fresh.has(i.entryId));
+  if (context && fromPlaylist) {
+    const known = new Set(context.entryIds ?? context.items.flatMap((i) => i.entryId ?? []));
+    let next = context.items
+      .filter((i) => !i.entryId || fresh.has(i.entryId) || i.key === state.current?.key)
+      .map(update);
+    items.forEach((item, at) => {
+      if (!item.entryId || known.has(item.entryId) || next.some((n) => n.key === item.key)) return;
+      const before = items.slice(0, at).findLast((p) => next.some((n) => n.key === p.key));
+      const index = before ? next.findIndex((n) => n.key === before.key) + 1 : 0;
+      next = [...next.slice(0, index), item, ...next.slice(index)];
+    });
+    const entryIds = items.flatMap((i) => i.entryId ?? []);
+    const same =
+      next.length === context.items.length &&
+      next.every((n, i) => n === context?.items[i]) &&
+      (crossfade === undefined || crossfade === context.crossfade) &&
+      entryIds.join() === (context.entryIds ?? []).join();
+    if (!same)
+      context = {
+        ...context,
+        items: next,
+        entryIds,
+        ...(crossfade !== undefined && { crossfade }),
+      };
+  }
+  const upNext = state.upNext.map(update);
+  const current = state.current && {
+    ...state.current,
+    item: update(state.current.item),
+  };
+  const unchanged =
+    context === state.context &&
+    upNext.every((u, i) => u === state.upNext[i]) &&
+    current?.item === state.current?.item;
+  return unchanged ? state : { ...state, context, upNext, current };
 }

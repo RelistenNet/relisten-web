@@ -42,7 +42,9 @@ import {
 } from '@/domain/playlists';
 import cn from '@/lib/cn';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
+import { refreshPlaylistQueue } from '@/player/commands';
 import { readPlayback, useQueue } from '@/player/hooks';
+import { songRowItem } from '@/player/queue/items';
 import { TOASTER_ID } from '@/player/toasts';
 import {
   createDraftStore,
@@ -93,6 +95,7 @@ import {
   playlistView,
   unresolved,
 } from './rows';
+import { isTrackRow } from './spec';
 import { usePlaylistDrag } from './usePlaylistDrag';
 import {
   MenuContent,
@@ -360,6 +363,16 @@ export default function PlaylistEditor({
   const stuck = state.status === 'error' || state.status === 'gone';
   const root = useRef<HTMLDivElement>(null);
   useWarnBeforeLeaving(store, root, unsentCount);
+  // The queue holds copies of this playlist's entries: each change to the draft
+  // (an edit, an undo, a save coming back) reaches them, the one playing too.
+  const syncQueue = useEffectEvent(() => {
+    const now = playlistView(store.getState().content, resolved);
+    refreshPlaylistQueue(
+      now.rows.flatMap((r) => (isTrackRow(r) ? (songRowItem(r) ?? []) : [])),
+      now.crossfade
+    );
+  });
+  useEffect(() => store.subscribe(() => syncQueue()), [store]);
   useNearestSeam(root);
   useTouchSelection(root);
   // What's being dragged: the flow lays out its drop zones while it is.

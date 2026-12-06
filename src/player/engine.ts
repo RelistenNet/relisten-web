@@ -35,6 +35,10 @@ export type EngineEntry = {
 
 type Clip = { start: number; end?: number; duration?: number };
 
+/** Whether two clips play the same part of their file (no clip is the whole file). */
+const sameClip = (a: Clip | undefined, b: Clip | undefined) =>
+  (a?.start ?? 0) === (b?.start ?? 0) && a?.end === b?.end;
+
 export type LoadState = WebAudioLoadingState;
 
 export type EngineCallbacks = {
@@ -108,6 +112,18 @@ export function createEngine(
   let playing = false;
   /** The clipped entries of the last sync, by key. */
   let clips = new Map<string, Clip>();
+  /**
+   * gapless can't change a playing entry's clip, so when one changes the engine
+   * gives it a new key there (`<key>#r<n>`), and gapless builds it afresh. These
+   * are the entries with such a key; everything the engine reports uses queue keys.
+   */
+  const rebuilt = new Map<string, string>();
+  let rebuilds = 0;
+  const toGapless = (key: string) => rebuilt.get(key) ?? key;
+  const toQueue = (key: string) => key.replace(/#r\d+$/, '');
+  const currentQueueKey = () => (queue.currentKey === null ? null : toQueue(queue.currentKey));
+  /** Where in its file the current entry last was (a progress frame), to carry over a rebuild. */
+  let position: { key: string; time: number } | null = null;
 
   /** A file time as a time into `key`'s clip, inside the clip. */
   const toClipTime = (key: string | null, time: number) => {
@@ -121,7 +137,7 @@ export function createEngine(
   const toFileTimes = (info: TrackInfo) => {
     // Missing on a fake TrackInfo in tests.
     const buffered = info.buffered ?? [];
-    const clip = clips.get(info.key);
+    const clip = clips.get(toQueue(info.key));
     if (!clip) return { currentTime: info.currentTime, duration: info.duration, buffered };
     const shift = ([from, to]: [number, number]): [number, number] => [
       from + clip.start,
@@ -147,7 +163,7 @@ export function createEngine(
     if (!force && now - lastStatusAt < STATUS_INTERVAL_MS) return;
     lastStatusAt = now;
     const statuses: Record<string, LoadState> = {};
-    for (const t of queue.tracks) statuses[t.key] = t.webAudioLoadingState;
+    for (const t of queue.tracks) statuses[toQueue(t.key)] = t.webAudioLoadingState;
     const serialized = JSON.stringify(statuses);
     if (serialized === lastStatus) return;
     lastStatus = serialized;
@@ -159,7 +175,10 @@ export function createEngine(
       if (!info.isPaused && queue.preloadNumTracks === 0) {
         queue.preloadNumTracks = preloadWhilePlaying;
       }
-      callbacks.onProgress({ key: info.key, isPaused: info.isPaused, ...toFileTimes(info) });
+      const key = toQueue(info.key);
+      const times = toFileTimes(info);
+      position = { key, time: times.currentTime };
+      callbacks.onProgress({ key, isPaused: info.isPaused, ...times });
       reportPlaying();
       reportStatus();
     },
@@ -178,9 +197,10 @@ export function createEngine(
   let startAt: { key: string; time: number } | null = null;
 
   queue.onChange((change) => {
-    if (change.currentKey && change.currentKey !== expected) {
-      expected = change.currentKey;
-      callbacks.onAdvanced(change.currentKey);
+    const current = change.currentKey === null ? null : toQueue(change.currentKey);
+    if (current && current !== expected) {
+      expected = current;
+      callbacks.onAdvanced(current);
     }
     reportStatus(true);
   });
@@ -188,24 +208,47 @@ export function createEngine(
   function sync({ entries: engineEntries, currentKey }: SyncInput): void {
     const before = clips;
     clips = new Map();
-    const entries = engineEntries.map(({ start, end, duration, crossfade, ...entry }): Entry => {
-      if (start !== undefined || end !== undefined) {
-        clips.set(entry.key, { start: start ?? 0, end, duration });
-      }
-      return {
-        ...entry,
-        ...(start !== undefined && { start }),
-        ...(end !== undefined && { end }),
-        ...(crossfade && { crossfade }),
-      };
-    });
-    // gapless keeps playing its current entry as it was, a range edited since
-    // included, so its times stay in that range until it's rebuilt.
-    const kept = queue.currentKey;
-    if (kept !== null && engineEntries.some((e) => e.key === kept)) {
-      const clip = before.get(kept);
-      if (clip) clips.set(kept, clip);
-      else clips.delete(kept);
+    for (const { key, start, end, duration } of engineEntries) {
+      if (start !== undefined || end !== undefined)
+        clips.set(key, { start: start ?? 0, end, duration });
+    }
+    // The playing entry's range changed (an edit while it plays): gapless can't
+    // change a playing clip, so it gets a new key there and is built afresh,
+    // carrying on from where it was in the file, inside its new range.
+    const playingKey = currentQueueKey();
+    const rebuild =
+      playingKey !== null &&
+      playingKey === currentKey &&
+      engineEntries.some((e) => e.key === playingKey) &&
+      !sameClip(before.get(playingKey), clips.get(playingKey));
+    if (rebuild) rebuilt.set(playingKey, `${playingKey}#r${++rebuilds}`);
+    for (const key of rebuilt.keys())
+      if (!engineEntries.some((e) => e.key === key)) rebuilt.delete(key);
+    const entries = engineEntries.map(({ start, end, duration, crossfade, ...entry }): Entry => ({
+      ...entry,
+      key: toGapless(entry.key),
+      ...(start !== undefined && { start }),
+      ...(end !== undefined && { end }),
+      ...(crossfade && { crossfade }),
+    }));
+    if (rebuild) {
+      const clip = clips.get(playingKey);
+      const at =
+        position?.key === playingKey ? position.time : (before.get(playingKey)?.start ?? 0);
+      const past = clip?.end !== undefined && at >= clip.end;
+      const play = queue.isPlaying;
+      expected = playingKey;
+      startAt = null;
+      queue.setEntries(entries, {
+        startKey: toGapless(playingKey),
+        startTime: toClipTime(playingKey, at),
+        play,
+      });
+      // Its new end is already behind it: on to the next entry.
+      if (past) queue.next();
+      reportPlaying();
+      reportStatus(true);
+      return;
     }
     if (currentKey === null) {
       // Nothing is current (the last entry was removed): stop. Given the list,
@@ -224,11 +267,12 @@ export function createEngine(
     expected = currentKey;
     const was = queue.currentKey;
     const survives = was !== null && entries.some((e) => e.key === was);
-    queue.setEntries(entries, { startKey: currentKey ?? undefined, startTime, play });
+    const target = toGapless(currentKey);
+    queue.setEntries(entries, { startKey: target, startTime, play });
     // setEntries keeps a surviving current entry, ignoring startTime: move it
     // if the queue moved, or start it at a pending start time.
-    if (queue.currentKey !== currentKey || (survives && startTime !== undefined)) {
-      queue.goto(currentKey, { play, startTime });
+    if (queue.currentKey !== target || (survives && startTime !== undefined)) {
+      queue.goto(target, { play, startTime });
     }
     reportPlaying();
     reportStatus(true);
@@ -270,7 +314,7 @@ export function createEngine(
     next: () => queue.next(),
     previous: () => queue.previous(),
     /** Seconds into the file; a clip's playing entry stays inside its clip. */
-    seek: (time: number) => queue.seek(toClipTime(queue.currentKey, time)),
+    seek: (time: number) => queue.seek(toClipTime(currentQueueKey(), time)),
     setVolume: (volume: number) => queue.setVolume(volume),
     get isPlaying() {
       return queue.isPlaying;

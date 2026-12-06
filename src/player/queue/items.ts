@@ -104,7 +104,8 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
   if (!item) return null;
   return {
     ...item,
-    ...(row.queueKey && { key: row.queueKey }),
+    // A playlist entry: keyed by it, and it named, so its edits reach the queue.
+    ...(row.queueKey && { key: row.queueKey, entryId: row.queueKey }),
     ...playableRange(row.start, row.end, item.duration),
   };
 }
