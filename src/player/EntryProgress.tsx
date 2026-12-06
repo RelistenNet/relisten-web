@@ -250,15 +250,18 @@ export default function EntryProgress({
     }
     if (onTrim)
       return (
-        <button
-          type="button"
-          title="Type a time"
-          className={`${place} rounded hover:text-text-primary`}
-          style={style}
-          onClick={() => setTyping(which)}
-        >
-          {time(value)}
-        </button>
+        // Placed by a span: a track card makes every button in it relative (to
+        // sit over its click-to-play area), which would undo the button's own placing.
+        <span className={place} style={style}>
+          <button
+            type="button"
+            title="Type a time"
+            className="rounded hover:text-text-primary"
+            onClick={() => setTyping(which)}
+          >
+            {time(value)}
+          </button>
+        </span>
       );
     return (
       <span className={place} style={style}>
