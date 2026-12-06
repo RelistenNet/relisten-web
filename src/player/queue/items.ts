@@ -6,7 +6,7 @@
 import { href } from '@timber-js/app/routes';
 import type { PlayableTrack, TrackSong } from '@/domain/types';
 import type { ShowRow } from '@/ui/shows/rows';
-import type { QueueContext, QueueItem } from './model';
+import { playableRange, type QueueContext, type QueueItem } from './model';
 
 export type ShowInfo = { id: string; date: string; venue?: { name?: string } };
 
@@ -85,7 +85,11 @@ export function showTrackItem({
 export type SongRowSource = Pick<
   ShowRow,
   'track' | 'showId' | 'date' | 'artistSlug' | 'artistName' | 'venueName' | 'queueKey'
->;
+> & {
+  /** A playlist entry's range, in seconds into the file. */
+  start?: number;
+  end?: number;
+};
 
 /** A table row's track (a song's performance, a show's or playlist's track), or null if it has no file. */
 export function songRowItem(row: SongRowSource): QueueItem | null {
@@ -97,7 +101,13 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
     artistName: row.artistName,
     venue: row.venueName,
   });
-  return item && row.queueKey ? { ...item, key: row.queueKey } : item;
+  if (!item) return null;
+  return {
+    ...item,
+    // A playlist entry: keyed by it, and it named, so its edits reach the queue.
+    ...(row.queueKey && { key: row.queueKey, entryId: row.queueKey }),
+    ...playableRange(row.start, row.end, item.duration),
+  };
 }
 
 function trackItem(
@@ -116,6 +126,7 @@ function trackItem(
     trackSlug: t.slug ?? '',
     title: t.title ?? '',
     ...(t.duration ? { duration: t.duration } : {}),
+    ...(t.position ? { position: t.position } : {}),
     ...(show.venue ? { venue: show.venue } : {}),
     mp3Url: t.mp3Url,
   };

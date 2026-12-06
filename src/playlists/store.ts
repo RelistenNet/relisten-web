@@ -426,6 +426,7 @@ function sameContent(a: PlaylistContent, b: PlaylistContent): boolean {
   return (
     a.name === b.name &&
     a.description === b.description &&
+    a.crossfadeMs === b.crossfadeMs &&
     a.segments.length === b.segments.length &&
     a.segments.every((sa, i) => {
       const sb = b.segments[i];
@@ -435,7 +436,13 @@ function sameContent(a: PlaylistContent, b: PlaylistContent): boolean {
         sa.entries.length === sb.entries.length &&
         sa.entries.every((ea, j) => {
           const eb = sb.entries[j];
-          return ea.id === eb.id && ea.trackId === eb.trackId && ea.description === eb.description;
+          return (
+            ea.id === eb.id &&
+            ea.trackId === eb.trackId &&
+            ea.description === eb.description &&
+            ea.startMs === eb.startMs &&
+            ea.endMs === eb.endMs
+          );
         })
       );
     })
@@ -473,7 +480,20 @@ function settled(actor: DraftActor): Promise<Settled> {
 
 export function createDraftStore(
   initial: PlaylistContent,
-  { transport, newId = newTypeId }: { transport: PlaylistTransport; newId?: NewId }
+  {
+    transport,
+    newId = newTypeId,
+    onContent,
+  }: {
+    transport: PlaylistTransport;
+    newId?: NewId;
+    /**
+     * Called with the content each time what it says changes (an edit, an
+     * undo, a save or someone else's edit coming back): for what keeps a copy
+     * of it, such as the play queue.
+     */
+    onContent?: (content: PlaylistContent) => void;
+  }
 ): DraftStore {
   const actor = createActor(draftMachine(transport), { input: initial }).start();
   // One DraftState per snapshot, so useSyncExternalStore sees a stable value. Its
@@ -493,6 +513,16 @@ export function createDraftStore(
     }
     return cached.state;
   };
+  if (onContent) {
+    // getState keeps the same content object while what it says is the same.
+    let told = getState().content;
+    actor.subscribe(() => {
+      const content = getState().content;
+      if (content === told) return;
+      told = content;
+      onContent(content);
+    });
+  }
   // Each edit (or undo) numbered, so its operations are sent together.
   let edits = 0;
   const queued = (ops: PlaylistOp[]): Queued[] => {

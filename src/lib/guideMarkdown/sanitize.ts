@@ -168,7 +168,7 @@ class Sanitizer {
 
   private seek(entryId: string, seconds: number): GuideSeek | undefined {
     const canSeek = this.context.canSeek ?? (() => true);
-    return canSeek(entryId) ? { entryId, seconds } : undefined;
+    return canSeek(entryId, seconds) ? { entryId, seconds } : undefined;
   }
 
   /**

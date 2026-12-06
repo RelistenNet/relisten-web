@@ -5,13 +5,17 @@
 // segment left with no entries and no description is removed. `inverse` gives the
 // operations that undo one. No React, no network.
 
-import type {
-  PlaylistContent,
-  PlaylistContentEntry,
-  PlaylistContentSegment,
-  PlaylistEntryInputWire,
-  PlaylistOp,
-  PlaylistOperationStatus,
+import {
+  crossfadeOf,
+  DEFAULT_CROSSFADE_MS,
+  MAX_CROSSFADE_MS,
+  MIN_RANGE_MS,
+  type PlaylistContent,
+  type PlaylistContentEntry,
+  type PlaylistContentSegment,
+  type PlaylistEntryInputWire,
+  type PlaylistOp,
+  type PlaylistOperationStatus,
 } from './playlists';
 import { newTypeId, type TypeIdPrefix } from './typeid';
 
@@ -43,8 +47,23 @@ export function applyOp(content: PlaylistContent, op: PlaylistOp): Applied {
       if (!name) throw new PlaylistOpError('A playlist needs a name.');
       const description =
         p.description !== undefined ? normalizeText(p.description) : content.description;
-      if (name === content.name && description === content.description) return skip('no_op');
-      return done({ name, description });
+      if (
+        p.crossfade_ms !== undefined &&
+        p.crossfade_ms !== null &&
+        !(p.crossfade_ms >= 0 && p.crossfade_ms <= MAX_CROSSFADE_MS)
+      )
+        throw new PlaylistOpError(`crossfade_ms must be between 0 and ${MAX_CROSSFADE_MS}.`);
+      const crossfadeMs =
+        p.crossfade_ms !== undefined && p.crossfade_ms !== null
+          ? crossfadeOf(p.crossfade_ms)
+          : content.crossfadeMs;
+      if (
+        name === content.name &&
+        description === content.description &&
+        crossfadeMs === content.crossfadeMs
+      )
+        return skip('no_op');
+      return done({ name, description, crossfadeMs });
     }
 
     case 'insert_segment': {
@@ -123,12 +142,24 @@ export function applyOp(content: PlaylistContent, op: PlaylistOp): Applied {
       const found = findEntry(content, p.entry_id);
       if (!found) return skip('target_missing');
       const { entry, segment, segmentIndex: si, entryIndex: ei } = found;
-      if (p.description === undefined) return skip('no_op');
-      const description = normalizeText(p.description);
-      if (description === entry.description) return skip('no_op');
+      // Each field patches the stored entry; an absent one keeps its value.
+      const description =
+        p.description !== undefined ? normalizeText(p.description) : entry.description;
+      const startMs = p.start_ms !== undefined ? (p.start_ms ?? undefined) : entry.startMs;
+      const endMs = p.end_ms !== undefined ? (p.end_ms ?? undefined) : entry.endMs;
+      if (description === entry.description && startMs === entry.startMs && endMs === entry.endMs)
+        return skip('no_op');
       if (entry.trackId === null && !description)
         throw new PlaylistOpError('Delete a text entry to remove its description.');
-      const entries = replaceAt(segment.entries, ei, { ...entry, description });
+      // Checked as the entry will be: setting one end is measured against the other.
+      checkRange(entry.trackId === null, startMs, endMs);
+      // Built afresh, not spread, so a cleared end doesn't linger.
+      const entries = replaceAt(segment.entries, ei, {
+        id: entry.id,
+        trackId: entry.trackId,
+        description,
+        ...range(startMs, endMs),
+      });
       return done({ segments: replaceAt(segments, si, { ...segment, entries }) });
     }
 
@@ -215,6 +246,9 @@ export function inverse(
         payload: {
           ...(p.name !== undefined && { name: before.name }),
           ...(p.description !== undefined && { description: before.description ?? null }),
+          ...(p.crossfade_ms !== undefined && {
+            crossfade_ms: before.crossfadeMs ?? DEFAULT_CROSSFADE_MS,
+          }),
         },
       });
     }
@@ -260,10 +294,16 @@ export function inverse(
       };
 
     case 'update_entry': {
-      const { entry } = entryOf(before, op.payload.entry_id);
+      const p = op.payload;
+      const { entry } = entryOf(before, p.entry_id);
       return only({
         operation_type: 'update_entry',
-        payload: { entry_id: entry.id, description: entry.description ?? null },
+        payload: {
+          entry_id: entry.id,
+          ...(p.description !== undefined && { description: entry.description ?? null }),
+          ...(p.start_ms !== undefined && { start_ms: entry.startMs ?? null }),
+          ...(p.end_ms !== undefined && { end_ms: entry.endMs ?? null }),
+        },
       });
     }
 
@@ -452,7 +492,14 @@ function restoreSegment(before: PlaylistContent, i: number, newId: NewId): Inver
 }
 
 function toEntry(e: PlaylistEntryInputWire): PlaylistContentEntry {
-  return { id: e.entry_id, trackId: e.track_id ?? null, description: normalizeText(e.description) };
+  const trackId = e.track_id ?? null;
+  checkRange(trackId === null, e.start_ms, e.end_ms);
+  return {
+    id: e.entry_id,
+    trackId,
+    description: normalizeText(e.description),
+    ...range(e.start_ms, e.end_ms),
+  };
 }
 
 function toInput(e: PlaylistContentEntry, id: string): PlaylistEntryInputWire {
@@ -460,7 +507,28 @@ function toInput(e: PlaylistContentEntry, id: string): PlaylistEntryInputWire {
     entry_id: id,
     ...(e.trackId && { track_id: e.trackId }),
     ...(e.description && { description: e.description }),
+    ...(e.startMs !== undefined && { start_ms: e.startMs }),
+    ...(e.endMs !== undefined && { end_ms: e.endMs }),
   };
+}
+
+/** A range's ends as content holds them: present only when set. */
+const range = (startMs: number | undefined, endMs: number | undefined) => ({
+  ...(startMs !== undefined && { startMs }),
+  ...(endMs !== undefined && { endMs }),
+});
+
+/** The server's rule for a range (PlaylistValidation.CheckRange); it refuses the whole batch. */
+function checkRange(isText: boolean, startMs: number | undefined, endMs: number | undefined) {
+  if (isText) {
+    if (startMs !== undefined || endMs !== undefined)
+      throw new PlaylistOpError('A text entry cannot have a range.');
+    return;
+  }
+  if (startMs !== undefined && startMs < 0)
+    throw new PlaylistOpError('start_ms cannot be negative.');
+  if (endMs !== undefined && endMs - (startMs ?? 0) < MIN_RANGE_MS)
+    throw new PlaylistOpError('A range must be at least 5 seconds long.');
 }
 
 function segmentIndex(content: PlaylistContent, id: string): number {

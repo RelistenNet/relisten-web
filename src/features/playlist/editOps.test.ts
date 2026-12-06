@@ -3,15 +3,19 @@ import { shape } from '@/domain/__fixtures__/playlists';
 import { applyOp, applyOps } from '@/domain/playlistOps';
 import type { PlaylistContent, PlaylistOp } from '@/domain/playlists';
 import {
+  cutOut,
   groupEntries,
   insertText,
   insertTracks,
+  joinAfter,
+  joinNext,
   moveEntry,
   moveEntriesToGroup,
   moveToOwnGroup,
   removeEntries,
   removeText,
   saveProse,
+  splitAt,
 } from './editOps';
 
 // s1 (described: e1, e2) | s2 (prose alone) | s3 (e3, t1 a text entry, e4)
@@ -191,6 +195,106 @@ describe('insertTracks', () => {
   });
   it('adds nothing for no tracks', () => {
     expect(insertTracks(content, null, [])).toBeNull();
+  });
+});
+
+describe('ranges: split, cut out, join', () => {
+  // A Tweezer (16:21) in one segment, with a note, then a text entry and another track.
+  const DURATION = 981_000;
+  const jam: PlaylistContent = {
+    ...content,
+    segments: [
+      {
+        id: 's1',
+        entries: [
+          { id: 'e1', trackId: 'tweezer', description: 'The jam' },
+          { id: 't1', trackId: null, description: 'Then' },
+          { id: 'e2', trackId: 'ghost' },
+        ],
+      },
+    ],
+  };
+  const ids = () => {
+    let n = 0;
+    return () => `new${++n}`;
+  };
+  const run = (c: PlaylistContent, ops: PlaylistOp[] | null) =>
+    (ops ?? []).reduce((x, op) => applyOp(x, op).content, c);
+  const entries = (c: PlaylistContent) =>
+    c.segments[0].entries.map((e) => [e.id, e.startMs ?? 0, e.endMs ?? 'end']);
+
+  it('splits an entry into two that meet', () => {
+    const split = run(jam, splitAt(jam, 'e1', 214_000, DURATION, ids()));
+    expect(entries(split)).toEqual([
+      ['e1', 0, 214_000],
+      ['new1', 214_000, 'end'],
+      ['t1', 0, 'end'],
+      ['e2', 0, 'end'],
+    ]);
+    expect(joinAfter(split, 'e1')).toEqual({ next: 'new1', kind: 'seam' });
+  });
+
+  it('won’t leave a side under 5 seconds, or split outside the range', () => {
+    expect(splitAt(jam, 'e1', 3000, DURATION)).toBeNull();
+    expect(splitAt(jam, 'e1', DURATION - 2000, DURATION)).toBeNull();
+    const trimmed = run(jam, [
+      { operation_type: 'update_entry', payload: { entry_id: 'e1', start_ms: 60_000 } },
+    ]);
+    expect(splitAt(trimmed, 'e1', 30_000, DURATION)).toBeNull();
+    expect(splitAt(jam, 't1', 60_000, DURATION)).toBeNull();
+  });
+
+  it('cuts a part out, leaving a skip', () => {
+    const cut = run(jam, cutOut(jam, 'e1', 180_000, 720_000, DURATION, ids()));
+    expect(entries(cut).slice(0, 2)).toEqual([
+      ['e1', 0, 180_000],
+      ['new1', 720_000, 'end'],
+    ]);
+    expect(joinAfter(cut, 'e1')).toEqual({ next: 'new1', kind: 'skip' });
+  });
+
+  it('a split of a trimmed entry keeps its end on the second part', () => {
+    const trimmed = run(jam, [
+      { operation_type: 'update_entry', payload: { entry_id: 'e1', end_ms: 600_000 } },
+    ]);
+    const split = run(trimmed, splitAt(trimmed, 'e1', 300_000, DURATION, ids()));
+    expect(entries(split).slice(0, 2)).toEqual([
+      ['e1', 0, 300_000],
+      ['new1', 300_000, 600_000],
+    ]);
+  });
+
+  it('merges a seam and restores a skip back to one entry, keeping both notes', () => {
+    const split = run(jam, splitAt(jam, 'e1', 214_000, DURATION, ids()));
+    const noted = run(split, [
+      { operation_type: 'update_entry', payload: { entry_id: 'new1', description: 'One brain' } },
+    ]);
+    const merged = run(noted, joinNext(noted, 'e1'));
+    expect(merged.segments[0].entries[0]).toEqual({
+      id: 'e1',
+      trackId: 'tweezer',
+      description: 'The jam\n\nOne brain',
+    });
+    const cut = run(jam, cutOut(jam, 'e1', 180_000, 720_000, DURATION, ids()));
+    expect(run(cut, joinNext(cut, 'e1'))).toEqual(jam);
+  });
+
+  it('finds the next clip of the same track past text between them, and only that', () => {
+    const chapters = run(jam, [
+      {
+        operation_type: 'insert_entries',
+        payload: {
+          segment_id: 's1',
+          after_entry_id: 't1',
+          entries: [{ entry_id: 'e9', track_id: 'tweezer', start_ms: 200_000 }],
+        },
+      },
+      { operation_type: 'update_entry', payload: { entry_id: 'e1', end_ms: 214_000 } },
+    ]);
+    expect(joinAfter(chapters, 'e1')).toEqual({ next: 'e9', kind: 'replay' });
+    expect(joinNext(chapters, 'e1')).toBeNull();
+    expect(joinAfter(jam, 'e1')).toBeNull(); // whole track: nothing to join
+    expect(joinAfter(jam, 'e2')).toBeNull();
   });
 });
 

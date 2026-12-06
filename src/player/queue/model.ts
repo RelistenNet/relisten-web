@@ -26,8 +26,23 @@ export type QueueItem = {
   date: string;
   trackSlug: string;
   title: string;
-  /** Seconds. */
+  /** Seconds: the file's length. */
   duration?: number;
+  /** 1-based, within its tape: which track plays seamlessly after it (see joins.ts). */
+  position?: number;
+  /**
+   * A playlist entry's range, in seconds into the file: it plays from `start`
+   * (else the file's start) to `end` (else the file's end). Times everywhere
+   * outside the engine are file times, never clip times. docs/playlist-ranges.md.
+   */
+  start?: number;
+  end?: number;
+  /**
+   * The playlist entry it came from (`playlist_entry_…`), when it did: kept
+   * through Play Next and Add to Queue (which give it a new key), so an edit to
+   * the playlist reaches it (refreshPlaylist).
+   */
+  entryId?: string;
   venue?: string;
   /** The file, as the API gives it (proxied when played; see proxyStreamUrl). */
   mp3Url: string;
@@ -48,6 +63,22 @@ export type QueueContext = {
    * listener's own playlist page included.
    */
   playlistId?: string;
+  /**
+   * Set for a playlist's context (own or public): seconds to crossfade between
+   * its entries where they don't join seamlessly; 0 is off. See joins.ts.
+   */
+  crossfade?: number;
+  /**
+   * The playlist (`playlist_…`, own or public) the context was played from: its
+   * edits change the context's shape (refreshPlaylist); no other playlist's do.
+   */
+  playlist?: string;
+  /**
+   * A playlist's context: every entry the playlist had when the queue last took
+   * it in (refreshPlaylist), so an entry new to the playlist is told apart from
+   * one the listener removed from the queue.
+   */
+  entryIds?: string[];
 };
 
 export type QueueState = {
@@ -327,4 +358,140 @@ function unqueued(state: QueueState, items: QueueItem[]): QueueItem[] {
     taken.add(i.key);
     return true;
   });
+}
+
+/** A playlist entry as the queue takes it in: its track, and its range in seconds into the file. */
+export type PlaylistEntryRange = { entryId: string; trackId: string; start?: number; end?: number };
+
+/**
+ * The queue's copies of a playlist's entries brought up to date with the
+ * playlist as it now is (`entries`: its track entries, in order; an edit, an
+ * undo, a save coming back). It takes the playlist's content alone, not its
+ * page's rows, so the draft store can call it on every change:
+ *
+ * - each of its entries takes its range now (as the queue plays it), wherever
+ *   it is in the queue (the context, Next up, or playing; entry ids are
+ *   unique, so an entry queued from it into another playlist's context too);
+ * - if the context was played from it, the context takes its shape: an entry
+ *   it no longer has leaves (unless it's playing; the cursor moves back to the
+ *   entry before it), an entry new to it goes in after the entry before it in
+ *   the playlist (unless the listener had removed it), and it takes its
+ *   crossfade. A new entry is made from a queued copy of its track (a split's
+ *   second part always has one); one whose track isn't in the queue (a track
+ *   just added) joins the next time the playlist is played. The queue's own
+ *   order is kept, and entries queued from elsewhere stay.
+ *
+ * The same state when nothing changed.
+ */
+export function refreshPlaylist(
+  state: QueueState,
+  playlist: string,
+  entries: readonly PlaylistEntryRange[],
+  crossfade?: number
+): QueueState {
+  const fresh = new Map(entries.map((e) => [e.entryId, e] as const));
+  const withRange = (item: QueueItem, entry: PlaylistEntryRange): QueueItem => {
+    const range = playableRange(entry.start, entry.end, item.duration);
+    if (range.start === item.start && range.end === item.end) return item;
+    const { start: _start, end: _end, ...rest } = item;
+    return { ...rest, ...range };
+  };
+  const update = (item: QueueItem): QueueItem => {
+    const now = item.entryId ? fresh.get(item.entryId) : undefined;
+    return now ? withRange(item, now) : item;
+  };
+  const queued = [
+    ...(state.context?.items ?? []),
+    ...state.upNext,
+    ...(state.current ? [state.current.item] : []),
+  ];
+  /** A new entry as a queue item, from a queued copy of its track; null without one. */
+  const made = (entry: PlaylistEntryRange): QueueItem | null => {
+    const like = queued.find((q) => q.trackId === entry.trackId);
+    if (!like) return null;
+    const {
+      key: _key,
+      entryId: _entryId,
+      start: _start,
+      end: _end,
+      playlistId: _playlistId,
+      ...track
+    } = like;
+    return withRange({ ...track, key: entry.entryId, entryId: entry.entryId }, entry);
+  };
+
+  let { context, cursor } = state;
+  if (context) {
+    const ours = context.playlist === playlist;
+    // This playlist's entries the context holds (or held, when it last took it in).
+    const known = new Set(ours ? (context.entryIds ?? []) : []);
+    const gone = (i: QueueItem) =>
+      ours &&
+      !!i.entryId &&
+      known.has(i.entryId) &&
+      !fresh.has(i.entryId) &&
+      i.key !== state.current?.key;
+    let next: QueueItem[] = [];
+    for (const item of context.items) {
+      if (!gone(item)) next.push(update(item));
+      // The cursor's entry went: the context carries on after the one before it.
+      else if (cursor === item.key) cursor = next.at(-1)?.key ?? null;
+    }
+    if (ours) {
+      entries.forEach((entry, at) => {
+        if (known.has(entry.entryId) || next.some((n) => n.key === entry.entryId)) return;
+        const item = made(entry);
+        if (!item) return;
+        const before = entries.slice(0, at).findLast((p) => next.some((n) => n.key === p.entryId));
+        const index = before ? next.findIndex((n) => n.key === before.entryId) + 1 : 0;
+        next = [...next.slice(0, index), item, ...next.slice(index)];
+      });
+    }
+    // Known: what it has now, less what's waiting to join (it isn't in the queue yet).
+    const entryIds = ours
+      ? entries.flatMap((e) =>
+          known.has(e.entryId) || next.some((n) => n.entryId === e.entryId) ? [e.entryId] : []
+        )
+      : context.entryIds;
+    const same =
+      next.length === context.items.length &&
+      next.every((n, i) => n === context?.items[i]) &&
+      (!ours || crossfade === undefined || crossfade === context.crossfade) &&
+      (entryIds ?? []).join() === (context.entryIds ?? []).join();
+    if (!same)
+      context = {
+        ...context,
+        items: next,
+        ...(entryIds && { entryIds }),
+        ...(ours && crossfade !== undefined && { crossfade }),
+      };
+  }
+  const upNext = state.upNext.map(update);
+  const current = state.current && { ...state.current, item: update(state.current.item) };
+  const unchanged =
+    context === state.context &&
+    cursor === state.cursor &&
+    upNext.every((u, i) => u === state.upNext[i]) &&
+    current?.item === state.current?.item;
+  return unchanged ? state : { ...state, context, cursor, upNext, current };
+}
+
+/**
+ * A range as the player takes it, in seconds: an end past the file's end plays
+ * to the end, and a range that leaves nothing to play (the catalog's length
+ * shorter than the server knew) plays the whole file rather than failing.
+ * Everything that shows a range (lengths, the scrubber) uses this, so it shows
+ * what plays.
+ */
+export function playableRange(
+  start: number | undefined,
+  end: number | undefined,
+  duration: number | undefined
+): { start?: number; end?: number } {
+  const last = end !== undefined && duration !== undefined && end >= duration ? undefined : end;
+  if (start !== undefined && (last ?? duration ?? Infinity) <= start) return {};
+  return {
+    ...(start !== undefined && start > 0 && { start }),
+    ...(last !== undefined && { end: last }),
+  };
 }

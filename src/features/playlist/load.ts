@@ -9,7 +9,15 @@ import type { GuideContext } from '@/lib/guideMarkdown/types';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
 import { songRowItem } from '@/player/queue/items';
 import { showRow, type ArtistsById } from '@/ui/shows/rows';
-import { PLAYLIST_PROSE, type PlaylistResolved, type PlaylistView, playlistView } from './rows';
+import {
+  PLAYLIST_PROSE,
+  type PlaylistResolved,
+  type PlaylistView,
+  playlistView,
+  proseRanges,
+  rangeSeconds,
+  rangesOf,
+} from './rows';
 
 /** A playlist's view: its tracks and prose resolved, laid out. */
 export async function loadPlaylistView(playlist: PlaylistContent): Promise<PlaylistView> {
@@ -51,21 +59,31 @@ export function resolvePlaylist(
   }
 
   // A timestamp link plays its entry only if the queue would: the same check as
-  // the article's queue (songRowItem), so a track without audio stays text.
-  const playable = new Set(
+  // the article's queue (songRowItem), so a track without audio stays text. A
+  // time outside a trimmed entry's range is text too: it isn't in what plays.
+  const playable = new Map(
     playlist.segments.flatMap((s) =>
-      s.entries
-        .filter((e) => {
-          const track = e.trackId ? tracks[e.trackId] : undefined;
-          return !!track && songRowItem(track) !== null;
-        })
-        .map((e) => e.id)
+      s.entries.flatMap((e) => {
+        const track = e.trackId ? tracks[e.trackId] : undefined;
+        const item = track && songRowItem({ ...track, ...rangeSeconds(e) });
+        return item ? [[e.id, item] as const] : [];
+      })
     )
   );
-  const canSeek = (entryId: string) => playable.has(entryId);
+  const canSeek = (entryId: string, seconds: number) => {
+    const item = playable.get(entryId);
+    return !!item && seconds >= (item.start ?? 0) && (item.end === undefined || seconds < item.end);
+  };
   const prose: PlaylistResolved['prose'] = {};
+  const ranges = rangesOf(playlist);
   const add = (id: string, source: string | undefined, context: GuideContext) => {
-    if (source) prose[id] = { source, blocks: sanitizeGuide(source, context) };
+    if (!source) return;
+    const own = context.kind === 'track' ? context.entryId : undefined;
+    prose[id] = {
+      source,
+      ranges: proseRanges(source, ranges, own),
+      blocks: sanitizeGuide(source, context),
+    };
   };
   add(PLAYLIST_PROSE, playlist.description, { kind: 'playlist', canSeek });
   for (const segment of playlist.segments) {

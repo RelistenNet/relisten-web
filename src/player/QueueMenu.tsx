@@ -1,11 +1,18 @@
 'use client';
 
 import { Link } from '@timber-js/app/client';
-import { EllipsisVerticalIcon, ListEndIcon, ListStartIcon, MusicIcon } from 'lucide-react';
+import {
+  EllipsisVerticalIcon,
+  ListEndIcon,
+  ListStartIcon,
+  MusicIcon,
+  PlayIcon,
+} from 'lucide-react';
 import cn from '@/lib/cn';
 import { toast } from 'sonner';
 import { AddToPlaylistSubmenu, type PlaylistTracks } from './AddToPlaylist';
-import { addToQueue, playNext, queueShow, showTrackIds } from './commands';
+import { addToQueue, playFullTrack, playNext, queueShow, showTrackIds } from './commands';
+import { readPlayback, useQueue } from './hooks';
 import { useSongQueue } from './SongQueue';
 import { TOASTER_ID } from './toasts';
 import type { QueueTarget } from './QueueButtons';
@@ -40,6 +47,8 @@ export default function QueueMenu({
   // On a public playlist's page, what's queued counts for that playlist.
   const playlistId = useSongQueue()?.playlistId;
   const showId = 'showId' in target ? target.showId : null;
+  // This track playing, in any form: it can be added as a clip from where it is.
+  const playing = useQueue((q) => !!item && q.current?.item.trackId === item.trackId);
   if (!item && !showId) return null;
   const name = givenName ?? item?.title ?? 'show';
   const tracks: PlaylistTracks = async () =>
@@ -72,6 +81,11 @@ export default function QueueMenu({
         />
       </MenuTrigger>
       <MenuContent align="end">
+        {item && (item.start !== undefined || item.end !== undefined) && (
+          <MenuItem onClick={() => playFullTrack(item)} icon={PlayIcon}>
+            Play Full Track
+          </MenuItem>
+        )}
         <MenuItem onClick={run('next')} icon={ListStartIcon}>
           Play Next
         </MenuItem>
@@ -79,6 +93,17 @@ export default function QueueMenu({
           Add to Queue
         </MenuItem>
         <AddToPlaylistSubmenu tracks={tracks} defaultName={givenName ?? item?.title ?? ''} />
+        {item && playing && (
+          <AddToPlaylistSubmenu
+            label="Add Clip to Playlist"
+            // From the playhead when it's chosen; its end is set in the editor.
+            tracks={async () => ({
+              trackIds: [item.trackId],
+              startMs: readPlayback().currentTime * 1000,
+            })}
+            defaultName={item.title}
+          />
+        )}
         {!!links?.length && <MenuSeparator />}
         {links?.map((link) => (
           // LinkItem stays open by default (built for full page loads); a

@@ -22,8 +22,15 @@ export type OwnPlaylist = {
   updatedAt: string;
 };
 
-const entries = (trackIds: readonly string[]): PlaylistEntryInputWire[] =>
-  trackIds.map((track_id) => ({ entry_id: newTypeId('playlist_entry'), track_id }));
+/** What to add: tracks, or one track as a clip from `startMs` into it (Add Clip to Playlist). */
+export type AddedTracks = { trackIds: readonly string[]; startMs?: number };
+
+const entries = ({ trackIds, startMs }: AddedTracks): PlaylistEntryInputWire[] =>
+  trackIds.map((track_id) => ({
+    entry_id: newTypeId('playlist_entry'),
+    track_id,
+    ...(trackIds.length === 1 && startMs && startMs > 0 && { start_ms: Math.round(startMs) }),
+  }));
 
 /** The listener's playlists that can take tracks (not archived), most recently changed first. */
 export async function ownPlaylists(
@@ -44,7 +51,7 @@ export async function ownPlaylists(
 
 /** A new playlist, holding these tracks (none is fine). */
 export async function createPlaylist(
-  { name, trackIds = [] }: { name: string; trackIds?: readonly string[] },
+  { name, trackIds = [], startMs }: { name: string } & Partial<AddedTracks>,
   transport: PlaylistTransport = playlistTransport
 ): Promise<{ playlistId: string; revision: number }> {
   const playlistId = newTypeId('playlist');
@@ -54,7 +61,7 @@ export async function createPlaylist(
     playlist_id: playlistId,
     metadata: { name },
     segments: trackIds.length
-      ? [{ segment_id: newTypeId('playlist_segment'), entries: entries(trackIds) }]
+      ? [{ segment_id: newTypeId('playlist_segment'), entries: entries({ trackIds, startMs }) }]
       : [],
   });
   return { playlistId: created.playlist_id, revision: created.revision };
@@ -70,7 +77,7 @@ export async function createPlaylist(
  */
 export async function addToPlaylist(
   playlist: { id: string; revision: number },
-  trackIds: readonly string[],
+  tracks: AddedTracks,
   transport: PlaylistTransport = playlistTransport
 ): Promise<{ segmentId: string; revision: number }> {
   const segmentId = newTypeId('playlist_segment');
@@ -79,7 +86,7 @@ export async function addToPlaylist(
       operation_id: newTypeId('playlist_operation'),
       base_revision: playlist.revision,
       operation_type: 'insert_segment',
-      payload: { segment_id: segmentId, entries: entries(trackIds) },
+      payload: { segment_id: segmentId, entries: entries(tracks) },
     },
   ]);
   return { segmentId, revision: response.head_revision };
@@ -157,6 +164,9 @@ export function duplicateRequest(snapshot: PlaylistSnapshotWire): CreatePlaylist
       ...(snapshot.metadata.description && {
         description: relink(snapshot.metadata.description),
       }),
+      ...(snapshot.metadata.crossfade_ms !== undefined && {
+        crossfade_ms: snapshot.metadata.crossfade_ms,
+      }),
     },
     segments: snapshot.segments
       .filter((segment) => segment.entries.length > 0 || segment.description)
@@ -167,6 +177,9 @@ export function duplicateRequest(snapshot: PlaylistSnapshotWire): CreatePlaylist
           entry_id: renamed[entry.entry_id],
           ...(entry.track_id && { track_id: entry.track_id }),
           ...(entry.description && { description: relink(entry.description) }),
+          // Its range too: a copy of chapters is chapters, not the whole track again.
+          ...(entry.start_ms != null && { start_ms: entry.start_ms }),
+          ...(entry.end_ms != null && { end_ms: entry.end_ms }),
         })),
       })),
   };

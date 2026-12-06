@@ -1,5 +1,5 @@
 {
-  "description": "Playlist operations applied to a playlist: each vector is a playlist before, a batch, each operation’s status, and the playlist after (live segments and entries in order). Shared by relisten-web (src/domain/playlistOps.ts, applyOp) and the User Service (PlaylistEditor), so the optimistic edit shows what the server stores.",
+  "description": "Playlist operations applied to a playlist: each vector is a playlist before, a batch, each operation’s status, and the playlist after (live segments and entries in order). A vector with an error instead of statuses is refused whole with that code and leaves the playlist as it was. A playlist without crossfade_ms has the default 4000; an entry without start_ms or end_ms plays from the file’s start or to its end. Shared by relisten-web (src/domain/playlistOps.ts, applyOp) and the User Service (PlaylistEditor), so the optimistic edit shows what the server stores.",
   "vectors": [
     {
       "name": "renames, trimmed and NFC-normalized",
@@ -2709,6 +2709,336 @@
               {
                 "id": "playlist_entry_01jeg00000e008000000000009",
                 "track_id": "track_01jeg00000e00800000000000f"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "inserts an entry with a range",
+      "before": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c"
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      },
+      "operations": [
+        {
+          "operation_type": "insert_entries",
+          "payload": {
+            "segment_id": "playlist_segment_01jeg00000e008000000000001",
+            "after_entry_id": "playlist_entry_01jeg00000e008000000000006",
+            "entries": [
+              {
+                "entry_id": "playlist_entry_01jeg00000e00800000000000b",
+                "track_id": "track_01jeg00000e00800000000000e",
+                "start_ms": 690000,
+                "end_ms": 1145000
+              }
+            ]
+          }
+        }
+      ],
+      "statuses": ["applied"],
+      "after": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c"
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000b",
+                "track_id": "track_01jeg00000e00800000000000e",
+                "start_ms": 690000,
+                "end_ms": 1145000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "sets one end of a range, checked against the stored other end",
+      "before": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c",
+                "end_ms": 90000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      },
+      "operations": [
+        {
+          "operation_type": "update_entry",
+          "payload": {
+            "entry_id": "playlist_entry_01jeg00000e008000000000006",
+            "start_ms": 60000
+          }
+        }
+      ],
+      "statuses": ["applied"],
+      "after": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c",
+                "start_ms": 60000,
+                "end_ms": 90000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "clears one end of a range with null; an absent end is left alone",
+      "before": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c",
+                "start_ms": 60000,
+                "end_ms": 90000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      },
+      "operations": [
+        {
+          "operation_type": "update_entry",
+          "payload": {
+            "entry_id": "playlist_entry_01jeg00000e008000000000006",
+            "end_ms": null
+          }
+        },
+        {
+          "operation_type": "update_entry",
+          "payload": {
+            "entry_id": "playlist_entry_01jeg00000e008000000000006",
+            "description": "The jam"
+          }
+        }
+      ],
+      "statuses": ["applied", "applied"],
+      "after": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c",
+                "description": "The jam",
+                "start_ms": 60000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "refuses a range shorter than 5 seconds",
+      "before": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c",
+                "end_ms": 90000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      },
+      "operations": [
+        {
+          "operation_type": "update_entry",
+          "payload": {
+            "entry_id": "playlist_entry_01jeg00000e008000000000006",
+            "start_ms": 87000
+          }
+        }
+      ],
+      "error": "invalid_playlist_operation",
+      "after": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c",
+                "end_ms": 90000
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "refuses a range on a text entry",
+      "before": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c"
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      },
+      "operations": [
+        {
+          "operation_type": "update_entry",
+          "payload": {
+            "entry_id": "playlist_entry_01jeg00000e00800000000000a",
+            "start_ms": 0
+          }
+        }
+      ],
+      "error": "invalid_playlist_operation",
+      "after": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c"
+              },
+              {
+                "id": "playlist_entry_01jeg00000e00800000000000a",
+                "description": "Between clips"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "sets the crossfade; the same crossfade is a no-op",
+      "before": {
+        "name": "Mix",
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c"
+              },
+              {
+                "id": "playlist_entry_01jeg00000e008000000000007",
+                "track_id": "track_01jeg00000e00800000000000d"
+              }
+            ]
+          }
+        ]
+      },
+      "operations": [
+        {
+          "operation_type": "update_metadata",
+          "payload": {
+            "crossfade_ms": 0
+          }
+        },
+        {
+          "operation_type": "update_metadata",
+          "payload": {
+            "crossfade_ms": 0
+          }
+        }
+      ],
+      "statuses": ["applied", "no_op"],
+      "after": {
+        "name": "Mix",
+        "crossfade_ms": 0,
+        "segments": [
+          {
+            "id": "playlist_segment_01jeg00000e008000000000001",
+            "entries": [
+              {
+                "id": "playlist_entry_01jeg00000e008000000000006",
+                "track_id": "track_01jeg00000e00800000000000c"
+              },
+              {
+                "id": "playlist_entry_01jeg00000e008000000000007",
+                "track_id": "track_01jeg00000e00800000000000d"
               }
             ]
           }

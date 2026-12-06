@@ -6,6 +6,7 @@ import { browser } from 'react-dom';
 
 import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
+import OutsideRange, { RangeBand } from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
 import {
   useCurrentItem,
@@ -31,11 +32,12 @@ function Elapsed() {
   return <div>{usePlaybackTransition((p) => durationToHHMMSS(p.currentTime))}</div>;
 }
 
-function Remaining({ fallback }: { fallback?: number }) {
+function Remaining({ fallback, end }: { fallback?: number; end?: number }) {
   const [showRemaining, setShowRemaining] = useState(false);
   // Both texts, whichever shows: the toggle picks one, never changes what's read.
+  // What's left is what's left to play: to a trimmed entry's end, not the file's.
   const remaining = usePlaybackTransition((p) =>
-    durationToHHMMSS(p.currentTime - lengthOf(p, fallback))
+    durationToHHMMSS(p.currentTime - (end ?? lengthOf(p, fallback)))
   );
   const total = usePlayback((p) => durationToHHMMSS(lengthOf(p, fallback)));
   return (
@@ -45,7 +47,22 @@ function Remaining({ fallback }: { fallback?: number }) {
   );
 }
 
-function Progress({ fallback }: { fallback?: number }) {
+/** A trimmed entry's range after its show: " · 0:00–3:34", so the bar reads as part of the track. */
+function ClipRange({ start, end }: { start?: number; end?: number }) {
+  if (start === undefined && end === undefined) return null;
+  const time = (s: number) => durationToHHMMSS(Math.round(s));
+  return (
+    // Hidden on phones, where the line has no room: the hatched bar still says it.
+    <span className="tabular-nums max-sm:hidden">
+      {' · '}
+      {time(start ?? 0)}–{end === undefined ? 'end' : time(end)}
+    </span>
+  );
+}
+
+function Progress({ fallback, start, end }: { fallback?: number; start?: number; end?: number }) {
+  // A trimmed entry's bar is thicker, so the parts that don't play show.
+  const trimmed = start !== undefined || end !== undefined;
   const duration = usePlayback((p) => lengthOf(p, fallback));
   const barRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
@@ -77,16 +94,19 @@ function Progress({ fallback }: { fallback?: number }) {
     // Opacity, width and left are painted per frame (usePlaybackFrame), not rendered.
     <div
       ref={barRef}
-      className="
-        group absolute bottom-0 left-0 z-1 h-1 w-full cursor-pointer touch-none bg-hairline
+      className={`
+        group absolute bottom-0 left-0 z-1 w-full cursor-pointer touch-none bg-hairline
         before:absolute before:-top-2 before:left-0 before:h-3 before:w-full
         before:content-['']
-      "
+        ${trimmed ? 'h-1.5' : 'h-1'}
+      `}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
     >
+      <RangeBand duration={duration} start={start} end={end} />
       <BufferedRanges duration={duration} />
-      <div ref={fillRef} className="absolute bottom-0 left-0 h-1 bg-accent" />
+      <div ref={fillRef} className="absolute inset-y-0 left-0 bg-accent" />
+      <OutsideRange duration={duration} start={start} end={end} />
       <div ref={handleRef} className="absolute bottom-0 left-0 z-1 h-2 w-[3px] bg-text-primary" />
       <div
         className="
@@ -183,6 +203,7 @@ function PlayerInner() {
                 className="band-title justify-center text-center text-[0.8em] text-text-muted"
               >
                 {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
+                <ClipRange start={activeTrack.start} end={activeTrack.end} />
               </Link>
             </Flex>
             <div
@@ -197,10 +218,14 @@ function PlayerInner() {
               >
                 <FastForwardIcon className="fill-text-muted" size={16} />
               </div>
-              <Remaining fallback={activeTrack.duration} />
+              <Remaining fallback={activeTrack.duration} end={activeTrack.end} />
             </div>
           </Flex>
-          <Progress fallback={activeTrack.duration} />
+          <Progress
+            fallback={activeTrack.duration}
+            start={activeTrack.start}
+            end={activeTrack.end}
+          />
         </div>
       )}
       {activeTrack && (

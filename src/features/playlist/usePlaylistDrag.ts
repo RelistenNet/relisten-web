@@ -39,6 +39,14 @@ const isField = (el: EventTarget | null) =>
   el instanceof HTMLInputElement ||
   el instanceof HTMLSelectElement;
 
+/**
+ * A press that's its own gesture, not a drag's start: in a text field, on a
+ * slider (a scrubber, a trim handle), or in anything marked `data-no-drag` (the
+ * trim bar, where a press on the bar moves a handle).
+ */
+const holdsPress = (el: Element | null) =>
+  isField(el) || !!el?.closest('[role="slider"], [data-no-drag]');
+
 const parse = <T>(json: string | undefined): T | undefined => {
   try {
     return json ? (JSON.parse(json) as T) : undefined;
@@ -129,7 +137,7 @@ export function usePlaylistDrag({
   const allowed = useEffectEvent(canDrop);
 
   // What drags: made draggable when a press lands on it (before the browser decides
-  // to start a drag), and never while the press is in a text field.
+  // to start a drag), and never while the press is its own gesture (holdsPress).
   useEffect(() => {
     const container = root.current;
     if (!container) return;
@@ -144,8 +152,8 @@ export function usePlaylistDrag({
       const target = e.target instanceof Element ? e.target : null;
       const element = target?.closest<HTMLElement>('[data-drag]') ?? null;
       if (!element) return;
-      if (isField(target)) {
-        // Selecting text: nothing around the field drags.
+      if (holdsPress(target)) {
+        // Selecting text, scrubbing, trimming: nothing around it drags.
         for (const el of dragAncestors(element)) el.draggable = false;
         return;
       }
