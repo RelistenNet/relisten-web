@@ -74,6 +74,8 @@ export type ArticleSlots = {
   cellMenu?: (row: PlaylistTrackGroupRow) => ReactNode;
   /** Makes a track card's scrubber its trim control: saves the range its handles or times set. */
   onTrim?: (row: PlaylistTrackRow, range: TrimRange) => void;
+  /** A track's checkbox, for acting on several at once: in place of its dot on the rail. */
+  select?: (row: PlaylistTrackGroupRow) => ReactNode;
   /**
    * A seam's control (the + on the rail): inserting text or tracks there. Drawn over
    * the seam's line, so it takes no room.
@@ -241,14 +243,18 @@ export default function PlaylistArticle({
 
           {/* The tracks and writing keep the column they were written for, as the header does. */}
           <div className="flex max-w-2xl flex-col gap-6">
-            {/* Playing on the left; the page's own actions (Edit, Follow) at the right. */}
-            <div className="flex flex-wrap items-center gap-2">
-              {items.length > 0 && <ShowQueueActions playlist />}
-              {slots?.toolbar}
-              {!slots && hasLongProse(view) && <TextToggle />}
-              {actions && (
-                <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>
-              )}
+            {/* Playing on the left; the page's own actions (Edit, Follow) at the right. The
+                left group's me-auto, not the actions' ms-auto: wrapped to a line of their own,
+                the actions start at the left edge. Its bottom padding clears the editor's +
+                on the first seam, which hangs above the flow (on the rail, under the actions
+                once they wrap); in both views, so opening the editor moves nothing. */}
+            <div className="flex flex-wrap items-center gap-2 pb-2">
+              <div className="me-auto flex flex-wrap items-center gap-2">
+                {items.length > 0 && <ShowQueueActions playlist />}
+                {slots?.toolbar}
+                {!slots && hasLongProse(view) && <TextToggle />}
+              </div>
+              {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
             {blocks.length === 0 && !slots ? (
               <p className="text-text-muted">Nothing here yet.</p>
@@ -344,7 +350,7 @@ function Row({
   const drop = slots && row.drop ? JSON.stringify(row.drop) : undefined;
   const body = (
     <div className="group/row relative flex">
-      <Rail rail={row.rail} />
+      <Rail rail={row.rail} select={row.kind === 'track' ? slots?.select?.(row.row) : undefined} />
       {/* A section's tint is its rows' content cells, stacked. A track's or text's
       cell is what dragging it moves. */}
       <div
@@ -503,10 +509,11 @@ function RowContent({
           editHref={editHref}
           className={cn(
             // The author's longer writing, between the tracks: it starts where their
-            // titles do, so it reads as one column with them; about 65 characters a
-            // line; a touch softer than the titles, as commentary on them.
+            // titles do, so it reads as one column with them (on phones, where their
+            // play buttons do); about 65 characters a line; a touch softer than the
+            // titles, as commentary on them.
             `
-              max-w-[calc(var(--spacing-measure)+var(--spacing-flow-indent))] pl-flow-indent
+              max-w-[calc(var(--spacing-measure)+var(--spacing-prose-indent))] pl-prose-indent
               text-text-primary/85
             `,
             // In a section's box: its tint and corners, and room inside it.
@@ -540,21 +547,28 @@ function RailLine({ className }: { className: string }) {
   );
 }
 
-function Rail({ rail }: { rail: RailCell }) {
+function Rail({ rail, select }: { rail: RailCell; select?: ReactNode }) {
   return (
-    <div aria-hidden className="relative w-rail shrink-0">
+    <div aria-hidden={!select} className="relative w-rail shrink-0">
       {rail.dot ? (
         <>
           {rail.above && <RailLine className="top-0 h-dot-y" />}
           {rail.below && <RailLine className="top-dot-y bottom-0" />}
-          {/* On the line, level with the play button. Filled while its track is the one playing. */}
-          <span
-            className="
-              absolute top-dot-y left-rail-center size-2 -translate-1/2 rounded-full border
-              border-text-primary/30 group-has-[[data-current-track]]/row:border-accent
-              group-has-[[data-current-track]]/row:bg-accent
-            "
-          />
+          {select ? (
+            // The editor's checkbox, where the dot is: it takes no room.
+            <span className="absolute top-dot-y left-rail-center z-10 -translate-1/2">
+              {select}
+            </span>
+          ) : (
+            // On the line, level with the play button. Filled while its track is the one playing.
+            <span
+              className="
+                absolute top-dot-y left-rail-center size-2 -translate-1/2 rounded-full border
+                border-text-primary/30 group-has-[[data-current-track]]/row:border-accent
+                group-has-[[data-current-track]]/row:bg-accent
+              "
+            />
+          )}
           {/* The branch, from the dot's edge (half its 8px past the line) to the card. */}
           <span className="absolute top-dot-y right-0 left-[calc(var(--spacing-rail-center)+4px)] h-px bg-text-primary/30" />
         </>
@@ -576,7 +590,7 @@ export function ComposerFrame({ children }: { children: ReactNode }) {
     <div
       className="
         rounded-xl border border-dashed border-text-primary/15 py-2 pr-3
-        pl-[calc(var(--spacing-flow-indent)-1px)]
+        pl-[calc(var(--spacing-prose-indent)-1px)]
       "
     >
       {children}

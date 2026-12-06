@@ -27,6 +27,7 @@ import {
   useDeferredValue,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -41,6 +42,7 @@ import {
   type PlaylistOp,
 } from '@/domain/playlists';
 import cn from '@/lib/cn';
+import { useSelection } from '@/lib/useSelection';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
 import { refreshPlaylistQueue } from '@/player/commands';
 import { readPlayback, useQueue } from '@/player/hooks';
@@ -56,8 +58,11 @@ import {
 } from '@/playlists/store';
 import { playlistTransport } from '@/playlists/transport';
 import { useDraft } from '@/playlists/useDraft';
+import Checkbox from '@/ui/base/Checkbox';
+import SelectionBar, { BAR_BUTTON } from '@/ui/base/SelectionBar';
 import type { PlaylistTrackGroupRow } from './blocks';
 import {
+  groupEntries,
   hasProseOwner,
   type Join,
   joinAfter,
@@ -68,7 +73,9 @@ import {
   moveEntry,
   moveSegmentBy,
   moveToOwnGroup,
+  moveEntriesToGroup,
   moveToGroup,
+  removeEntries,
   removeText,
   saveProse,
   sourceOf,
@@ -318,6 +325,7 @@ export default function PlaylistEditor({
   }, [leaving]);
   // Archived or deleted elsewhere: nothing more saves, and this is the way out.
   const exit = state.gone && goneExit(state.gone, viewHref);
+  useSaveToast({ state, refreshing, exit, onRetry: () => store.retry() });
 
   // The playlist as laid out. A move (anything that rearranges it: a drop, a menu's
   // move, a removal, an undo) is made in a transition typed MOVE: until that renders,
@@ -528,8 +536,8 @@ export default function PlaylistEditor({
     });
   };
 
-  const removed = (what: string, op: PlaylistOp) => {
-    edit(op);
+  const removed = (what: string, ...ops: PlaylistOp[]) => {
+    if (!edit(...ops).length) return;
     toast(`Removed ${what}`, {
       id: REMOVED_TOAST,
       toasterId: TOASTER_ID,
@@ -546,6 +554,18 @@ export default function PlaylistEditor({
   const groups = content.segments.filter(
     (s) => s.entries.length > 1 || (s.description && s.entries.length > 0)
   );
+  // Tracks checked to act on together, in playlist order.
+  const trackIds = useMemo(
+    () => view.rows.flatMap((r) => (r.kind === 'text' ? [] : [r.id])),
+    [view.rows]
+  );
+  const selection = useSelection(trackIds);
+  // Edits made while saving's failed still go (on Retry); once it's gone, none do.
+  const gone = state.status === 'gone';
+  const bulk = (ops: PlaylistOp[]) => {
+    edit(...ops);
+    selection.clear();
+  };
   /** A group's name in a menu: its intro's first line, else its first track's title. */
   const groupName = (segmentId: string) =>
     firstLine(content.segments.find((s) => s.id === segmentId)?.description) ||
@@ -640,6 +660,17 @@ export default function PlaylistEditor({
     prosePending: (owner) =>
       !stuck &&
       view.unresolved.prose.includes(owner.kind === 'playlist' ? PLAYLIST_PROSE : owner.id),
+
+    // A track's checkbox, on its dot.
+    select: (row) => (
+      <Checkbox
+        checked={selection.isSelected(row.id)}
+        onChange={(_, { shift }) => selection.toggle(row.id, { range: shift })}
+        label={`Select ${row.kind === 'track' ? (row.trackTitle ?? 'track') : 'track'}`}
+        // A hit area wider than the box it draws (the rail is only 20px).
+        className="relative before:absolute before:-inset-1 before:content-['']"
+      />
+    ),
 
     // A card's Edit menu, in the read view's ⋯ place.
     cellMenu: (row) => (
@@ -839,12 +870,6 @@ export default function PlaylistEditor({
 
     toolbar: (
       <div className="flex items-center gap-2 text-sm">
-        <SaveStatus
-          state={state}
-          refreshing={refreshing}
-          exit={exit}
-          onRetry={() => store.retry()}
-        />
         {!content.description && (
           <button
             type="button"
@@ -915,6 +940,56 @@ export default function PlaylistEditor({
           }
         />
       </div>
+      <SelectionBar selection={selection} total={trackIds.length} noun={['track', 'tracks']}>
+        <MenuRoot>
+          <MenuTrigger
+            className={BAR_BUTTON}
+            // A lone segment is the whole playlist: there's nowhere else to add them.
+            disabled={gone || !groups.length || content.segments.length < 2}
+          >
+            <GroupIcon className="size-4" aria-hidden />
+            Add to Segment
+          </MenuTrigger>
+          <MenuContent side="top">
+            {groups.map((s) => (
+              <MenuItem
+                key={s.id}
+                // Not where they already are: the end of that segment, in order.
+                disabled={!moveEntriesToGroup(content, selection.ids, s.id).length}
+                onClick={() => bulk(moveEntriesToGroup(content, selection.ids, s.id))}
+              >
+                <span className="truncate">{groupName(s.id)}</span>
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </MenuRoot>
+        <button
+          type="button"
+          className={BAR_BUTTON}
+          // Not when they're a whole segment already (a lone track is one).
+          disabled={gone || !groupEntries(content, selection.ids, () => '').length}
+          onClick={() => bulk(groupEntries(content, selection.ids))}
+        >
+          <GroupIcon className="size-4" aria-hidden />
+          Move to New Segment
+        </button>
+        <button
+          type="button"
+          className={BAR_BUTTON}
+          disabled={gone}
+          onClick={() => {
+            const n = selection.count;
+            removed(
+              n === 1 ? 'the track' : `${n} tracks`,
+              ...removeEntries(content, selection.ids)
+            );
+            selection.clear();
+          }}
+        >
+          <Trash2Icon className="size-4" aria-hidden />
+          Remove
+        </button>
+      </SelectionBar>
     </div>
   );
 }
@@ -1210,7 +1285,14 @@ function useWarnBeforeLeaving(
   }, [store, root, unsentCount]);
 }
 
-function SaveStatus({
+/**
+ * The toast saying how saving is going: Saving…, then Saved, which goes by itself;
+ * or what went wrong, which stays until it's put right or dismissed, with the way on
+ * (Retry, or out once the playlist's gone). One toast, updated in place.
+ */
+const SAVE_TOAST = 'playlist-save';
+
+function useSaveToast({
   state,
   refreshing,
   exit,
@@ -1223,37 +1305,64 @@ function SaveStatus({
   exit?: { href: string; label: string } | false;
   onRetry: () => void;
 }) {
-  if (state.status === 'gone' && state.gone && exit)
-    return (
-      <span role="status" className="flex items-center gap-2 text-red-500">
-        {GONE_MESSAGE[state.gone]}: edits here can’t be saved.
-        <Link href={exit.href} className="underline underline-offset-2">
-          {exit.label}
-        </Link>
-      </span>
-    );
-  if (state.status === 'error') {
-    const message =
-      state.error?.kind === 'signed-out' ? 'Signed out: sign in to save' : 'Couldn’t save';
-    return (
-      <span role="status" className="flex items-center gap-2 text-red-500">
-        {message}
-        <button type="button" onClick={onRetry} className="underline underline-offset-2">
-          Retry
-        </button>
-      </span>
-    );
-  }
-  return (
-    <span role="status" className={state.refused ? 'text-red-500' : 'text-text-muted'}>
-      {state.status === 'saving' || refreshing
-        ? 'Saving…'
+  const router = useRouter();
+  const kind =
+    state.status === 'gone' || state.status === 'error'
+      ? state.status
+      : state.status === 'saving' || refreshing
+        ? 'saving'
         : // Refused, though nothing's left unsaved: say why until the next edit.
           state.refused
-          ? (state.refused.error.detail ?? 'That edit was refused')
-          : 'Saved'}
-    </span>
-  );
+          ? 'refused'
+          : 'saved';
+  const message =
+    kind === 'gone' && state.gone
+      ? `${GONE_MESSAGE[state.gone]}: edits here can’t be saved.`
+      : kind === 'error'
+        ? state.error?.kind === 'signed-out'
+          ? 'Signed out: sign in to save'
+          : 'Couldn’t save'
+        : kind === 'refused'
+          ? (state.refused?.error.detail ?? 'That edit was refused')
+          : '';
+  // Saved says so only after a save: not as the editor opens.
+  const saved = useRef(false);
+
+  const show = useEffectEvent(() => {
+    // An update merges into the toast it replaces: clear the last one's action.
+    const options = { id: SAVE_TOAST, toasterId: TOASTER_ID, action: undefined };
+    const stays = { ...options, duration: Infinity };
+    switch (kind) {
+      case 'saving':
+        // A refresh with no save behind it isn't saving: the editor mounts in the
+        // render that ends the navigation opening it, where usePendingNavigation's
+        // `from` is the editor's own URL, so it reads as `refreshing`.
+        if (state.status !== 'saving' && !saved.current) return;
+        saved.current = true;
+        toast.loading('Saving…', stays);
+        return;
+      case 'saved':
+        if (saved.current) toast.success('Saved', { ...options, duration: 2000 });
+        return;
+      case 'refused':
+        toast.error(message, stays);
+        return;
+      case 'error':
+        toast.error(message, { ...stays, action: { label: 'Retry', onClick: onRetry } });
+        return;
+      case 'gone':
+        // The gone toast an edit refused for it would show: say it once, not twice.
+        toast.dismiss(SAVE_TOAST);
+        toast.error(message, {
+          ...stays,
+          id: GONE_TOAST,
+          ...(exit && { action: { label: exit.label, onClick: () => router.push(exit.href) } }),
+        });
+    }
+  });
+  useEffect(() => show(), [kind, message]);
+  // Closed, it has nothing more to say: what wasn't saved, onClosed says.
+  useEffect(() => () => void toast.dismiss(SAVE_TOAST), []);
 }
 
 /** The title, as an input that looks like it. Saves on Enter or blur; Escape reverts. */

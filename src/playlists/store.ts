@@ -110,8 +110,11 @@ export type DraftStore = {
 /** Conflicts in a row before the store stops replaying and reports one. */
 const MAX_CONFLICTS = 3;
 
+/** The most operations the server takes in one batch (more is a 422). */
+export const MAX_BATCH_OPS = 500;
+
 /** An operation waiting to be sent, and which edit it's part of (ops of one edit go together). */
-type Queued = { id: string; op: PlaylistOp; edit: number };
+export type Queued = { id: string; op: PlaylistOp; edit: number };
 
 /** Whether an operation carries text the server could refuse (too long, bad Markdown). */
 function carriesText(op: PlaylistOp): boolean {
@@ -132,9 +135,11 @@ function carriesText(op: PlaylistOp): boolean {
 /**
  * The next batch from the front of the queue: whole edits only. An edit with text
  * goes alone, so a refusal (the server refuses a batch whole) is always that one
- * edit's, and reopens just its field; edits without text go together.
+ * edit's, and reopens just its field; edits without text go together, up to the
+ * server's limit. An edit over the limit by itself (a bulk removal, or its undo)
+ * goes in pieces: the server applies each operation on its own anyway.
  */
-function nextBatch(queue: Queued[]): number {
+export function nextBatch(queue: Queued[]): number {
   const edits: Queued[][] = [];
   for (const q of queue) {
     const last = edits.at(-1);
@@ -143,10 +148,11 @@ function nextBatch(queue: Queued[]): number {
   }
   const text = (edit: Queued[]) => edit.some((q) => carriesText(q.op));
   if (!edits.length) return 0;
-  if (text(edits[0])) return edits[0].length;
+  if (text(edits[0]) || edits[0].length >= MAX_BATCH_OPS)
+    return Math.min(edits[0].length, MAX_BATCH_OPS);
   let n = 0;
   for (const edit of edits) {
-    if (text(edit)) break;
+    if (text(edit) || n + edit.length > MAX_BATCH_OPS) break;
     n += edit.length;
   }
   return n;
@@ -526,15 +532,16 @@ export function createDraftStore(
         content = result.content;
       }
       if (!applied.length) return applied;
-      actor.send({
-        type: 'EDIT',
-        ops: queued(applied),
-        // Undone last first: one step, so one Undo puts it all back.
-        step: {
-          ops: steps.toReversed().flatMap((s) => s.ops),
-          renamed: Object.assign({}, ...steps.map((s) => s.renamed)),
-        },
+      // Undone last first: one step, so one Undo puts it all back. Each inverse runs
+      // after the later ops' inverses, so it names what they re-created by their new
+      // IDs (removing a segment's last entries re-creates the segment, anew, first).
+      const renamed: Record<string, string> = {};
+      const undoOps = steps.toReversed().flatMap((s) => {
+        const ops = s.ops.map((o) => remapIds(o, renamed));
+        Object.assign(renamed, s.renamed);
+        return ops;
       });
+      actor.send({ type: 'EDIT', ops: queued(applied), step: { ops: undoOps, renamed } });
       return applied;
     },
     undo() {

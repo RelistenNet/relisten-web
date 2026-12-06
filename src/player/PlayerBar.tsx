@@ -147,10 +147,12 @@ function PlayerInner() {
   return (
     <Flex
       key={activeTrack ? 'active' : 'empty'}
+      // Below lg the player has a row of its own (NavBar), sized by --nav-height.
+      data-player-active={activeTrack ? '' : undefined}
       className={`relative content h-[50px] flex-1 ${
         activeTrack
-          ? 'animate-in duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in motion-reduce:animate-none'
-          : ''
+          ? 'animate-in duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in max-lg:border-t max-lg:border-hairline motion-reduce:animate-none'
+          : 'max-lg:hidden'
       }`}
     >
       {activeTrack && (
@@ -183,7 +185,10 @@ function PlayerInner() {
               text-[0.8em] text-text-muted
             "
             >
-              <div className="-m-2 cursor-pointer p-2" onClick={() => previous()}>
+              <div
+                className="-m-2 cursor-pointer p-2 max-lg:-m-3.5 max-lg:p-3.5"
+                onClick={() => previous()}
+              >
                 <RewindIcon className="fill-text-muted" size={16} />
               </div>
               <Elapsed />
@@ -207,7 +212,10 @@ function PlayerInner() {
               text-right text-[0.8em] text-text-muted
             "
             >
-              <div className="-m-2 cursor-pointer p-2" onClick={() => next()}>
+              <div
+                className="-m-2 cursor-pointer p-2 max-lg:-m-3.5 max-lg:p-3.5"
+                onClick={() => next()}
+              >
                 <FastForwardIcon className="fill-text-muted" size={16} />
               </div>
               <Remaining fallback={activeTrack.duration} end={activeTrack.end} />
@@ -221,7 +229,8 @@ function PlayerInner() {
         </div>
       )}
       {activeTrack && (
-        <div className="volume-control">
+        // Phones have volume buttons; the slider is too thin a target for a finger.
+        <div className="volume-control max-lg:hidden">
           <div
             className="relative h-full w-[6px] cursor-pointer touch-none bg-hairline"
             onPointerDown={updateVolume}
@@ -241,7 +250,7 @@ function PlayerInner() {
 }
 
 const Player = () => (
-  <Suspense fallback={<div className="h-[50px]" />}>
+  <Suspense fallback={<div className="lg:h-[50px]" />}>
     <PlayerInner />
   </Suspense>
 );

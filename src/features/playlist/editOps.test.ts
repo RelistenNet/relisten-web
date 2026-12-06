@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { shape } from '@/domain/__fixtures__/playlists';
-import { applyOp } from '@/domain/playlistOps';
+import { applyOp, applyOps } from '@/domain/playlistOps';
 import type { PlaylistContent, PlaylistOp } from '@/domain/playlists';
 import {
   cutOut,
+  groupEntries,
   insertText,
   insertTracks,
   joinAfter,
   joinNext,
   moveEntry,
+  moveEntriesToGroup,
   moveToOwnGroup,
+  removeEntries,
   removeText,
   saveProse,
   splitAt,
@@ -292,5 +295,51 @@ describe('ranges: split, cut out, join', () => {
     expect(joinNext(chapters, 'e1')).toBeNull();
     expect(joinAfter(jam, 'e1')).toBeNull(); // whole track: nothing to join
     expect(joinAfter(jam, 'e2')).toBeNull();
+  });
+});
+
+describe('bulk edits', () => {
+  const after = (ops: PlaylistOp[]) => shape(applyOps(content, ops));
+  const ids = () => {
+    let n = 0;
+    return (prefix: string) => `${prefix}_${++n}`;
+  };
+
+  it('removes in playlist order, whatever order they were picked in', () => {
+    const ops = removeEntries(content, ['e4', 'e1', 'gone']);
+    expect(ops.map((o) => (o.payload as { entry_id: string }).entry_id)).toEqual(['e1', 'e4']);
+    expect(after(ops)).toBe('s1:e2 | s2: | s3:e3,t1');
+  });
+
+  it('leaves a segment’s note behind as text, as removing one at a time does', () => {
+    expect(after(removeEntries(content, ['e2', 'e1']))).toBe('s1: | s2: | s3:e3,t1,e4');
+    expect(after(removeEntries(content, ['e3', 't1', 'e4']))).toBe('s1:e1,e2 | s2:');
+  });
+
+  it('moves to the end of a group in playlist order, those in it too', () => {
+    expect(after(moveEntriesToGroup(content, ['e4', 'e1', 'e3'], 's3'))).toBe(
+      's1:e2 | s2: | s3:t1,e1,e3,e4'
+    );
+  });
+
+  it('moves nothing when the group already ends with them', () => {
+    expect(moveEntriesToGroup(content, ['e2', 'e1'], 's1')).toEqual([]);
+    expect(moveEntriesToGroup(content, ['e1'], 's1')).toHaveLength(1);
+  });
+
+  it('groups where the first one was: after its segment, or before it if it led it', () => {
+    expect(after(groupEntries(content, ['e4', 'e2'], ids()))).toBe(
+      's1:e1 | playlist_segment_1:e2,e4 | s2: | s3:e3,t1'
+    );
+    expect(after(groupEntries(content, ['e3', 'e1'], ids()))).toBe(
+      'playlist_segment_1:e1,e3 | s1:e2 | s2: | s3:t1,e4'
+    );
+  });
+
+  it('groups nothing when they are a whole segment already', () => {
+    expect(groupEntries(content, ['e1', 'e2'], ids())).toEqual([]);
+    expect(after(groupEntries(content, ['e1', 'e2', 'e3'], ids()))).toBe(
+      'playlist_segment_1:e1,e2,e3 | s1: | s2: | s3:t1,e4'
+    );
   });
 });
