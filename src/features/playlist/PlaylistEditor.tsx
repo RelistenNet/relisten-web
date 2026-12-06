@@ -368,6 +368,7 @@ export default function PlaylistEditor({
   const syncQueue = useEffectEvent(() => {
     const now = playlistView(store.getState().content, resolved);
     refreshPlaylistQueue(
+      now.playlistId,
       now.rows.flatMap((r) => (isTrackRow(r) ? (songRowItem(r) ?? []) : [])),
       now.crossfade
     );

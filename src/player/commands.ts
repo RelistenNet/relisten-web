@@ -84,12 +84,15 @@ export function playSongRows({
   items,
   label,
   playlistId,
+  playlist,
   crossfade,
   startKey,
   startTime,
 }: {
   items: QueueItem[];
   label: string;
+  /** The playlist (`playlist_…`, own or public) the rows are: its edits reach the queue. */
+  playlist?: string;
   /** The public playlist the rows are (QueueContext.playlistId). */
   playlistId?: string;
   /** The rows are a playlist's: its crossfade, in seconds (QueueContext.crossfade). */
@@ -102,14 +105,13 @@ export function playSongRows({
   if (!start) return;
   // The entry isn't loaded yet: start it at `startTime` when the engine makes it current.
   if (startTime && startTime > 0) getEngine()?.startAt(start.key, startTime);
-  const entryIds = items.flatMap((i) => i.entryId ?? []);
   const ctx = {
     label,
     items,
     ...(playlistId && { playlistId }),
     ...(crossfade !== undefined && { crossfade }),
-    // A playlist's rows: the entries it had, for refreshPlaylist.
-    ...(entryIds.length > 0 && { entryIds }),
+    // A playlist's rows: which playlist, and the entries it had, for refreshPlaylist.
+    ...(playlist && { playlist, entryIds: items.flatMap((i) => i.entryId ?? []) }),
   };
   playIntent++;
   playerActor.send({ type: 'PLAY_CONTEXT', ctx, startKey: start.key });
@@ -122,8 +124,8 @@ export function playSongRows({
  * from it takes its new shape and crossfade (refreshPlaylist). `items`: its
  * playable entries, in order, as its page queues them.
  */
-export const refreshPlaylistQueue = (items: QueueItem[], crossfade?: number) =>
-  playerActor.send({ type: 'REFRESH_PLAYLIST', items, crossfade });
+export const refreshPlaylistQueue = (playlist: string, items: QueueItem[], crossfade?: number) =>
+  playerActor.send({ type: 'REFRESH_PLAYLIST', playlist, items, crossfade });
 
 /**
  * Play a trimmed playlist entry's whole track, on its own (Play Full Track). It's

@@ -69,6 +69,11 @@ export type QueueContext = {
    */
   crossfade?: number;
   /**
+   * The playlist (`playlist_…`, own or public) the context was played from: its
+   * edits change the context's shape (refreshPlaylist); no other playlist's do.
+   */
+  playlist?: string;
+  /**
    * A playlist's context: every entry the playlist had when the queue last took
    * it in (refreshPlaylist), so an entry new to the playlist is told apart from
    * one the listener removed from the queue.
@@ -358,21 +363,23 @@ function unqueued(state: QueueState, items: QueueItem[]): QueueItem[] {
 /**
  * The queue's copies of a playlist's entries brought up to date with the
  * playlist as it now is (`items`: its playable entries, in order; an edit, an
- * undo, a save coming back), keeping the queue's own order:
+ * undo, a save coming back):
  *
- * - each entry's range is the playlist's now, wherever it is in the queue
- *   (the context, Next up, or playing);
- * - an entry the playlist no longer has leaves the context, unless it's
- *   playing (a join while its second part plays);
- * - an entry new to the playlist (a split's second part) goes in after the
- *   entry before it in the playlist, unless the listener had removed it;
- * - the context takes the playlist's crossfade.
+ * - each of its entries takes its range now, wherever it is in the queue
+ *   (the context, Next up, or playing; entry ids are unique, so an entry
+ *   queued from it into another playlist's context too);
+ * - if the context was played from it, the context takes its shape: an entry
+ *   it no longer has leaves (unless it's playing; the cursor moves back to the
+ *   entry before it), an entry new to it (a split's second part) goes in after
+ *   the entry before it in the playlist (unless the listener had removed it),
+ *   and it takes its crossfade. The queue's own order is kept, and entries
+ *   queued from elsewhere stay.
  *
- * Only a context made from the playlist changes shape; entries elsewhere just
- * take their new ranges. The same state when nothing changed.
+ * The same state when nothing changed.
  */
 export function refreshPlaylist(
   state: QueueState,
+  playlist: string,
   items: readonly QueueItem[],
   crossfade?: number
 ): QueueState {
@@ -388,41 +395,52 @@ export function refreshPlaylist(
     };
   };
 
-  let context = state.context;
-  const fromPlaylist = context?.items.some((i) => i.entryId && fresh.has(i.entryId));
-  if (context && fromPlaylist) {
-    const known = new Set(context.entryIds ?? context.items.flatMap((i) => i.entryId ?? []));
-    let next = context.items
-      .filter((i) => !i.entryId || fresh.has(i.entryId) || i.key === state.current?.key)
-      .map(update);
-    items.forEach((item, at) => {
-      if (!item.entryId || known.has(item.entryId) || next.some((n) => n.key === item.key)) return;
-      const before = items.slice(0, at).findLast((p) => next.some((n) => n.key === p.key));
-      const index = before ? next.findIndex((n) => n.key === before.key) + 1 : 0;
-      next = [...next.slice(0, index), item, ...next.slice(index)];
-    });
-    const entryIds = items.flatMap((i) => i.entryId ?? []);
+  let { context, cursor } = state;
+  if (context) {
+    const ours = context.playlist === playlist;
+    // This playlist's entries the context holds (or held, when it last took it in).
+    const known = new Set(ours ? (context.entryIds ?? []) : []);
+    const gone = (i: QueueItem) =>
+      ours &&
+      !!i.entryId &&
+      known.has(i.entryId) &&
+      !fresh.has(i.entryId) &&
+      i.key !== state.current?.key;
+    let next: QueueItem[] = [];
+    for (const item of context.items) {
+      if (!gone(item)) next.push(update(item));
+      // The cursor's entry went: the context carries on after the one before it.
+      else if (cursor === item.key) cursor = next.at(-1)?.key ?? null;
+    }
+    if (ours) {
+      items.forEach((item, at) => {
+        if (!item.entryId || known.has(item.entryId) || next.some((n) => n.key === item.key))
+          return;
+        const before = items.slice(0, at).findLast((p) => next.some((n) => n.key === p.key));
+        const index = before ? next.findIndex((n) => n.key === before.key) + 1 : 0;
+        next = [...next.slice(0, index), item, ...next.slice(index)];
+      });
+    }
+    const entryIds = ours ? items.flatMap((i) => i.entryId ?? []) : context.entryIds;
     const same =
       next.length === context.items.length &&
       next.every((n, i) => n === context?.items[i]) &&
-      (crossfade === undefined || crossfade === context.crossfade) &&
-      entryIds.join() === (context.entryIds ?? []).join();
+      (!ours || crossfade === undefined || crossfade === context.crossfade) &&
+      (entryIds ?? []).join() === (context.entryIds ?? []).join();
     if (!same)
       context = {
         ...context,
         items: next,
-        entryIds,
-        ...(crossfade !== undefined && { crossfade }),
+        ...(entryIds && { entryIds }),
+        ...(ours && crossfade !== undefined && { crossfade }),
       };
   }
   const upNext = state.upNext.map(update);
-  const current = state.current && {
-    ...state.current,
-    item: update(state.current.item),
-  };
+  const current = state.current && { ...state.current, item: update(state.current.item) };
   const unchanged =
     context === state.context &&
+    cursor === state.cursor &&
     upNext.every((u, i) => u === state.upNext[i]) &&
     current?.item === state.current?.item;
-  return unchanged ? state : { ...state, context, upNext, current };
+  return unchanged ? state : { ...state, context, cursor, upNext, current };
 }

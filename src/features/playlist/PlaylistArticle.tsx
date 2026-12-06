@@ -180,6 +180,7 @@ export default function PlaylistArticle({
       items={items}
       playlistId={publicPlaylistId}
       crossfade={view.crossfade}
+      playlist={view.playlistId}
     >
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>

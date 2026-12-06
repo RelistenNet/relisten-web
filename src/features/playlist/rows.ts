@@ -46,6 +46,8 @@ export type PlaylistResolved = {
 export const PLAYLIST_PROSE = 'playlist';
 
 export type PlaylistView = {
+  /** `playlist_…`: whose rows these are (QueueContext.playlist). */
+  playlistId: string;
   name: string;
   /** The playlist's description, sanitized. */
   description?: GuideBlock[];
@@ -206,6 +208,7 @@ export function playlistView(content: PlaylistContent, resolved: PlaylistResolve
     }
   }
   return {
+    playlistId: content.playlistId,
     name: content.name,
     description: proseFor(resolved, PLAYLIST_PROSE, content.description, ranges),
     rows,

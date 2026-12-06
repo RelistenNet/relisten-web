@@ -45,6 +45,7 @@ function usePlayTrack(row: SongRowSource, track: PlayableTrack) {
       label: queue?.label ?? track.title ?? '',
       playlistId: fromQueue ? queue.playlistId : undefined,
       crossfade: fromQueue ? queue.crossfade : undefined,
+      playlist: fromQueue ? queue.playlist : undefined,
       startKey: queueKey ?? track.id,
     });
   };

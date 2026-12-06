@@ -18,7 +18,14 @@ async function queueFor(content: PlaylistContent, playlistId?: string): Promise<
   const view = await loadPlaylistView(content);
   const items = view.rows.flatMap((r) => (isTrackRow(r) ? (songRowItem(r) ?? []) : []));
   // The playlist's crossfade too, so a table's Play fades as the playlist's own page does.
-  const context = { label: view.name, items, crossfade: view.crossfade };
+  const context = {
+    label: view.name,
+    items,
+    crossfade: view.crossfade,
+    // Which playlist, and its entries: its edits reach the queue (refreshPlaylist).
+    playlist: view.playlistId,
+    entryIds: items.flatMap((i) => i.entryId ?? []),
+  };
   return playlistId ? { ...context, playlistId } : context;
 }
 

@@ -11,6 +11,8 @@ type SongQueue = {
   playlistId?: string;
   /** A playlist's rows (own or public): its crossfade, in seconds (QueueContext.crossfade). */
   crossfade?: number;
+  /** A playlist's rows: the playlist (`playlist_…`), whose edits reach the queue (QueueContext.playlist). */
+  playlist?: string;
 };
 
 const SongQueueContext = createContext<SongQueue | null>(null);
