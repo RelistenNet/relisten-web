@@ -193,6 +193,49 @@ describe('playlistView', () => {
     expect(JSON.stringify(rows[1].prose)).not.toContain('"seek"');
   });
 
+  it('re-renders the prose a trim changes the links of, and only that', () => {
+    const E1 = 'playlist_entry_01k8000000e008000000000001';
+    const before: PlaylistContent = {
+      ...playlist,
+      segments: [
+        {
+          id: 'seg_1',
+          description: 'Plain intro',
+          entries: [
+            {
+              id: E1,
+              trackId: 'track_a',
+              startMs: 120_000,
+              endMs: 300_000,
+              description: 'From 1:00, 3:00',
+            },
+          ],
+        },
+        { id: 'seg_2', description: `Hear [it](#entry=${E1}&t=1:30)`, entries: [] },
+      ],
+    };
+    const resolved = resolvePlaylist(before, catalog, artists);
+    expect(unresolved(before, resolved).prose).toEqual([]);
+    // Widen it to the file's start, its note unchanged.
+    const after: PlaylistContent = {
+      ...before,
+      segments: [
+        {
+          ...before.segments[0],
+          entries: [{ ...before.segments[0].entries[0], startMs: undefined }],
+        },
+        before.segments[1],
+      ],
+    };
+    expect(unresolved(after, resolved).prose.toSorted()).toEqual([E1, 'seg_2'].toSorted());
+    // Once the server renders it again, 1:00 and the link at 1:30 play.
+    const again = resolvePlaylist(after, catalog, artists);
+    const rows = viewOf(after, again).rows;
+    expect(JSON.stringify(rows[0].prose)).toContain('"seconds":60');
+    expect(JSON.stringify(rows[1].prose)).toContain('"seconds":90');
+    expect(unresolved(after, again).prose).toEqual([]);
+  });
+
   it('links a track to its show page, on its tape', () => {
     const row = view.rows[0];
     expect(isTrackRow(row) && row.href).toBe('/artists/grateful-dead/shows/1977-05-08?source=1');

@@ -14,7 +14,9 @@ import {
   type PlaylistResolved,
   type PlaylistView,
   playlistView,
+  proseRanges,
   rangeSeconds,
+  rangesOf,
 } from './rows';
 
 /** A playlist's view: its tracks and prose resolved, laid out. */
@@ -73,8 +75,15 @@ export function resolvePlaylist(
     return !!item && seconds >= (item.start ?? 0) && (item.end === undefined || seconds < item.end);
   };
   const prose: PlaylistResolved['prose'] = {};
+  const ranges = rangesOf(playlist);
   const add = (id: string, source: string | undefined, context: GuideContext) => {
-    if (source) prose[id] = { source, blocks: sanitizeGuide(source, context) };
+    if (!source) return;
+    const own = context.kind === 'track' ? context.entryId : undefined;
+    prose[id] = {
+      source,
+      ranges: proseRanges(source, ranges, own),
+      blocks: sanitizeGuide(source, context),
+    };
   };
   add(PLAYLIST_PROSE, playlist.description, { kind: 'playlist', canSeek });
   for (const segment of playlist.segments) {
