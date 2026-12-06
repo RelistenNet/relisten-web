@@ -36,7 +36,7 @@ import {
 import type { PlaylistView } from './rows';
 import SeekLink from './SeekLink';
 import TrackCardPlayer from './TrackCardPlayer';
-import EntryProgress from '@/player/EntryProgress';
+import EntryProgress, { type TrimRange } from '@/player/EntryProgress';
 import TrackLoadDot from '@/player/TrackLoadDot';
 import TextToggle, { FullTextScope } from './TextToggle';
 import { AddPill, EditPencil } from './EditLinks';
@@ -72,6 +72,8 @@ export type ArticleSlots = {
    * Edit menu instead of the queue menu.
    */
   cellMenu?: (row: PlaylistTrackGroupRow) => ReactNode;
+  /** Makes a track card's scrubber its trim control: saves the range its handles or times set. */
+  onTrim?: (row: PlaylistTrackRow, range: TrimRange) => void;
   /**
    * A seam's control (the + on the rail): inserting text or tracks there. Drawn over
    * the seam's line, so it takes no room.
@@ -914,13 +916,14 @@ function TrackCell({
             )}
             {!row.venueName && row.location && <> · {row.location}</>}
           </span>
-          {/* While it plays: the scrubber, right under the track it's for. */}
+          {/* The scrubber, right under the track it's for (in the editor, its trim control too). */}
           <EntryProgress
             queueKey={row.queueKey}
             title={row.trackTitle ?? 'track'}
             fallbackDuration={row.songDuration ?? undefined}
             start={row.start}
             end={row.end}
+            onTrim={slots?.onTrim && ((range) => slots.onTrim?.(row, range))}
           />
           <Note id={row.id} blocks={row.prose} slots={slots} editHref={editHref} />
         </div>

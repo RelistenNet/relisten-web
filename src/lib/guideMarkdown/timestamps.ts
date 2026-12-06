@@ -19,3 +19,11 @@ export const BARE_TIMESTAMP = new RegExp(`(?<![0-9:])(?:${TIMESTAMP})(?![0-9:])`
 export function timestampSeconds(timestamp: string): number {
   return timestamp.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 }
+
+const WHOLE_TIMESTAMP = new RegExp(`^(?:${TIMESTAMP})$`);
+
+/** Seconds for typed text (`6:42`, `1:02:03`, surrounding spaces allowed); null if it isn't one. */
+export function parseTimestamp(text: string): number | null {
+  const value = text.trim();
+  return WHOLE_TIMESTAMP.test(value) ? timestampSeconds(value) : null;
+}

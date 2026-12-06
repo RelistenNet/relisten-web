@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlaylistSnapshotWire } from '@/domain/playlists';
-import { copyName, duplicateRequest } from './commands';
+import { addToPlaylist, copyName, createPlaylist, duplicateRequest } from './commands';
+import type { PlaylistTransport } from './transport';
 
 const A = 'playlist_entry_01aaaaaaaaaaaaaaaaaaaaaaaa';
 const B = 'playlist_entry_01bbbbbbbbbbbbbbbbbbbbbbbb';
@@ -83,5 +84,46 @@ describe('duplicateRequest', () => {
     expect(name.length).toBeLessThanOrEqual(100);
     expect(name).toBe(`${'🎵'.repeat(47)} copy`);
     expect(copyName('🎵'.repeat(50))).toBe(`${'🎵'.repeat(47)} copy`);
+  });
+});
+
+describe('adding a clip (Add Clip to Playlist)', () => {
+  const transport = () =>
+    ({
+      batch: vi.fn(async () => ({ head_revision: 2 })),
+      create: vi.fn(async (r: { playlist_id: string }) => ({
+        playlist_id: r.playlist_id,
+        revision: 1,
+      })),
+    }) as unknown as PlaylistTransport & {
+      batch: ReturnType<typeof vi.fn>;
+      create: ReturnType<typeof vi.fn>;
+    };
+
+  it('adds one track from where it was playing, to its end', async () => {
+    const t = transport();
+    await addToPlaylist(
+      { id: 'playlist_1', revision: 1 },
+      { trackIds: ['t1'], startMs: 353_400.7 },
+      t
+    );
+    const [, ops] = t.batch.mock.calls[0];
+    expect(ops[0].payload.entries).toEqual([
+      { entry_id: expect.any(String), track_id: 't1', start_ms: 353_401 },
+    ]);
+  });
+
+  it('starts a new playlist with the clip', async () => {
+    const t = transport();
+    await createPlaylist({ name: 'Jams', trackIds: ['t1'], startMs: 60_000 }, t);
+    expect(t.create.mock.calls[0][0].segments[0].entries[0]).toMatchObject({ start_ms: 60_000 });
+  });
+
+  it('never trims a run of tracks, or from the very start', async () => {
+    const t = transport();
+    await addToPlaylist({ id: 'p', revision: 1 }, { trackIds: ['t1', 't2'], startMs: 60_000 }, t);
+    await addToPlaylist({ id: 'p', revision: 1 }, { trackIds: ['t1'], startMs: 0 }, t);
+    for (const [, ops] of t.batch.mock.calls)
+      for (const entry of ops[0].payload.entries) expect(entry).not.toHaveProperty('start_ms');
   });
 });

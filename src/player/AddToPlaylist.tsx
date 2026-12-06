@@ -9,6 +9,7 @@ import { PlaylistName } from '@/domain/playlists';
 import { readStorage, writeStorage } from '@/lib/browserStorage';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import {
+  type AddedTracks,
   addToPlaylist,
   createPlaylist,
   type OwnPlaylist,
@@ -41,8 +42,11 @@ import {
 // each time the menu opens; signed out, the server says so (401), and the menu
 // offers Sign In instead.
 
-/** What to add, looked up when it's chosen (a show's tracks are fetched then); null if that failed. */
-export type PlaylistTracks = () => Promise<{ trackIds: string[] } | null>;
+/**
+ * What to add, looked up when it's chosen (a show's tracks are fetched then, a
+ * clip's start read from the playhead then); null if that failed.
+ */
+export type PlaylistTracks = () => Promise<AddedTracks | null>;
 
 type Library =
   | { kind: 'ok'; playlists: OwnPlaylist[] }
@@ -105,7 +109,7 @@ function usePlaylistActions(tracks: PlaylistTracks) {
       const found = await tracks();
       if (!found) return notify.error(TRACKS_FAILED);
       if (!found.trackIds.length) return notify.error('Nothing to add');
-      const added = await addToPlaylist(playlist, found.trackIds);
+      const added = await addToPlaylist(playlist, found);
       // Written straight to the User Service: drop pages Back/Forward would replay.
       router.invalidate();
       writeStorage(LAST_KEY, playlist.id);
@@ -134,7 +138,7 @@ function usePlaylistActions(tracks: PlaylistTracks) {
     try {
       const found = await tracks();
       if (!found) return notify.error(TRACKS_FAILED);
-      const { playlistId } = await createPlaylist({ name: parsed.data, trackIds: found.trackIds });
+      const { playlistId } = await createPlaylist({ name: parsed.data, ...found });
       router.invalidate();
       writeStorage(LAST_KEY, playlistId);
       notify.ok(`Created ${parsed.data}`, {
@@ -266,20 +270,22 @@ function usePicker() {
   };
 }
 
-/** Add to Playlist, as a submenu of a row's ⋯ menu. */
+/** Add to Playlist, as a submenu of a row's ⋯ menu (or, with `label`, Add Clip to Playlist). */
 export function AddToPlaylistSubmenu({
   tracks,
   defaultName,
+  label = 'Add to Playlist',
 }: {
   tracks: PlaylistTracks;
   /** New Playlist's name until one is typed: the track's or show's. */
   defaultName: string;
+  label?: string;
 }) {
   const { library, onOpenChange, filter, query } = usePicker();
   return (
     <MenuFilterProvider {...filter}>
       <MenuSubmenuRoot onOpenChange={onOpenChange}>
-        <MenuSubmenuTrigger icon={ListPlusIcon}>Add to Playlist</MenuSubmenuTrigger>
+        <MenuSubmenuTrigger icon={ListPlusIcon}>{label}</MenuSubmenuTrigger>
         <MenuContent>
           <PickerContents
             library={library}

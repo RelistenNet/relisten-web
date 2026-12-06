@@ -3,12 +3,16 @@
 import { Link, usePendingNavigation, useRouter } from '@timber-js/app/client';
 import {
   ArrowDownIcon,
+  AudioWaveformIcon,
+  CheckIcon,
   ArrowUpIcon,
   EllipsisIcon,
   EllipsisVerticalIcon,
   GroupIcon,
   ListMusicIcon,
+  MergeIcon,
   PencilIcon,
+  SplitIcon,
   PlusIcon,
   TextIcon,
   Trash2Icon,
@@ -30,6 +34,7 @@ import {
 import { toast } from 'sonner';
 import { applyOp, PlaylistOpError } from '@/domain/playlistOps';
 import {
+  DEFAULT_CROSSFADE_MS,
   PLAYLIST_NAME_MAX,
   type PlaylistContent,
   PlaylistName,
@@ -37,6 +42,7 @@ import {
 } from '@/domain/playlists';
 import cn from '@/lib/cn';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
+import { readPlayback, useQueue } from '@/player/hooks';
 import { TOASTER_ID } from '@/player/toasts';
 import {
   createDraftStore,
@@ -51,6 +57,10 @@ import { useDraft } from '@/playlists/useDraft';
 import type { PlaylistTrackGroupRow } from './blocks';
 import {
   hasProseOwner,
+  type Join,
+  joinAfter,
+  joinNext,
+  splitAt,
   insertText,
   insertTracks,
   moveEntry,
@@ -634,8 +644,36 @@ export default function PlaylistEditor({
         }
         moveToGroup={(segmentId) => moveToGroup(row.id, segmentId)}
         groupName={groupName}
+        ranges={
+          row.kind === 'track'
+            ? {
+                trackId: row.track.id,
+                join: joinAfter(content, row.id)?.kind,
+                onSplit: (ms) => {
+                  const ops = splitAt(
+                    content,
+                    row.id,
+                    ms,
+                    (row.songDuration ?? 0) * 1000 || undefined
+                  );
+                  if (ops) apply(ops);
+                  else notify('Too close to the start or end to split there.');
+                },
+                onJoin: () => apply(joinNext(content, row.id) ?? []),
+              }
+            : undefined
+        }
       />
     ),
+
+    // A card's scrubber is its trim control: each change saved as it's made.
+    onTrim: (row, { startMs, endMs }) =>
+      apply([
+        {
+          operation_type: 'update_entry',
+          payload: { entry_id: row.id, start_ms: startMs, end_ms: endMs },
+        },
+      ]),
 
     // + Segment Text: the composer at a segment's end, into it (its end seam's Add Text to Segment).
     segmentText: ({ segmentId, after }) => setEditing({ kind: 'composer', after, into: segmentId }),
@@ -800,6 +838,12 @@ export default function PlaylistEditor({
             Add Description
           </button>
         )}
+        <CrossfadeMenu
+          ms={content.crossfadeMs ?? DEFAULT_CROSSFADE_MS}
+          onChange={(ms) =>
+            apply([{ operation_type: 'update_metadata', payload: { crossfade_ms: ms } }])
+          }
+        />
         <button type="button" onClick={undo} disabled={!state.canUndo} className={TOOL}>
           <UndoIcon className="size-4" aria-hidden />
           Undo
@@ -867,6 +911,38 @@ const FIELD_LABEL: Record<ProseOwner['kind'], string> = {
   text: 'Text',
   note: 'Track note',
 };
+
+/** The crossfades offered: Off, and a few lengths (the server takes 0–12 s). */
+const CROSSFADES_MS = [0, 2000, 4000, 8000];
+
+const crossfadeLabel = (ms: number) => (ms ? `${ms / 1000} s` : 'Off');
+
+/**
+ * The playlist's crossfade: how long joins that aren't seamless fade
+ * (docs/playlist-ranges.md). Seamless joins, a chapter's seam or a set's segue,
+ * never fade.
+ */
+function CrossfadeMenu({ ms, onChange }: { ms: number; onChange: (ms: number) => void }) {
+  return (
+    <MenuRoot>
+      <MenuTrigger className={TOOL} aria-label={`Crossfade: ${crossfadeLabel(ms)}`}>
+        <AudioWaveformIcon className="size-4" aria-hidden />
+        Crossfade: {crossfadeLabel(ms)}
+      </MenuTrigger>
+      <MenuContent align="end">
+        {CROSSFADES_MS.map((option) => (
+          <MenuItem
+            key={option}
+            icon={option === ms ? CheckIcon : undefined}
+            onClick={() => onChange(option)}
+          >
+            {crossfadeLabel(option)}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </MenuRoot>
+  );
+}
 
 const TOOL = `
   inline-flex items-center gap-1.5 rounded-lg border border-hairline px-2.5 py-1.5 text-sm
@@ -1371,7 +1447,9 @@ function CellMenu({
   moveToGroup,
   groupName,
   onRemove,
+  ranges,
 }: {
+  ranges?: RangeActions;
   row: PlaylistTrackGroupRow;
   groups: { id: string }[];
   hasNote: boolean;
@@ -1391,6 +1469,7 @@ function CellMenu({
       <MenuItem icon={ListMusicIcon} onClick={onAddTracksBelow}>
         Add Tracks Below
       </MenuItem>
+      {ranges && <RangeItems {...ranges} />}
       <MenuSeparator />
       <MoveItems moves={moves} onEdit={onEdit} />
       {groups.length > 0 && (
@@ -1414,6 +1493,45 @@ function CellMenu({
         Remove
       </MenuItem>
     </EditMenu>
+  );
+}
+
+/** A track card's range actions (docs/playlist-ranges.md), for its Edit menu. */
+type RangeActions = {
+  trackId: string;
+  /** How it meets the next clip of the same track in its segment, if one follows. */
+  join?: Join['kind'];
+  /** Splits it at `ms` into the file. */
+  onSplit: (ms: number) => void;
+  onJoin: () => void;
+};
+
+/**
+ * Split Here, while the track plays (at the playhead: chapters made as you
+ * listen), and Join with Next, where the next clip of the same track meets it
+ * or leaves a gap (a chapter's seam, or a skip). Trimming is the scrubber's.
+ */
+function RangeItems({ trackId, join, onSplit, onJoin }: RangeActions) {
+  const playing = useQueue((q) => q.current?.item.trackId === trackId);
+  const joins = join === 'seam' || join === 'skip';
+  if (!playing && !joins) return null;
+  return (
+    <>
+      <MenuSeparator />
+      {playing && (
+        <MenuItem
+          icon={SplitIcon}
+          onClick={() => onSplit(Math.round(readPlayback().currentTime * 1000))}
+        >
+          Split Here
+        </MenuItem>
+      )}
+      {joins && (
+        <MenuItem icon={MergeIcon} onClick={onJoin}>
+          Join with Next
+        </MenuItem>
+      )}
+    </>
   );
 }
 
