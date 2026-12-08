@@ -293,7 +293,11 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
               startKey: start.key,
             })
       }
-      className={cn(PILL, 'border-transparent bg-accent/15 hover:bg-accent/25')}
+      className={cn(
+        PILL,
+        'border-transparent bg-accent/15 hover:bg-accent/25',
+        playlist && 'max-sm:w-full max-sm:justify-center max-sm:py-2.5'
+      )}
     >
       <PlayIcon className="size-4 text-accent" aria-hidden />
       {/* Every label in one grid cell, to size the button to the widest: its width
@@ -313,10 +317,18 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
     </button>
   );
   return (
-    <div className={cn('flex flex-wrap items-center', playlist ? 'gap-1' : 'gap-2')}>
+    // A playlist's, on a phone: Play across its row, the icons on the next (its
+    // wrapper sets them in the page's row of actions).
+    <div
+      className={cn('flex flex-wrap items-center', playlist ? 'gap-1 max-sm:contents' : 'gap-2')}
+    >
       {/* Always the same wrapper, so the button keeps its identity (and its label
       animates) as it becomes current. */}
-      <Tooltip content={isCurrent ? null : 'Replaces the queue'} align="top">
+      <Tooltip
+        content={isCurrent ? null : 'Replaces the queue'}
+        align="top"
+        className={cn(playlist && 'max-sm:basis-full')}
+      >
         {play}
       </Tooltip>
       <ShowQueuePill

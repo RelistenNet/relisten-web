@@ -29,6 +29,8 @@ type Props = {
   /** Controls under the title's meta line (a date picker, a scope select). */
   aside?: ReactNode;
   stats?: StatItem[];
+  /** The stats from sm up only: on phones, the page puts them in its meta line instead. */
+  statsHiddenOnPhones?: boolean;
   /** Controls at the right end of the title row (a link to another view of the page). */
   actions?: ReactNode;
   /** Full-width content under the title row, such as a YearChart. */
@@ -42,11 +44,15 @@ export default function PageHeader({
   meta,
   aside,
   stats,
+  statsHiddenOnPhones = false,
   actions,
   children,
 }: Props) {
   const metaItems = meta?.filter(Boolean) ?? [];
   const hasStats = !!stats && stats.length > 0;
+  const statList = (
+    <StatList items={stats ?? []} className={cn(statsHiddenOnPhones && 'max-sm:hidden')} />
+  );
   const actionList = <div className="flex flex-wrap items-center gap-2">{actions}</div>;
 
   return (
@@ -105,12 +111,12 @@ export default function PageHeader({
         {hasStats && actions ? (
           // Both on the right, together: the row's space goes before them, not between.
           <div className="flex flex-wrap items-center gap-x-10 gap-y-4 max-sm:w-full">
-            <StatList items={stats ?? []} />
+            {statList}
             {actionList}
           </div>
         ) : (
           <>
-            {hasStats && <StatList items={stats ?? []} />}
+            {hasStats && statList}
             {actions && actionList}
           </>
         )}
@@ -124,13 +130,16 @@ export default function PageHeader({
  * Key numbers in a row, split by hairlines; on narrow screens two columns, one at
  * each edge. Values carry the contrast, so no cards.
  */
-function StatList({ items }: { items: StatItem[] }) {
+function StatList({ items, className }: { items: StatItem[]; className?: string }) {
   return (
     <dl
-      className="
-        grid w-full grid-cols-[repeat(2,auto)] justify-between gap-x-6 gap-y-3
-        sm:flex sm:w-auto sm:flex-wrap sm:gap-x-0
-      "
+      className={cn(
+        `
+          grid w-full grid-cols-[repeat(2,auto)] justify-between gap-x-6 gap-y-3
+          sm:flex sm:w-auto sm:flex-wrap sm:gap-x-0
+        `,
+        className
+      )}
     >
       {items.map((item, i) => (
         <div

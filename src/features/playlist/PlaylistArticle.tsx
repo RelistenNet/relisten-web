@@ -174,6 +174,11 @@ export default function PlaylistArticle({
   if (unavailable > 0) {
     stats.push({ label: 'Unavailable', value: numberFormat.format(unavailable) });
   }
+  const phoneStats = [
+    `${numberFormat.format(view.trackCount)} ${view.trackCount === 1 ? 'track' : 'tracks'}`,
+    view.duration > 0 && readableDuration(view.duration),
+    unavailable > 0 && `${numberFormat.format(unavailable)} unavailable`,
+  ].filter(Boolean);
 
   return (
     // The whole article shares the queue: a timestamp in any prose plays from it.
@@ -186,10 +191,9 @@ export default function PlaylistArticle({
     >
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>
-        <article className="detail-page flex flex-col gap-6">
-          {/* The detail pages' header layout, at the column's width: its stats end where the
-              cards do, rather than out at the page's edge. */}
-          <div className="max-w-2xl">
+        {/* One column, centered on the page: the header's stats end where the cards do. */}
+        <article className="detail-page mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <div>
             <PageHeader
               crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
               title={
@@ -209,26 +213,25 @@ export default function PlaylistArticle({
                   view.name
                 ))
               }
-              meta={
-                byline.some(Boolean) || addDescription
-                  ? [
-                      <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
-                        {[...byline, addDescription].filter(Boolean).map((item, i, all) => (
-                          // Each item keeps the dot after it: a long byline wraps
-                          // between items, never starting a line with a dot.
-                          <span key={i}>
-                            <span className="whitespace-nowrap">
-                              {item}
-                              {i < all.length - 1 && <span aria-hidden> ·</span>}
-                            </span>
-                            {i < all.length - 1 && ' '}
-                          </span>
-                        ))}
-                      </span>,
-                    ]
-                  : undefined
-              }
+              meta={[
+                <span key="byline" className="[&_a]:text-text-muted [&_a:hover]:text-accent">
+                  {[...byline, addDescription].filter(Boolean).map((item, i, all) => (
+                    // Each item keeps the dot after it: a long byline wraps
+                    // between items, never starting a line with a dot.
+                    <span key={i}>
+                      <span className="whitespace-nowrap">
+                        {item}
+                        {i < all.length - 1 && <span aria-hidden> ·</span>}
+                      </span>
+                      {i < all.length - 1 && ' '}
+                    </span>
+                  ))}
+                  {/* On phones, the stats as a line of their own (the header hides its grid there). */}
+                  <span className="block sm:hidden">{phoneStats.join(' · ')}</span>
+                </span>,
+              ]}
               stats={stats}
+              statsHiddenOnPhones
             >
               <Prose
                 owner={{ kind: 'playlist' }}
@@ -241,20 +244,38 @@ export default function PlaylistArticle({
             </PageHeader>
           </div>
 
-          {/* The tracks and writing keep the column they were written for, as the header does. */}
-          <div className="flex max-w-2xl flex-col gap-6">
+          <div className="flex flex-col gap-6">
             {/* Playing on the left; the page's own actions (Edit, Follow) at the right. The
                 left group's me-auto, not the actions' ms-auto: wrapped to a line of their own,
                 the actions start at the left edge. Its bottom padding clears the editor's +
                 on the first seam, which hangs above the flow (on the rail, under the actions
                 once they wrap); in both views, so opening the editor moves nothing. */}
-            <div className="flex flex-wrap items-center gap-2 pb-2">
-              <div className="me-auto flex flex-wrap items-center gap-2">
+            <div
+              className={cn(
+                'flex flex-wrap items-center gap-2 pb-2',
+                // A phone's read view: Play across the top; under it the icons, and the
+                // page's actions at the right.
+                !slots && 'max-sm:gap-x-1 max-sm:gap-y-3'
+              )}
+            >
+              {/* The read view's are all icons beside Play, a step apart; the editor's tools are pills. */}
+              <div
+                className={cn(
+                  'me-auto flex flex-wrap items-center',
+                  slots ? 'gap-2' : 'gap-1 max-sm:contents'
+                )}
+              >
                 {items.length > 0 && <ShowQueueActions playlist />}
                 {slots?.toolbar}
                 {!slots && hasLongProse(view) && <TextToggle />}
               </div>
-              {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+              {actions && (
+                <div
+                  className={cn('flex flex-wrap items-center gap-2', !slots && 'max-sm:ms-auto')}
+                >
+                  {actions}
+                </div>
+              )}
             </div>
             {blocks.length === 0 && !slots ? (
               <p className="text-text-muted">Nothing here yet.</p>
@@ -350,7 +371,13 @@ function Row({
   const drop = slots && row.drop ? JSON.stringify(row.drop) : undefined;
   const body = (
     <div className="group/row relative flex">
-      <Rail rail={row.rail} select={row.kind === 'track' ? slots?.select?.(row.row) : undefined} />
+      {/* Not on a phone's read view, where it costs every row its width; the editor's
+      checkboxes and + controls are on it. */}
+      <Rail
+        rail={row.rail}
+        select={row.kind === 'track' ? slots?.select?.(row.row) : undefined}
+        className={cn(!slots && 'max-sm:hidden')}
+      />
       {/* A section's tint is its rows' content cells, stacked. A track's or text's
       cell is what dragging it moves. */}
       <div
@@ -520,6 +547,8 @@ function RowContent({
             // The box spans the row; the text inside keeps its measure.
             row.box && cn('max-w-none py-3 pr-4 *:max-w-measure', boxCorners(row.box)),
             !row.box && 'rounded-xl',
+            // On phones, outside a box, the same margin on each side (a card's padding).
+            !row.box && 'max-sm:pr-prose-indent',
             // A section's intro, at the top of its box: room above it, as the box's
             // last row has below.
             row.box && row.owner.kind === 'segment' && 'pt-3.5'
@@ -547,9 +576,17 @@ function RailLine({ className }: { className: string }) {
   );
 }
 
-function Rail({ rail, select }: { rail: RailCell; select?: ReactNode }) {
+function Rail({
+  rail,
+  select,
+  className,
+}: {
+  rail: RailCell;
+  select?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div aria-hidden={!select} className="relative w-rail shrink-0">
+    <div aria-hidden={!select} className={cn('relative w-rail shrink-0', className)}>
       {rail.dot ? (
         <>
           {rail.above && <RailLine className="top-0 h-dot-y" />}

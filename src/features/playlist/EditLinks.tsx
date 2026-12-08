@@ -98,7 +98,8 @@ export function EditLink({ href }: { href: string }) {
       className="header-action"
     >
       <PencilIcon className="size-4" aria-hidden />
-      Edit
+      {/* On phones just the pencil, so it fits beside Publish and ⋯ under Play. */}
+      <span className="max-sm:sr-only">Edit</span>
     </Link>
   );
 }
