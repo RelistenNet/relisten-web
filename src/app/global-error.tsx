@@ -20,9 +20,9 @@ export default function GlobalError({
           <div className="mx-auto w-full max-w-md rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             <div className="text-center">
               <div className="mb-4">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
+                <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-100">
                   <svg
-                    className="h-8 w-8 text-red-600"
+                    className="size-8 text-red-600"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"

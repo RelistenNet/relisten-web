@@ -12,7 +12,7 @@ import { API_DOMAIN, SERVER_API_DOMAIN } from '@/lib/constants';
  * call would otherwise hang the page; instead it rejects with a TimeoutError
  * and the nearest error boundary renders.
  */
-export const API_TIMEOUT_MS = 10_000;
+const API_TIMEOUT_MS = 10_000;
 
 export async function relistenFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const origin = typeof window === 'undefined' ? SERVER_API_DOMAIN : API_DOMAIN;

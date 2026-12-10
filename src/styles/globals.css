@@ -87,7 +87,6 @@
   --color-text-secondary: var(--resolved-text-secondary);
   --color-text-muted: var(--resolved-text-muted);
   --color-accent: var(--resolved-accent);
-  --color-nav-border: var(--resolved-nav-border);
   --color-column-header: var(--resolved-column-header);
   --color-column-header-text: var(--resolved-column-header-text);
   --color-column-subheader: var(--resolved-column-subheader);
@@ -115,7 +114,6 @@
   --light-text-secondary: #3f3f46;
   --light-text-muted: #71717a;
   --light-accent: #007a96;
-  --light-nav-border: rgba(9, 9, 11, 0.07);
   --light-column-header: #d4d4d8;
   --light-column-header-text: #27272a;
   --light-column-subheader: #f4f4f5;
@@ -134,7 +132,6 @@
   --dark-text-secondary: #9ba5b4;
   --dark-text-muted: #8d99ab;
   --dark-accent: #1ab4d6;
-  --dark-nav-border: rgba(0, 0, 0, 0.5);
 
   /* Default: light */
   --resolved-surface: var(--light-surface);
@@ -147,23 +144,18 @@
   --resolved-text-secondary: var(--light-text-secondary);
   --resolved-text-muted: var(--light-text-muted);
   --resolved-accent: var(--light-accent);
-  --resolved-nav-border: var(--light-nav-border);
   --resolved-column-header: var(--light-column-header);
   --resolved-column-header-text: var(--light-column-header-text);
   --resolved-column-subheader: var(--light-column-subheader);
   --resolved-column-subheader-text: var(--light-column-subheader-text);
 
   /* shadcn tokens */
-  --background: var(--light-surface);
-  --foreground: var(--light-text-primary);
   --popover: #ffffff;
   --popover-foreground: var(--light-text-primary);
   --primary: #009dc1;
   --primary-foreground: #ffffff;
   --muted: var(--light-surface-elevated);
   --muted-foreground: var(--light-text-muted);
-  --accent: var(--light-surface-elevated);
-  --accent-foreground: var(--light-text-primary);
   --border: var(--light-hairline);
   --input: rgba(9, 9, 11, 0.15);
   --ring: #009dc1;
@@ -185,19 +177,14 @@
     --resolved-text-secondary: var(--dark-text-secondary);
     --resolved-text-muted: var(--dark-text-muted);
     --resolved-accent: var(--dark-accent);
-    --resolved-nav-border: var(--dark-nav-border);
     --resolved-column-header: var(--dark-column-header);
     --resolved-column-header-text: var(--dark-column-header-text);
     --resolved-column-subheader: var(--dark-surface-hover);
     --resolved-column-subheader-text: var(--dark-column-subheader-text);
-    --background: var(--dark-surface);
-    --foreground: var(--dark-text-primary);
     --popover: var(--dark-surface-raised);
     --popover-foreground: var(--dark-text-primary);
     --muted: var(--dark-surface-hover);
     --muted-foreground: var(--dark-text-muted);
-    --accent: var(--dark-surface-hover);
-    --accent-foreground: var(--dark-text-primary);
     --border: var(--dark-hairline);
     --input: var(--dark-hairline);
   }
@@ -217,19 +204,14 @@
   --resolved-text-secondary: var(--light-text-secondary);
   --resolved-text-muted: var(--light-text-muted);
   --resolved-accent: var(--light-accent);
-  --resolved-nav-border: var(--light-nav-border);
   --resolved-column-header: var(--light-column-header);
   --resolved-column-header-text: var(--light-column-header-text);
   --resolved-column-subheader: var(--light-column-subheader);
   --resolved-column-subheader-text: var(--light-column-subheader-text);
-  --background: var(--light-surface);
-  --foreground: var(--light-text-primary);
   --popover: #ffffff;
   --popover-foreground: var(--light-text-primary);
   --muted: var(--light-surface-elevated);
   --muted-foreground: var(--light-text-muted);
-  --accent: var(--light-surface-elevated);
-  --accent-foreground: var(--light-text-primary);
   --border: var(--light-hairline);
   --input: rgba(9, 9, 11, 0.15);
 }
@@ -246,19 +228,14 @@
   --resolved-text-secondary: var(--dark-text-secondary);
   --resolved-text-muted: var(--dark-text-muted);
   --resolved-accent: var(--dark-accent);
-  --resolved-nav-border: var(--dark-nav-border);
   --resolved-column-header: var(--dark-column-header);
   --resolved-column-header-text: var(--dark-column-header-text);
   --resolved-column-subheader: var(--dark-surface-hover);
   --resolved-column-subheader-text: var(--dark-text-secondary);
-  --background: var(--dark-surface);
-  --foreground: var(--dark-text-primary);
   --popover: var(--dark-surface-raised);
   --popover-foreground: var(--dark-text-primary);
   --muted: var(--dark-surface-hover);
   --muted-foreground: var(--dark-text-muted);
-  --accent: var(--dark-surface-hover);
-  --accent-foreground: var(--dark-text-primary);
   --border: var(--dark-hairline);
   --input: var(--dark-hairline);
 }
@@ -279,7 +256,6 @@
   --resolved-text-secondary: var(--light-text-secondary);
   --resolved-text-muted: var(--light-text-muted);
   --resolved-accent: var(--light-accent);
-  --resolved-nav-border: var(--light-nav-border);
   --resolved-column-header: var(--light-column-header);
   --resolved-column-header-text: var(--light-column-header-text);
   --resolved-column-subheader: var(--light-column-subheader);
@@ -294,7 +270,6 @@
   --color-text-secondary: var(--light-text-secondary);
   --color-text-muted: var(--light-text-muted);
   --color-accent: var(--light-accent);
-  --color-nav-border: var(--light-nav-border);
   --color-column-header: var(--light-column-header);
   --color-column-header-text: var(--light-column-header-text);
   --color-column-subheader: var(--light-column-subheader);
@@ -303,14 +278,10 @@
   --color-foreground-muted: var(--light-text-muted);
   --color-background: var(--light-surface);
   --color-background-muted: var(--light-surface-recessed);
-  --background: var(--light-surface);
-  --foreground: var(--light-text-primary);
   --popover: #ffffff;
   --popover-foreground: var(--light-text-primary);
   --muted: var(--light-surface-elevated);
   --muted-foreground: var(--light-text-muted);
-  --accent: var(--light-surface-elevated);
-  --accent-foreground: var(--light-text-primary);
   --border: var(--light-hairline);
   --input: rgba(9, 9, 11, 0.15);
   color: var(--light-text-primary);
@@ -333,6 +304,15 @@
     border-color: var(--color-hairline, currentColor);
   }
 
+  /* Tailwind v4 dropped the cursor: pointer default on buttons. Restore it
+     for anything clickable; utilities (cursor-*) still override. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  ::file-selector-button {
+    cursor: pointer;
+  }
+
   p {
     @apply mb-4;
   }
@@ -349,6 +329,23 @@
     margin-left: 24px;
     list-style-type: disc;
   }
+}
+
+/* The nav bar's height, for what sticks below it. Below lg a playing
+   track's player takes a second 50px row (NavBar). */
+:root {
+  --nav-height: 50px;
+}
+@media (max-width: 1023px) {
+  :root:has(.navigation [data-player-active]) {
+    --nav-height: 100px;
+  }
+}
+
+/* sonner's toasts are list items: not the base layer's indented ones (li, above),
+   which below 600px, where a toast spans the screen, push it off the right edge. */
+[data-sonner-toast] {
+  margin-left: 0;
 }
 
 /* ── Browse column wrappers ──
@@ -475,14 +472,211 @@
   }
 }
 
-/* ── In-column content swap (crossfade) ── */
-:root[data-nav-direction='swap']::view-transition-new(browse-active-col) {
-  animation: swap-in 200ms ease-out both;
-  z-index: 1;
+/* ── A playlist's geometry (src/features/playlist) ──
+   Each value is named for what it is, and the ones that follow from others are
+   written as that relationship, so they can't drift apart. Use them as utilities
+   (pl-flow-indent, top-dot-y, w-rail). */
+@theme {
+  /* A track's play button: a 16px icon with 6px around it (PlayTrackButton). */
+  --spacing-play-button: 28px;
+  /* A card: its padding before the play button and above it, and the gap after. */
+  --spacing-card-x: 12px;
+  --spacing-card-y: 10px;
+  --spacing-card-gap: 12px;
+  /* Where a card's title starts (its 1px border, padding, play button, gap): the
+     writing between cards starts there too, so it reads as one column. */
+  --spacing-flow-indent: calc(
+    1px + var(--spacing-card-x) + var(--spacing-play-button) + var(--spacing-card-gap)
+  );
+  /* Where the writing between cards starts: at the titles, except on phones (below). */
+  --spacing-prose-indent: var(--spacing-flow-indent);
+  /* The author's longer writing: about 65 characters a line. */
+  --spacing-measure: 65ch;
+  /* The rail: its column (from md up it hangs in the margin), its 1px line in the
+     column's middle (at a whole pixel, so it stays crisp), and that line's center. */
+  --spacing-rail: 20px;
+  --spacing-rail-line: calc(var(--spacing-rail) / 2 - 1px);
+  --spacing-rail-center: calc(var(--spacing-rail-line) + 0.5px);
+  /* Where a track's dot sits on the rail: level with the middle of its play button. */
+  --spacing-dot-y: calc(1px + var(--spacing-card-y) + var(--spacing-play-button) / 2);
+  /* Half an editor seam's + (its 24px hit target), on the rail (PlaylistArticle). */
+  --spacing-seam: 12px;
 }
-:root[data-nav-direction='swap']::view-transition-old(browse-active-col) {
-  animation: swap-out 200ms ease-in both;
-  z-index: 0;
+
+/* On phones, the rail beside it and the titles' indent leave the writing too little
+   room: it starts where a card's play button does. */
+@media (max-width: 639px) {
+  :root {
+    --spacing-prose-indent: calc(1px + var(--spacing-card-x));
+  }
+}
+
+/* A card the dragged track would be grouped with (its row is the drop target). */
+@custom-variant in-drop-join (:where([data-drop-edge='center']) &);
+
+/* Where a drop would land, drawn over the rows (never between them): the row
+   under the pointer gets data-drop-edge and data-drop-label (usePlaylistDrag),
+   and draws an accent line at that edge with the label beside it. */
+@utility drop-indicator {
+  &::before,
+  &::after {
+    pointer-events: none;
+    position: absolute;
+    z-index: 30;
+    display: none;
+  }
+  &::before {
+    content: '';
+    inset-inline: 0.5rem;
+    height: 2px;
+    border-radius: 9999px;
+    background-color: var(--color-accent);
+  }
+  &::after {
+    content: attr(data-drop-label);
+    right: 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--color-accent);
+    padding: 0.125rem 0.5rem;
+    font-size: 11px;
+    line-height: 1rem;
+    font-weight: 500;
+    color: white;
+  }
+  &[data-drop-edge]::after {
+    display: block;
+  }
+  /* Its top edge, its bottom edge (the line in the gap between rows)… */
+  &[data-drop-edge='top']::before {
+    display: block;
+    top: -4px;
+  }
+  &[data-drop-edge='top']::after {
+    top: -12px;
+  }
+  &[data-drop-edge='bottom']::before {
+    display: block;
+    bottom: -4px;
+  }
+  &[data-drop-edge='bottom']::after {
+    bottom: -12px;
+  }
+  /* …or a card's middle: the card outlines itself (in-drop-join), the label sits low. */
+  &[data-drop-edge='center']::after {
+    bottom: 0.5rem;
+  }
+}
+
+/* The space between rows as a drop target: the line runs through its middle. */
+@utility drop-indicator-between {
+  @apply drop-indicator;
+  &[data-drop-edge]::before,
+  &[data-drop-edge]::after {
+    display: block;
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+
+/* A menu's row (src/ui/base/Menu.tsx): an item, a link item or a submenu's trigger.
+   Roomier on touch screens, tighter from sm up. */
+@utility menu-item {
+  @apply flex cursor-pointer items-center gap-2 rounded-md py-2.5 pr-3 pl-2.5 text-base outline-none select-none data-highlighted:bg-surface-hover data-disabled:cursor-default data-disabled:text-text-muted sm:py-1.5 sm:pr-2.5 sm:pl-2 sm:text-sm;
+}
+
+/* A playlist page's header action (Edit, Done, Publish, Report, Back to Editing):
+   one look on whatever it is (a link, a button, a menu's trigger). */
+@utility header-action {
+  @apply inline-flex items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
+/* Its kinds, each one rule (so nothing depends on which utility the stylesheet puts
+   last): the one to press when you're done (Done), a quiet one (Report), and one
+   showing a state that's on (Published). */
+@utility header-action-primary {
+  @apply header-action border-transparent bg-accent/15 hover:bg-accent/25;
+}
+@utility header-action-quiet {
+  @apply header-action border-transparent text-text-muted hover:text-text-primary;
+}
+@utility header-action-active {
+  @apply header-action border-accent/40 text-accent;
+}
+
+/* ── A playlist's rows sliding to their new places (the editor) ──
+   React's <ViewTransition default="playlist-move"> on each row: after a drop, a
+   menu move or an undo, rows glide from where they were to where they are. */
+::view-transition-group(.playlist-move) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+/* What React captured that turned out unchanged keeps only its old image (React
+   unnames it before the new one is taken) while it shows live under it, so fading
+   out over it flashed it on each save: a row (drawn twice), and the page around
+   them (its old image has holes where every row was, washing them out). A row
+   removed (playlist-exit) has nothing live under it, and fades out. */
+::view-transition-old(.playlist-move):only-child,
+::view-transition-old(root):only-child {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.playlist-move),
+  ::view-transition-old(.playlist-move),
+  ::view-transition-new(.playlist-move),
+  ::view-transition-group(.playlist-exit),
+  ::view-transition-old(.playlist-exit) {
+    animation: none;
+  }
+}
+
+/* The Play button's label (ShowQueueActions): every label in one grid cell, the
+   current one shown. When it changes, the old one rotates up and away while the
+   new one rolls in from below, cross-fading, like a drum turning. Clipped to the
+   label, so nothing spills past the button. data-rolled is set from the first
+   change, so nothing rolls on mount. */
+.label-roll {
+  display: inline-grid;
+  overflow: clip;
+  perspective: 120px;
+}
+.label-roll > * {
+  grid-area: 1 / 1;
+}
+.label-roll > :not([data-state='on']) {
+  opacity: 0;
+}
+.label-roll[data-rolled] > [data-state='on'] {
+  animation: label-roll-in 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  transform-origin: 50% 100%;
+}
+.label-roll[data-rolled] > [data-state='out'] {
+  animation: label-roll-out 280ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  transform-origin: 50% 0%;
+}
+@keyframes label-roll-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-70%) rotateX(70deg);
+    filter: blur(1px);
+  }
+}
+@keyframes label-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%) rotateX(-70deg);
+    filter: blur(1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .label-roll[data-rolled] > [data-state='on'] {
+    animation: swap-in 1ms both;
+  }
+  .label-roll[data-rolled] > [data-state='out'] {
+    animation: swap-out 1ms both;
+  }
 }
 
 @keyframes swap-in {
@@ -865,7 +1059,6 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
-  --color-accent-foreground: var(--accent-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-primary-foreground: var(--primary-foreground);
@@ -876,4 +1069,120 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/*
+ * A playlist's long text, compact (ClampedProse): a closed <details> whose content
+ * still shows, as a preview: its blocks run together, cut at two lines, the
+ * second fading out, its summary (Show More) under it. Open, it's all there as written, Show
+ * Less under it. The page's full text (data-full-text: the default, unless
+ * ?text=compact) shows every one whole (and hides its summary:
+ * in-data-full-text:hidden, over the summary's own display).
+ */
+@layer components {
+  .prose-clamp {
+    display: flex;
+    flex-direction: column;
+    /*
+     * The first line whole, the second fading out across its letters (they sit in
+     * its middle: ~1.2lh to ~1.8lh), so it reads as a fade rather than a dim line.
+     */
+    --prose-clamp-fade: linear-gradient(
+      to bottom,
+      black 1.05lh,
+      rgb(0 0 0 / 0.85) 1.25lh,
+      rgb(0 0 0 / 0.6) 1.45lh,
+      rgb(0 0 0 / 0.35) 1.65lh,
+      rgb(0 0 0 / 0.12) 1.85lh,
+      transparent 2lh
+    );
+  }
+  .prose-clamp > summary {
+    order: 1;
+    margin-top: 0.25rem;
+  }
+  /*
+   * Closed, the summary reaches over the whole preview, so a click anywhere on it
+   * opens it (and hovering it lights Show More). Hidden with the summary when the
+   * text fits. Open, the text is the text's again: selectable, its links clickable.
+   */
+  .prose-clamp:not([open]) > summary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Over the preview, which its fade's mask paints as a layer of its own, later. */
+    z-index: 1;
+  }
+  /* Closed, still laid out (so find-in-page finds it, and opens it): cut, not hidden. */
+  .prose-clamp::details-content {
+    content-visibility: visible;
+  }
+  .prose-clamp:not([open]) > .prose-clamp-body {
+    max-height: 2lh;
+    overflow: hidden;
+    mask-image: var(--prose-clamp-fade);
+  }
+  /* Its paragraphs (lists, quotes) run on, a space apart, so the lines are all text. */
+  .prose-clamp:not([open]) > .prose-clamp-body * {
+    display: inline;
+  }
+  .prose-clamp:not([open]) > .prose-clamp-body > * + *::before {
+    content: ' ';
+  }
+
+  /*
+   * Where the browser can tell, the fade and Show More come only with text that runs
+   * past those lines: the body's scroll timeline is active only while it overflows.
+   * (Elsewhere every block the server guessed long gets them.)
+   */
+  @supports (animation-timeline: scroll()) {
+    .prose-clamp {
+      timeline-scope: --prose-clamp;
+    }
+    .prose-clamp > .prose-clamp-body {
+      scroll-timeline: --prose-clamp block;
+    }
+    .prose-clamp:not([open]) > .prose-clamp-body {
+      mask-image: none;
+      animation: prose-clamp-fade linear both;
+      animation-timeline: --prose-clamp;
+    }
+    .prose-clamp:not([open]) > summary {
+      height: 0;
+      margin-top: 0;
+      overflow: hidden;
+      visibility: hidden;
+      animation: prose-clamp-more linear both;
+      animation-timeline: --prose-clamp;
+    }
+  }
+
+  [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body {
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+  [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body * {
+    display: revert;
+  }
+  [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body > * + *::before {
+    content: none;
+  }
+}
+
+@keyframes prose-clamp-fade {
+  from,
+  to {
+    mask-image: var(--prose-clamp-fade);
+  }
+}
+
+@keyframes prose-clamp-more {
+  from,
+  to {
+    height: auto;
+    margin-top: 0.25rem;
+    visibility: visible;
+  }
 }

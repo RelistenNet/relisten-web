@@ -17,7 +17,7 @@ import { usePrimaryArtists } from './primaryArtistsContext';
 // default artist. A full page load starts over, so a site page loaded
 // directly shows the default artist.
 
-export type NavArtist = { slug: string; name: string; features?: Partial<ArtistFeatures> };
+type NavArtist = { slug: string; name: string; features?: Partial<ArtistFeatures> };
 
 /** The artist's slug, and its row when picked in the nav. */
 type Browsing = { slug: string; artist?: NavArtist };

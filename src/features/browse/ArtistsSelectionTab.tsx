@@ -122,7 +122,7 @@ const ArtistsSelectionTab = ({
             }}
             className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-0.5 text-text-muted hover:text-text-primary"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="size-3.5" />
           </button>
         )}
       </div>

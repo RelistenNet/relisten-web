@@ -118,9 +118,11 @@ function setup() {
     return q;
   }, cb);
   /** A progress frame from gapless. */
-  const progress = (key: string, isPaused: boolean, currentTime = 1) =>
-    gaplessCallbacks.onProgress({ key, isPaused, currentTime, duration: 30 } as TrackInfo);
-  return { q, cb, engine, progress };
+  const progress = (key: string, isPaused: boolean, currentTime = 1, more?: Partial<TrackInfo>) =>
+    gaplessCallbacks.onProgress({ key, isPaused, currentTime, duration: 30, ...more } as TrackInfo);
+  /** An error from gapless. */
+  const fail = (error: Error) => gaplessCallbacks.onError(error);
+  return { q, cb, engine, progress, fail };
 }
 
 const entry = (key: string, url = `${key}.mp3`): EngineEntry => ({
@@ -266,5 +268,121 @@ describe('no audio until playback starts', () => {
     q.preloadNumTracks = 5;
     progress('a', false);
     expect(q.preloadNumTracks).toBe(5);
+  });
+});
+
+describe('engine clips (a playlist entry’s range)', () => {
+  /** Tweezer from 11:30 to 19:05 of a 24:10 file. */
+  const clip = (key = 'tweezer'): EngineEntry => ({
+    ...entry(key),
+    start: 690,
+    end: 1145,
+    duration: 1450,
+  });
+
+  it('gives gapless the range and the fade, and nothing for a whole track', () => {
+    const { q, engine } = setup();
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.sync({ entries: [entry('a'), { ...clip(), crossfade: 4 }], currentKey: 'a' });
+    expect(setEntries.mock.calls[0][0]).toEqual([
+      { key: 'a', url: 'a.mp3', metadata: {} },
+      { key: 'tweezer', url: 'tweezer.mp3', metadata: {}, start: 690, end: 1145, crossfade: 4 },
+    ]);
+  });
+
+  it('reports a clip’s progress in file times, with the file’s length', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    progress('tweezer', false, 10);
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentTime: 700, duration: 1450 })
+    );
+  });
+
+  it('shifts buffered spans into the file', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    progress('tweezer', false, 0, { buffered: [[0, 60]] });
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ buffered: [[690, 750]] })
+    );
+  });
+
+  it('a clip to the file’s end knows the file’s length without the catalog', () => {
+    const { cb, engine, progress } = setup();
+    engine.sync({ entries: [{ ...entry('t'), start: 600 }], currentKey: 't' });
+    progress('t', false, 5); // gapless's duration: 30 (the clip)
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currentTime: 605, duration: 630 })
+    );
+  });
+
+  it('seeks in file times, kept inside the clip', () => {
+    const { q, engine } = setup();
+    const seek = vi.spyOn(q, 'seek');
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    engine.seek(700);
+    engine.seek(100);
+    engine.seek(1400);
+    expect(seek.mock.calls.map(([t]) => t)).toEqual([10, 0, 455]);
+  });
+
+  it('starts a clip at a file time (a timestamp link), inside the clip', () => {
+    const { q, engine } = setup();
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.startAt('tweezer', 702);
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    expect(setEntries.mock.calls[0][1]).toMatchObject({ startTime: 12 });
+  });
+
+  it('rebuilds the playing entry when its range changes, from where it was in the file', () => {
+    const { q, cb, engine, progress } = setup();
+    engine.sync({ entries: [clip(), entry('b')], currentKey: 'tweezer' });
+    progress('tweezer', false, 100); // 13:10 into the file
+    const setEntries = vi.spyOn(q, 'setEntries');
+    // Trimmed to start at 12:00 while it plays.
+    engine.sync({ entries: [{ ...clip(), start: 720 }, entry('b')], currentKey: 'tweezer' });
+    const [sent, opts] = setEntries.mock.calls[0];
+    const rebuiltKey = sent[0].key;
+    expect(rebuiltKey).not.toBe('tweezer');
+    expect(sent[0]).toMatchObject({ start: 720, end: 1145 });
+    // On from 13:10: 70 s into the new clip.
+    expect(opts).toMatchObject({ startKey: rebuiltKey, startTime: 70 });
+    // gapless reports the new key; everything outside the engine sees the entry's.
+    progress(rebuiltKey, false, 70);
+    expect(cb.onProgress).toHaveBeenLastCalledWith(
+      expect.objectContaining({ key: 'tweezer', currentTime: 790 })
+    );
+  });
+
+  it('reports a rebuilt entry’s errors under its queue key', () => {
+    const { q, cb, engine, progress, fail } = setup();
+    engine.sync({ entries: [clip()], currentKey: 'tweezer' });
+    progress('tweezer', false, 100);
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.sync({ entries: [{ ...clip(), start: 720 }], currentKey: 'tweezer' });
+    const rebuiltKey = setEntries.mock.calls[0][0][0].key;
+    fail(new Error(`HTML5 audio error on track ${rebuiltKey} (code 4)`));
+    expect(cb.onError).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: 'HTML5 audio error on track tweezer (code 4)' })
+    );
+  });
+
+  it('moves on when the playing entry’s new end is already behind it', () => {
+    const { q, engine, progress } = setup();
+    engine.sync({ entries: [clip(), entry('b')], currentKey: 'tweezer' });
+    progress('tweezer', false, 300); // 16:30
+    const next = vi.spyOn(q, 'next');
+    engine.sync({ entries: [{ ...clip(), end: 900 }, entry('b')], currentKey: 'tweezer' });
+    expect(next).toHaveBeenCalled();
+  });
+
+  it('leaves the playing entry alone when another entry’s range changes', () => {
+    const { q, engine } = setup();
+    engine.sync({ entries: [clip(), clip('later')], currentKey: 'tweezer' });
+    const setEntries = vi.spyOn(q, 'setEntries');
+    engine.sync({ entries: [clip(), { ...clip('later'), start: 100 }], currentKey: 'tweezer' });
+    expect(setEntries.mock.calls[0][0].map((e) => e.key)).toEqual(['tweezer', 'later']);
+    expect(setEntries.mock.calls[0][1]?.startTime).toBeUndefined();
   });
 });

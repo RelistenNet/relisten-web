@@ -10,13 +10,11 @@ import {
 } from '@timber-js/app/client';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Flex from './Flex';
-import RowLoading from './RowLoading';
 
 type RowProps = {
   children?: React.ReactNode;
   href?: string;
   active?: boolean;
-  loading?: boolean;
   /**
    * Clicking the row while already on `href` re-fetches the page with
    * router.refresh() instead of navigating. A same-URL navigation sends the
@@ -52,13 +50,10 @@ export const unwrapSegment = (val: unknown): string | undefined => {
 function RowLinkContent({
   children,
   isActive,
-  loading,
   refreshing = false,
-  ...props
 }: {
   children: React.ReactNode;
   isActive: boolean;
-  loading?: boolean;
   refreshing?: boolean;
 }) {
   const linkStatus = useLinkStatus();
@@ -71,14 +66,7 @@ function RowLinkContent({
         'opacity-70': isPending,
         'bg-accent/10 hover:bg-accent/15': isActive && !isPending,
       })}
-      {...props}
     >
-      {loading && <RowLoading />}
-      {isPending && (
-        <div className="absolute top-1/2 left-1/2 -translate-1/2 text-white/80 opacity-70">
-          {/* <Spinner /> */}
-        </div>
-      )}
       {isPending && <div className={`${ROW_BAR} animate-pulse bg-relisten-600/30`} />}
       {!isPending && isActive && <div className={`${ROW_BAR} bg-accent`} />}
       {children}
@@ -112,10 +100,8 @@ const Row = ({
   children,
   href,
   active = false,
-  loading,
   refreshWhenCurrent = false,
   onActivate,
-  ...props
 }: RowProps) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -130,7 +116,6 @@ const Row = ({
           'bg-accent/10 hover:bg-accent/15': active,
         })}
       >
-        {loading && <RowLoading />}
         {active && <div className={`${ROW_BAR} bg-accent`} />}
         {children}
       </Flex>
@@ -160,11 +145,13 @@ const Row = ({
       }}
     >
       {refreshing && <RefreshWatcher onDone={endRefresh} />}
-      <RowLinkContent isActive={active} loading={loading} refreshing={refreshing} {...props}>
+      <RowLinkContent isActive={active} refreshing={refreshing}>
         {children}
       </RowLinkContent>
     </Link>
   );
 };
 
+// Memoized by hand: the artists column renders it, and the React Compiler skips that
+// component (TanStack Virtual).
 export default React.memo(Row);

@@ -8,8 +8,10 @@ import {
   nextUpKey,
   playContext,
   playNext,
+  playlistCredit,
   remove,
   queueView,
+  refreshPlaylist,
   type QueueContext,
   type QueueItem,
   type QueueState,
@@ -277,5 +279,181 @@ describe('queueView', () => {
     s = advanceTo(s, 'a'); // a Next up entry is current: the cursor (c2) has been played
     expect(queueView(s).played.map((i) => i.key)).toEqual(['c1', 'c2']);
     expect(queueView(addToQueue(emptyQueue, [item('a')])).played).toEqual([]);
+  });
+});
+
+describe('playlistCredit', () => {
+  const PLAYLIST = 'playlist_2xxbrj4z66fx0a0mk8paz6em6v';
+  const fromPlaylist = () => playContext(emptyQueue, { ...ctx(3), playlistId: PLAYLIST }, 'c1');
+
+  it('credits the playlist for the context entry playing', () => {
+    const s = fromPlaylist();
+    expect(playlistCredit(s, 'c1')).toBe(PLAYLIST);
+    expect(playlistCredit(advanceTo(s, 'c2'), 'c2')).toBe(PLAYLIST);
+  });
+
+  it("doesn't credit a Next up entry, or an entry that isn't current", () => {
+    const s = advanceTo(playNext(fromPlaylist(), [item('a')]), 'a');
+    expect(playlistCredit(s, 'a')).toBeUndefined();
+    expect(playlistCredit(fromPlaylist(), 'c2')).toBeUndefined();
+  });
+
+  it("doesn't credit a track queued from elsewhere, even once Add to Queue appends it", () => {
+    // Add to Queue appends to the context, but the entry keeps its Next up key.
+    const added = { ...item('x'), key: nextUpKey('x', '1') };
+    const s = advanceTo(addToQueue(fromPlaylist(), [added]), added.key);
+    expect(s.current).toMatchObject({ key: added.key, from: 'context' });
+    expect(playlistCredit(s, added.key)).toBeUndefined();
+  });
+
+  it('credits a track queued from the playlist page to that playlist', () => {
+    const tagged = (id: string) => ({
+      ...item('x'),
+      key: nextUpKey('x', id),
+      playlistId: PLAYLIST,
+    });
+    // Add to Queue: appended to the context.
+    const end = tagged('1');
+    expect(playlistCredit(advanceTo(addToQueue(fromPlaylist(), [end]), end.key), end.key)).toBe(
+      PLAYLIST
+    );
+    // Play Next, even while something else is the context.
+    const next = tagged('2');
+    const other = playContext(emptyQueue, ctx(2, 'd'), 'd1');
+    expect(playlistCredit(advanceTo(playNext(other, [next]), next.key), next.key)).toBe(PLAYLIST);
+  });
+
+  it('stops crediting once another context replaces the playlist', () => {
+    const s = playContext(fromPlaylist(), ctx(2, 'd'), 'd1');
+    expect(playlistCredit(s, 'd1')).toBeUndefined();
+  });
+});
+
+describe('refreshPlaylist', () => {
+  // The playlist as the draft store gives it: entries, tracks and ranges.
+  const refresh = (state: QueueState, playlist: string, items: QueueItem[], crossfade?: number) =>
+    refreshPlaylist(
+      state,
+      playlist,
+      items.map((i) => ({
+        entryId: i.entryId ?? i.key,
+        trackId: i.trackId,
+        start: i.start,
+        end: i.end,
+      })),
+      crossfade
+    );
+  // A playlist's entries as its page queues them: keyed and named by entry.
+  const entry = (id: string, range: { start?: number; end?: number } = {}): QueueItem => ({
+    ...item(id),
+    trackId: 'tweezer',
+    entryId: id,
+    ...range,
+  });
+  const chapters = [
+    entry('e1', { end: 214 }),
+    entry('e2', { start: 214, end: 279 }),
+    entry('e3', { start: 279 }),
+  ];
+  const playing = (key: string, items = chapters) =>
+    playContext(
+      emptyQueue,
+      {
+        label: 'Jams',
+        items,
+        crossfade: 4,
+        playlist: 'playlist_a',
+        entryIds: items.flatMap((i) => i.entryId ?? []),
+      },
+      key
+    );
+  const ranges = (items: QueueItem[]) => items.map((i) => [i.key, i.start ?? 0, i.end ?? 'end']);
+
+  it('gives each entry its new range: in the context, Next up, and playing', () => {
+    // Play Next gives it a key of its own, as the command does; it keeps its entryId.
+    const before = playNext(playing('e1'), [
+      { ...entry('e3', { start: 279 }), key: nextUpKey('tweezer', 'x') },
+    ]);
+    const trimmed = [entry('e1', { end: 200 }), chapters[1], entry('e3', { start: 300 })];
+    const after = refresh(before, 'playlist_a', trimmed, 4);
+    expect(ranges(after.context?.items ?? [])).toEqual([
+      ['e1', 0, 200],
+      ['e2', 214, 279],
+      ['e3', 300, 'end'],
+    ]);
+    expect(after.current?.item.end).toBe(200);
+    expect(after.upNext[0]).toMatchObject({ entryId: 'e3', start: 300 });
+    expect(after.upNext[0].key).not.toBe('e3'); // Next up keeps its own key
+  });
+
+  it('puts a split’s new part after its source, and drops a joined-away one', () => {
+    const split = [
+      entry('e1', { end: 100 }),
+      entry('n1', { start: 100, end: 214 }),
+      ...chapters.slice(1),
+    ];
+    expect(
+      ranges(refresh(playing('e1'), 'playlist_a', split).context?.items ?? []).map((r) => r[0])
+    ).toEqual(['e1', 'n1', 'e2', 'e3']);
+    const joined = [entry('e1', { end: 279 }), chapters[2]];
+    expect(refresh(playing('e1'), 'playlist_a', joined).context?.items.map((i) => i.key)).toEqual([
+      'e1',
+      'e3',
+    ]);
+  });
+
+  it('keeps the playing entry even when the playlist drops it', () => {
+    const joined = [entry('e1', { end: 279 }), chapters[2]];
+    const after = refresh(playing('e2'), 'playlist_a', joined);
+    expect(after.context?.items.map((i) => i.key)).toEqual(['e1', 'e2', 'e3']);
+    expect(after.current?.key).toBe('e2');
+  });
+
+  it('doesn’t bring back an entry the listener removed from the queue', () => {
+    const removed = remove(playing('e1'), 'e2');
+    const after = refresh(removed, 'playlist_a', [entry('e1', { end: 200 }), ...chapters.slice(1)]);
+    expect(after.context?.items.map((i) => i.key)).toEqual(['e1', 'e3']);
+  });
+
+  it('takes the playlist’s crossfade', () => {
+    expect(refresh(playing('e1'), 'playlist_a', chapters, 0).context?.crossfade).toBe(0);
+  });
+
+  it('leaves a queue that isn’t from the playlist, and an unchanged one, as it was', () => {
+    const show = playContext(emptyQueue, { label: 'A show', items: [item('a'), item('b')] }, 'a');
+    expect(refresh(show, 'playlist_a', chapters, 0)).toBe(show);
+    const same = playing('e1');
+    expect(refresh(same, 'playlist_a', chapters, 4)).toBe(same);
+  });
+
+  it('keeps entries queued from another playlist, and gives them only their ranges', () => {
+    // Playing A, with an entry of B's added to the queue (appended to A's context).
+    const fromB = { ...entry('b1', { start: 30 }), key: nextUpKey('tweezer', 'b') };
+    const withB = addToQueue(playing('e1'), [fromB]);
+    // Editing A leaves B's entry in place.
+    const editedA = refresh(withB, 'playlist_a', [entry('e1', { end: 200 }), ...chapters.slice(1)]);
+    expect(editedA.context?.items.map((i) => i.entryId)).toEqual(['e1', 'e2', 'e3', 'b1']);
+    // Editing B changes only its own entry's range: A's context keeps its shape.
+    const editedB = refresh(withB, 'playlist_b', [entry('b1', { start: 60 }), entry('b2')]);
+    expect(editedB.context?.items.map((i) => i.entryId)).toEqual(['e1', 'e2', 'e3', 'b1']);
+    expect(editedB.context?.items[3].start).toBe(60);
+    expect(editedB.context?.crossfade).toBe(4);
+  });
+
+  it('moves the cursor back when its entry goes while Next up plays', () => {
+    // At e2, then Next up plays: the context carries on after e2 (the cursor).
+    const n = { ...item('n'), key: nextUpKey('n', '1') };
+    const atE2 = advanceTo(playNext(playing('e2'), [n]), n.key);
+    expect(atE2.cursor).toBe('e2');
+    const after = refresh(atE2, 'playlist_a', [chapters[0], chapters[2]]);
+    expect(after.cursor).toBe('e1');
+    expect(compose(after).map((i) => i.key)).toEqual(['e1', n.key, 'e3']);
+  });
+
+  it('waits for the next Play to add an entry whose track isn’t queued (just added)', () => {
+    const added = { ...item('ghost'), entryId: 'g1', key: 'g1' };
+    const after = refresh(playing('e1'), 'playlist_a', [...chapters, added]);
+    expect(after.context?.items.map((i) => i.key)).toEqual(['e1', 'e2', 'e3']);
+    expect(after.context?.entryIds).toEqual(['e1', 'e2', 'e3']);
   });
 });

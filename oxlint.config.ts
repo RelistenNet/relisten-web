@@ -2,11 +2,16 @@ import { defineConfig, type OxlintConfig } from 'oxlint';
 import base from '@switz/lint-config/oxlint' with { type: 'json' };
 import react from '@switz/lint-config/oxlint/react' with { type: 'json' };
 import tailwind from '@switz/lint-config/oxlint/tailwind' with { type: 'json' };
+import timber from '@timber-js/oxlint-plugin/recommended.json' with { type: 'json' };
 
 export default defineConfig({
   // JSON imports widen rule severities to strings; keep the shared runtime config intact.
   ...(base as unknown as OxlintConfig),
-  extends: [react as OxlintConfig, tailwind as unknown as OxlintConfig],
+  extends: [
+    react as OxlintConfig,
+    tailwind as unknown as OxlintConfig,
+    timber as unknown as OxlintConfig,
+  ],
   overrides: [
     ...((base as unknown as OxlintConfig).overrides ?? []),
     {
@@ -15,6 +20,8 @@ export default defineConfig({
       rules: {
         'no-console': ['warn', { allow: ['error', 'warn', 'info', 'debug'] }],
         // Let `oxlint --fix` wrap long class strings (JSX attributes and JS strings).
+        'tailwindcss/enforce-canonical': 'warn',
+        'tailwindcss/enforce-shorthand': 'warn',
         'tailwindcss/enforce-consistent-line-wrapping': [
           'warn',
           { printWidth: 100, wrapLines: 'overWidth', wrapStrings: 'all' },
@@ -104,6 +111,28 @@ export default defineConfig({
               {
                 group: ['@/features/**', '@/shell/**'],
                 message: 'The player is a service: it never imports features or the shell.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // The playlist client service, like the player: features use it, never the reverse.
+      files: ['src/playlists/**'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['@/api', '@/api/**'],
+                message: 'Only src/data imports the API client; use src/data and src/domain types.',
+              },
+              {
+                group: ['@/features/**', '@/shell/**', '@/data/**'],
+                message:
+                  'src/playlists is a client service: it never imports features, the shell, or server-only src/data.',
               },
             ],
           },

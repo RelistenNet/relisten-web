@@ -16,7 +16,7 @@ export const fromSourceParam = (param: string | undefined | null) => {
 
 /** Pre-v4 values: integer source ids (old shared links) and v3 source uuids. */
 export const LEGACY_SOURCE_INTEGER = /^\d{1,10}$/;
-export const LEGACY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LEGACY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isLegacySourceParam = (param: string | undefined | null) =>
   !!param && (LEGACY_SOURCE_INTEGER.test(param) || LEGACY_UUID.test(param));

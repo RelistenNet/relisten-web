@@ -1,4 +1,5 @@
 import { getArtistGradient } from '@/lib/artistColors';
+import cn from '@/lib/cn';
 
 // An artist's cover: their gradient (stable per artist id, the same one the
 // album art uses) with their initials. Decorative: the title names the artist.
@@ -13,14 +14,28 @@ const initials = (name: string) =>
     .join('')
     .toUpperCase();
 
-export default function ArtistCover({ artist }: { artist: { id: string; name: string } }) {
+const SIZES = {
+  // A page header's.
+  md: 'size-14 rounded-lg text-xl sm:size-16 sm:text-2xl',
+  // A list row's thumbnail.
+  sm: 'size-10 rounded-md text-sm',
+};
+
+export default function ArtistCover({
+  artist,
+  size = 'md',
+}: {
+  artist: { id: string; name: string };
+  size?: keyof typeof SIZES;
+}) {
   return (
     <div
       aria-hidden
-      className="
-        flex size-14 items-center justify-center rounded-lg text-xl font-semibold text-black/60
-        outline-1 -outline-offset-1 outline-white/10 select-none sm:size-16 sm:text-2xl
-      "
+      className={cn(
+        `flex shrink-0 items-center justify-center font-semibold text-black/60 outline-1
+        -outline-offset-1 outline-white/10 select-none`,
+        SIZES[size]
+      )}
       style={{ backgroundImage: getArtistGradient(artist.id) }}
     >
       {initials(artist.name)}
