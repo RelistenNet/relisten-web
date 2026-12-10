@@ -28,6 +28,11 @@ describe('savedPlaybackSettings', () => {
     expect(savedPlaybackSettings()).toEqual({ mode: 'auto', forceGaplessOnMobile: true });
   });
 
+  it('reads the retired Streaming setting as Auto (now the same method)', () => {
+    store.set('playbackSettings', JSON.stringify({ mode: 'streaming' }));
+    expect(savedPlaybackSettings().mode).toBe('auto');
+  });
+
   it.each([
     ['nothing saved', undefined],
     ['not JSON', '{oops'],
@@ -41,11 +46,11 @@ describe('savedPlaybackSettings', () => {
 
 describe('playbackMethodFor', () => {
   it.each([
-    ['auto', false, false, 'HYBRID'],
-    ['streaming', false, false, 'STREAMING'],
+    ['auto', false, false, 'STREAMING'],
+    ['preload-2', false, false, 'STREAMING'],
     ['no-gapless', false, false, 'HTML5_ONLY'],
-    ['streaming', true, false, 'HTML5_ONLY'],
-    ['streaming', true, true, 'STREAMING'],
+    ['auto', true, false, 'HTML5_ONLY'],
+    ['auto', true, true, 'STREAMING'],
     ['no-gapless', true, true, 'HTML5_ONLY'],
   ] as const)('%s, mobile %s, forced %s: %s', (mode, mobile, forceGaplessOnMobile, method) => {
     expect(playbackMethodFor({ mode, forceGaplessOnMobile }, mobile)).toBe(method);

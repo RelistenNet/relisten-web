@@ -6,14 +6,15 @@ import { readStorage, writeStorage } from '@/lib/browserStorage';
 type PlaybackMethod = NonNullable<GaplessOptions['playbackMethod']>;
 
 /**
- * How the player plays. `auto`: gapless, preloading the next track. `preload-2`:
- * the same, preloading 2. `streaming` (experimental): gapless's STREAMING method,
- * decoding MP3s as they download straight onto Web Audio. `no-gapless`: HTML5
- * only, nothing preloaded. Phones use HTML5 either way (their browsers suspend
- * Web Audio in the background) unless `forceGaplessOnMobile`.
+ * How the player plays. `auto`: gapless (its STREAMING method: MP3s decode onto Web
+ * Audio as they download), preloading the next track. `preload-2`: the same,
+ * preloading 2. `no-gapless`: HTML5 only, nothing preloaded. Phones use HTML5
+ * either way (their browsers suspend Web Audio in the background) unless
+ * `forceGaplessOnMobile`. A saved `streaming` (the setting before STREAMING was
+ * gapless's default) reads as `auto`.
  */
 const PlaybackSettingsSchema = z.object({
-  mode: z.enum(['auto', 'preload-2', 'streaming', 'no-gapless']).catch('auto'),
+  mode: z.enum(['auto', 'preload-2', 'no-gapless']).catch('auto'),
   forceGaplessOnMobile: z.boolean().catch(false),
 });
 
@@ -66,7 +67,7 @@ export function playbackMethodFor(settings: PlaybackSettings, mobile: boolean): 
   if (settings.mode === 'no-gapless' || (mobile && !settings.forceGaplessOnMobile)) {
     return 'HTML5_ONLY';
   }
-  return settings.mode === 'streaming' ? 'STREAMING' : 'HYBRID';
+  return 'STREAMING';
 }
 
 /** Tracks to preload ahead once playing. */
