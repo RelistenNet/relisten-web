@@ -100,3 +100,13 @@ export const useIsPlaying = (): boolean => usePlayback((p) => p.playing);
  * not per frame.
  */
 export const useTrackStatuses = (): Record<string, LoadState> => usePlayback((p) => p.statuses);
+
+/**
+ * Playing, but the current track has no audio yet: its start is still
+ * downloading (a moment for most starts; a few seconds for a range deep into
+ * a long file, which plays once the download gets there).
+ */
+export const useWaitingForAudio = (): boolean => {
+  const key = useCurrentItem()?.key;
+  return usePlayback((p) => p.playing && !!key && p.statuses[key] === 'LOADING');
+};

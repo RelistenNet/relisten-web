@@ -3,7 +3,8 @@
 import { Pause, Play } from 'lucide-react';
 import type { PlayableTrack } from '@/domain/types';
 import { playSongRows, togglePlayPause } from './commands';
-import { useCurrentItem, useIsPlaying, useQueue } from './hooks';
+import { useCurrentItem, useIsPlaying, useQueue, useWaitingForAudio } from './hooks';
+import WaitingIcon from './WaitingIcon';
 import { useSongQueue } from './SongQueue';
 import { songRowItem, type SongRowSource } from './queue/items';
 import type { QueueItem } from './queue/model';
@@ -58,6 +59,8 @@ function usePlayTrack(row: SongRowSource, track: PlayableTrack) {
  */
 export default function PlayTrackButton({ row, track, label }: Props) {
   const { isCurrent, isPlaying, isQueued, play } = usePlayTrack(row, track);
+  // Playing this track with no audio yet (its start still downloading).
+  const waiting = useWaitingForAudio() && isPlaying;
   if (!track.mp3Url) return null;
 
   const Icon = isPlaying ? Pause : Play;
@@ -67,6 +70,7 @@ export default function PlayTrackButton({ row, track, label }: Props) {
       onClick={play}
       aria-label={isPlaying ? `Pause ${label.replace(/^Play /, '')}` : label}
       aria-pressed={isCurrent}
+      aria-busy={waiting || undefined}
       // DataTable marks the row: the current track (accent bar and tint), or a queued one (faint bar).
       data-current-track={isCurrent || undefined}
       data-queued-track={isQueued || undefined}
@@ -76,7 +80,11 @@ export default function PlayTrackButton({ row, track, label }: Props) {
         hover:bg-surface-hover
       "
     >
-      <Icon className="size-4 shrink-0" aria-hidden />
+      {waiting ? (
+        <WaitingIcon className="size-4 shrink-0" />
+      ) : (
+        <Icon className="size-4 shrink-0" aria-hidden />
+      )}
     </button>
   );
   // Playing swaps the queue's list for these rows (Next up stays): say so before the click.

@@ -8,9 +8,11 @@ import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
+import WaitingIcon from './WaitingIcon';
 import {
   useCurrentItem,
   useIsPlaying,
+  useWaitingForAudio,
   usePlayback,
   usePlaybackFrame,
   usePlaybackTransition,
@@ -128,6 +130,7 @@ function PlayerInner() {
 
   const activeTrack = useCurrentItem();
   const isPlaying = useIsPlaying();
+  const waiting = useWaitingForAudio();
   const volume = usePlayback((p) => p.volume);
 
   const { year, month, day } = splitShowDate(activeTrack?.date);
@@ -168,6 +171,9 @@ function PlayerInner() {
               size={20}
               className="fas fa fa-play fill-text-muted active:fill-text-primary"
             />
+          ) : waiting ? (
+            // Playing, no audio yet: a spinner (a click still pauses).
+            <WaitingIcon className="size-5 text-text-muted" />
           ) : (
             <PauseIcon
               size={20}

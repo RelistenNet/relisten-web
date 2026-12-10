@@ -167,6 +167,8 @@ export function createEngine(
     }
   };
 
+  /** The current track's load state when progress last reported it. */
+  let currentLoad: LoadState | undefined;
   const reportStatus = (force = false) => {
     const now = Date.now();
     if (!force && now - lastStatusAt < STATUS_INTERVAL_MS) return;
@@ -189,7 +191,11 @@ export function createEngine(
       position = { key, time: times.currentTime };
       callbacks.onProgress({ key, isPaused: info.isPaused, ...times });
       reportPlaying();
-      reportStatus();
+      // At once when the current track's state changes (its audio started:
+      // the waiting spinner goes), otherwise at most every STATUS_INTERVAL_MS.
+      const load = info.webAudioLoadingState;
+      reportStatus(load !== currentLoad);
+      currentLoad = load;
     },
     // An error names gapless's key in its message (a rebuilt entry's too): the queue's, as reported.
     onError: (e) => callbacks.onError(withQueueKeys(e)),
@@ -291,6 +297,9 @@ export function createEngine(
   function play(): void {
     void queue.resumeAudioContext();
     queue.play();
+    // The current track's load state first (LOADING until it has audio), so
+    // the UI goes from Play to waiting, never through Pause.
+    reportStatus(true);
     reportPlaying();
   }
 
