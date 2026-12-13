@@ -42,11 +42,6 @@ const ROW_CLASSES = `
 const ROW_WITH_BAR = 'pl-4 lg:pl-3';
 const ROW_BAR = 'absolute inset-y-0 left-0 w-2';
 
-export const unwrapSegment = (val: unknown): string | undefined => {
-  if (Array.isArray(val)) return val[0];
-  return val as string | undefined;
-};
-
 function RowLinkContent({
   children,
   isActive,
