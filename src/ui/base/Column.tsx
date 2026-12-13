@@ -1,9 +1,8 @@
 'use client';
 
 import cn from '@/lib/cn';
-import React, { useRef } from 'react';
+import React from 'react';
 import Flex from './Flex';
-import Scroller from './Scroller';
 
 type ColumnProps = {
   /** See columnHeading. */
@@ -22,11 +21,8 @@ export const columnHeading = (heading: React.ReactNode) =>
   typeof heading === 'string' ? heading.trim().replaceAll('-', ' ') : heading;
 
 const Column = ({ className, heading, children, variant = 'column' }: ColumnProps) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-
   return (
     <Flex
-      ref={ref}
       className={cn(
         'relisten-column flex-1 break-words',
         variant === 'column' && 'bg-surface',
@@ -34,7 +30,6 @@ const Column = ({ className, heading, children, variant = 'column' }: ColumnProp
       )}
       column
     >
-      <Scroller containerRef={ref} />
       {columnHeading(heading) &&
         (variant === 'panel' ? (
           <div

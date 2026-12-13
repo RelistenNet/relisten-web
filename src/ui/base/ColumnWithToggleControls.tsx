@@ -1,9 +1,8 @@
 'use client';
 
 import cn from '@/lib/cn';
-import React, { useRef } from 'react';
+import React from 'react';
 import Flex from './Flex';
-import Scroller from './Scroller';
 import { columnHeading } from './Column';
 import { simplePluralize } from '@/lib/utils';
 
@@ -41,8 +40,6 @@ const ColumnWithToggleControls = ({
   subHeader,
   scrollContainerRef,
 }: ColumnWithToggleControlsProps) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-
   const hiddenRows =
     typeof totalCount === 'number' && typeof filteredCount === 'number'
       ? totalCount - filteredCount
@@ -50,24 +47,25 @@ const ColumnWithToggleControls = ({
 
   return (
     <Flex
-      ref={ref}
       className={cn('relisten-column relative flex-1 bg-surface break-words', className)}
       column
     >
-      <Scroller containerRef={ref} />
       {heading && (
-        // The title is centered in the space beside the toggles, and truncated
-        // when it doesn't fit there.
+        // The title is centered on the column: equal side tracks, the toggles at
+        // the end of the right one. The right track never shrinks below the
+        // toggles, so a long title gives way (and truncates) instead of
+        // running under them.
         <div
           className="
-          grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2
+          grid min-h-[44px] w-full grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-2
           border-b border-hairline bg-column-header px-3 text-base font-medium
           text-column-header-text capitalize lg:min-h-[32px] lg:px-2 lg:text-sm
         "
         >
+          <span />
           <span className="truncate text-center">{columnHeading(heading)}</span>
 
-          <Flex className="gap-1 whitespace-nowrap">
+          <Flex className="gap-1 justify-self-end whitespace-nowrap">
             {toggles.map((toggle, index) => (
               <button
                 key={index}
