@@ -1,20 +1,19 @@
 'use client';
 
-import { href } from '@timber-js/app/routes';
-import { useFilterState } from '@/hooks/useFilterState';
 import type { ShowSummary } from '@/domain/types';
-import { useSegmentParams } from '@timber-js/app/client';
-import { Fragment } from 'react';
-import { ArrowUp, ArrowDown } from 'lucide-react';
+import { useFilterState } from '@/hooks/useFilterState';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
-import { Link } from '@timber-js/app/client';
 import ColumnWithToggleControls from '@/ui/base/ColumnWithToggleControls';
 import Count from '@/ui/base/Count';
 import Flex from '@/ui/base/Flex';
 import PopularityBadge from '@/ui/base/PopularityBadge';
-import Row, { unwrapSegment } from '@/ui/base/Row';
+import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
 import Tag from '@/ui/base/Tag';
+import { useSegmentParams } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Fragment } from 'react';
 
 /** A year's show, cut to what this column reads: the list ships in the page's Flight payload. */
 export type BrowseShow = Pick<
@@ -42,10 +41,10 @@ const ShowsColumnWithControls = ({
     `${artistSlug}:shows`,
     'alpha'
   );
-  const params = useSegmentParams() as Record<string, string | string[] | undefined>;
+  const params = useSegmentParams('/(main)/(shell)/(browse)/[artistSlug]/[year]/[month]/[day]');
   const fallback = activeDate ? splitShowDate(activeDate) : undefined;
-  const currentMonth = unwrapSegment(params.month) ?? fallback?.month;
-  const currentDay = unwrapSegment(params.day) ?? fallback?.day;
+  const currentMonth = params.month ?? fallback?.month;
+  const currentDay = params.day ?? fallback?.day;
 
   const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
