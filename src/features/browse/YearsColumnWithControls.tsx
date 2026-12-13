@@ -15,17 +15,20 @@ type YearsColumnWithControlsProps = {
   artistSlug?: string;
   artistName?: string;
   artistYears: YearSummary[];
+  /** The year to mark when the URL names none. */
+  activeYear?: string;
 } & PropsWithChildren;
 
 const YearsColumnWithControls = ({
   artistSlug,
   artistName,
   artistYears,
+  activeYear,
   children,
 }: YearsColumnWithControlsProps) => {
   const { alphaAsc, sortBy, setSortBy, clearFilters } = useFilterState(artistSlug, 'alpha');
   const params = useSegmentParams() as Record<string, string | string[] | undefined>;
-  const currentYear = unwrapSegment(params.year);
+  const currentYear = unwrapSegment(params.year) ?? activeYear;
 
   const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 

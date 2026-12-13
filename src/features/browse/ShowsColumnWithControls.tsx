@@ -27,6 +27,8 @@ type ShowsColumnWithControlsProps = {
   year?: string;
   shows: BrowseShow[];
   fullDate?: boolean;
+  /** The show (YYYY-MM-DD) to mark when the URL names none. */
+  activeDate?: string;
 };
 
 const ShowsColumnWithControls = ({
@@ -34,14 +36,16 @@ const ShowsColumnWithControls = ({
   year,
   shows,
   fullDate,
+  activeDate,
 }: ShowsColumnWithControlsProps) => {
   const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleSbd, clearFilters } = useFilterState(
     `${artistSlug}:shows`,
     'alpha'
   );
   const params = useSegmentParams() as Record<string, string | string[] | undefined>;
-  const currentMonth = unwrapSegment(params.month);
-  const currentDay = unwrapSegment(params.day);
+  const fallback = activeDate ? splitShowDate(activeDate) : undefined;
+  const currentMonth = unwrapSegment(params.month) ?? fallback?.month;
+  const currentDay = unwrapSegment(params.day) ?? fallback?.day;
 
   const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
