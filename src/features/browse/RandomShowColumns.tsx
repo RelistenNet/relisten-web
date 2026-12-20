@@ -30,7 +30,7 @@ export default async function RandomShowColumns({ artistSlug }: { artistSlug: st
   return (
     <>
       <BrowseColumn>
-        <ShowsColumn artistSlug={artistSlug} year={year} />
+        <ShowsColumn artistSlug={artistSlug} year={year} activeDate={show.date} />
       </BrowseColumn>
       <BrowseColumn>
         <TrackList
