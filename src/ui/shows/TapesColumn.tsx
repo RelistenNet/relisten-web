@@ -20,8 +20,8 @@ import type { ShowDateProps } from '@/ui/shows/TrackList';
 // A show's tapes, one card each. Rendered on the server; only the link that
 // selects a tape (TapeLink) runs on the client.
 
-/** Values this long, or on several lines, clamp to three lines with a toggle for the rest. */
-const LONG_VALUE = 90;
+/** Values this long, or on several lines, clamp to two lines with a toggle for the rest. */
+const LONG_VALUE = 60;
 
 /** Labels shortened to keep the labels' column narrow. */
 const SHORT_LABEL: Record<string, string> = { Equipment: 'Equip.' };
@@ -276,12 +276,12 @@ function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
   );
 }
 
-/** Three lines of a long value; the value itself toggles the rest. */
+/** Two lines of a long value; the value itself toggles the rest. */
 function ClampedValue({ value }: { value: string }) {
   return (
     <details className={cn(ABOVE_CARD, 'group')}>
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <span className="line-clamp-3 group-open:line-clamp-none">{value}</span>
+        <span className="line-clamp-2 group-open:line-clamp-none">{value}</span>
         <span aria-hidden className="text-foreground-muted group-open:hidden hover:text-foreground">
           More
         </span>
