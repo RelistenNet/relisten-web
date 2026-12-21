@@ -35,6 +35,8 @@ const ArtistsSelectionTab = ({
   currentSlug: artistSlug,
   hrefFor,
   compact = false,
+  collections,
+  currentCollection,
 }: ArtistsSelectionTabProps) => {
   const primaryArtists = usePrimaryArtists();
 
@@ -139,6 +141,8 @@ const ArtistsSelectionTab = ({
       compact={compact}
       currentSlug={artistSlug}
       hrefFor={hrefFor}
+      collections={collections}
+      currentCollection={currentCollection}
     />
   );
   if (!compact) return column;

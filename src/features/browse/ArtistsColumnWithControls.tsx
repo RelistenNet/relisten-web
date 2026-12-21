@@ -13,6 +13,8 @@ import type { HighlightRanges } from '@nozbe/microfuzz';
 import { searchArtists, useArchiveArtists } from '@/lib/archiveArtists';
 import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
+import { href } from '@timber-js/app/routes';
+import type { Collection } from '@/domain/types';
 
 const byObject = {
   phish: 'Phish.in',
@@ -21,7 +23,8 @@ const byObject = {
 type Item =
   | { kind: 'status'; key: string; failed: boolean }
   | { kind: 'header'; key: string; label: string }
-  | { kind: 'artist'; key: string; artist: ArtistListItem };
+  | { kind: 'artist'; key: string; artist: ArtistListItem }
+  | { kind: 'collection'; key: string; collection: CollectionRow };
 
 const HEADER_ESTIMATE = 28;
 const ROW_ESTIMATE = 45;
@@ -51,7 +54,14 @@ export type ArtistLinks = {
   currentSlug: string | undefined;
   /** An artist's row link. */
   hrefFor: (artist: ArtistListItem) => string;
+  /** The browse view's collections, listed after the featured artists (not in the picker). */
+  collections?: CollectionRow[];
+  /** The current collection: its row is marked active. */
+  currentCollection?: string;
 };
+
+/** What a collection's row shows. */
+export type CollectionRow = Pick<Collection, 'slug' | 'name' | 'showCount' | 'artistCount'>;
 
 type ArtistsColumnWithControlsProps = ArtistLinks & {
   primaryArtists: ArtistListItem[];
@@ -81,6 +91,8 @@ const ArtistsColumnWithControls = ({
   compact = false,
   currentSlug,
   hrefFor,
+  collections,
+  currentCollection,
 }: ArtistsColumnWithControlsProps) => {
   const { alphaAsc, sortBy, setSortBy } = useFilterState('root');
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
@@ -140,6 +152,8 @@ const ArtistsColumnWithControls = ({
         isPending={isPending}
         currentSlug={currentSlug}
         hrefFor={hrefFor}
+        collections={compact ? undefined : collections}
+        currentCollection={currentCollection}
       />
     </ColumnWithToggleControls>
   );
@@ -194,6 +208,8 @@ function ArtistList({
   isPending,
   currentSlug,
   hrefFor,
+  collections = [],
+  currentCollection,
 }: ArtistListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   // Heights of the in-flow rows rendered before the scroll container attaches
@@ -230,14 +246,25 @@ function ArtistList({
     if (!archiveArtists && (tab === 'all' || searchQuery.trim())) {
       out.push({ kind: 'status', key: 'status', failed: archiveArtists === null });
     }
+    // Collections follow the featured artists, filtered by name like them.
+    const query = searchQuery.trim().toLowerCase();
+    const shownCollections = collections.filter(
+      (c) => !query || c.name.toLowerCase().includes(query)
+    );
     for (const group of processedArtists) {
       out.push({ kind: 'header', key: `header-${group.key}`, label: group.label });
       for (const artist of group.artists) {
         out.push({ kind: 'artist', key: `artist-${artist.slug}`, artist });
       }
+      if (group.key === 'featured' && shownCollections.length) {
+        out.push({ kind: 'header', key: 'header-collections', label: 'Collections' });
+        for (const collection of shownCollections) {
+          out.push({ kind: 'collection', key: `collection-${collection.slug}`, collection });
+        }
+      }
     }
     return out;
-  }, [processedArtists, archiveArtists, tab, searchQuery]);
+  }, [processedArtists, archiveArtists, tab, searchQuery, collections]);
 
   // TanStack Virtual returns mutable, unmemoizable values; the React Compiler knows and skips them.
   // oxlint-disable-next-line react/incompatible-library
@@ -282,6 +309,21 @@ function ArtistList({
     }
     if (item.kind === 'header') {
       return <RowHeader>{item.label}</RowHeader>;
+    }
+    if (item.kind === 'collection') {
+      const { slug, name, showCount, artistCount } = item.collection;
+      return (
+        <Row
+          href={href('/collections/[collectionSlug]', { collectionSlug: slug })}
+          active={slug === currentCollection}
+        >
+          <div>{name} Collection</div>
+          <div className="min-w-[20%] text-right text-xs">
+            <Count unit="show" value={showCount} />
+            <Count unit="artist" value={artistCount} />
+          </div>
+        </Row>
+      );
     }
     return (
       <Row href={hrefFor(item.artist)} active={item.artist.slug === currentSlug} refreshWhenCurrent>
