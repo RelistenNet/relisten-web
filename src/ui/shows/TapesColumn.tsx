@@ -111,9 +111,11 @@ function TapeCard({
         variant === 'panel' && 'py-2.5 pr-3'
       )}
     >
-      {/* What the tape is and how it's rated at the left; its length at the right. */}
-      <div className="flex items-center gap-x-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      {/* One grid for the header and the credits: the type sits in the labels'
+          column, right-aligned like them, and the rating starts where the values do.
+          Below 15rem it's one column, and everything aligns left. */}
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 @max-[15rem]:grid-cols-1">
+        <div className="flex justify-end @max-[15rem]:justify-start">
           {kind && (
             <Tag variant="neutral" className="ml-0">
               <abbr title={kindLabel} className="no-underline">
@@ -121,56 +123,62 @@ function TapeCard({
               </abbr>
             </Tag>
           )}
-          {source.isRemaster && (
-            <Tag variant="neutral" className="ml-0">
-              Remaster
-            </Tag>
-          )}
-          {(rated || reviewsHref) && (
-            <div className="flex items-center gap-1.5 text-foreground-muted">
-              {rated && <Rating source={source} from={ratingFrom} />}
-              {rated && reviewsHref && <span aria-hidden>·</span>}
-              {reviewsHref && (
-                <Link href={reviewsHref} className={cn(ABOVE_CARD, 'hover:text-foreground')}>
-                  {simplePluralize('Review', source.numReviews)} ›
-                </Link>
-              )}
-            </div>
-          )}
         </div>
-        <div className="ml-auto shrink-0 text-sm">
-          {cardHref ? (
-            <TapeLink
-              sourceId={source.id}
-              href={cardHref}
-              label={[kindLabel, source.isRemaster && 'remaster', duration, `tape ${position}`]
-                .filter(Boolean)
-                .join(', ')}
-            >
-              {duration}
-            </TapeLink>
-          ) : (
-            <span className="font-medium">{duration}</span>
-          )}
+        <div className="flex min-w-0 items-center gap-x-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {source.isRemaster && (
+              <Tag variant="neutral" className="ml-0">
+                Remaster
+              </Tag>
+            )}
+            {(rated || reviewsHref) && (
+              <div className="flex items-center gap-1.5 text-foreground-muted">
+                {rated && <Rating source={source} from={ratingFrom} />}
+                {rated && reviewsHref && <span aria-hidden>·</span>}
+                {reviewsHref && (
+                  <Link href={reviewsHref} className={cn(ABOVE_CARD, 'hover:text-foreground')}>
+                    {simplePluralize('Review', source.numReviews)} ›
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="ml-auto shrink-0 text-sm">
+            {cardHref ? (
+              <TapeLink
+                sourceId={source.id}
+                href={cardHref}
+                label={[kindLabel, source.isRemaster && 'remaster', duration, `tape ${position}`]
+                  .filter(Boolean)
+                  .join(', ')}
+              >
+                {duration}
+              </TapeLink>
+            ) : (
+              <span className="font-medium">{duration}</span>
+            )}
+          </div>
         </div>
-      </div>
 
-      {fields.length > 0 && (
-        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 @max-[15rem]:grid-cols-1">
-          {fields.map(([label, value]) => {
-            const long = value.length > LONG_VALUE || value.includes('\n');
-            return (
-              <Fragment key={label}>
-                {/* Right against the value beside it; left when stacked above it. */}
-                <dt className="text-right text-foreground-muted @max-[15rem]:text-left">{label}</dt>
-                <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
-                  {long ? <ClampedValue value={value} /> : value}
-                </dd>
-              </Fragment>
-            );
-          })}
-        </dl>
-      )}
+        {fields.length > 0 && (
+          <dl className="col-span-full mt-1.5 grid grid-cols-subgrid items-start gap-y-1">
+            {fields.map(([label, value]) => {
+              const long = value.length > LONG_VALUE || value.includes('\n');
+              return (
+                <Fragment key={label}>
+                  {/* Right against the value beside it; left when stacked above it. */}
+                  <dt className="text-right text-foreground-muted @max-[15rem]:text-left">
+                    {label}
+                  </dt>
+                  <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
+                    {long ? <ClampedValue value={value} /> : value}
+                  </dd>
+                </Fragment>
+              );
+            })}
+          </dl>
+        )}
+      </div>
 
       {excerpt && (
         <p className="mt-1.5 line-clamp-5 wrap-anywhere whitespace-pre-line">{excerpt}</p>
