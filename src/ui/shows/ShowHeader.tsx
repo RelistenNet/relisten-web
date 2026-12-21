@@ -1,6 +1,7 @@
 import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
 import { MapPinIcon } from 'lucide-react';
+import cn from '@/lib/cn';
 import type { ShowDetail } from '@/domain/types';
 import { recordingKind } from '@/lib/recordingNotes';
 import { albumArtSearchParams } from '@/lib/searchParams/albumArtSearchParams';
@@ -8,6 +9,10 @@ import type { SongsSource } from '@/lib/showProjection';
 import { durationToHHMMSS } from '@/lib/utils';
 import PopularityBadge from '@/ui/base/PopularityBadge';
 import RecordingBadge from '@/ui/shows/RecordingBadge';
+
+/** As the tape cards' tags: a tint, not a border. */
+const PLACE_TAG =
+  'flex max-w-full min-w-0 items-center gap-2 self-start rounded-md bg-text-primary/5 px-2 py-1';
 
 type ShowHeaderShow = Partial<Pick<ShowDetail, 'id' | 'venue' | 'popularity'>>;
 
@@ -35,10 +40,16 @@ export default function ShowHeader({
     linkVenue && artistSlug && venue?.slug
       ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug: venue.slug })
       : undefined;
-  const venueName = venue?.name && (
+  // The venue's name and city, one tag: a link to the venue's page where there is one.
+  const place = venue?.name && (
     <>
       <MapPinIcon className="size-4 shrink-0 text-text-muted" aria-hidden />
-      <span className="truncate">{venue.name}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-base font-medium text-text-primary">{venue.name}</span>
+        {venue.location && (
+          <span className="truncate text-sm text-text-muted">{venue.location}</span>
+        )}
+      </span>
     </>
   );
 
@@ -59,31 +70,20 @@ export default function ShowHeader({
           }}
         />
       )}
-      {/* Two groups, edged to the art: where it was at its top, this tape at its bottom. */}
+      {/* Edged to the art: where it was at its top, this tape at its bottom. */}
       <div className="flex min-h-20 min-w-0 flex-1 flex-col justify-between gap-2 self-stretch">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          {venueName &&
-            (venueHref ? (
-              <Link
-                href={venueHref}
-                title={venue.name}
-                className="flex min-w-0 items-center gap-1 self-start text-base font-medium text-text-primary hover:underline"
-              >
-                {venueName}
-              </Link>
-            ) : (
-              <span
-                title={venue.name}
-                className="flex min-w-0 items-center gap-1 text-base font-medium text-text-primary"
-              >
-                {venueName}
-              </span>
-            ))}
-          {venue?.location && (
-            // Under the venue's name, past its pin.
-            <div className="truncate pl-5 text-sm text-text-muted">{venue.location}</div>
-          )}
-        </div>
+        {place &&
+          (venueHref ? (
+            <Link
+              href={venueHref}
+              title={[venue.name, venue.location].filter(Boolean).join(', ')}
+              className={cn(PLACE_TAG, 'transition-colors hover:bg-text-primary/10')}
+            >
+              {place}
+            </Link>
+          ) : (
+            <div className={PLACE_TAG}>{place}</div>
+          ))}
         <div className="flex items-center gap-2.5 text-xs text-text-muted tabular-nums">
           <RecordingBadge kind={recordingKind(tape.recordingType, tape)} />
           {!!tape.duration && (
