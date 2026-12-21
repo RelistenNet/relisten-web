@@ -216,7 +216,8 @@ function Rating({ source, from }: { source: TapesSource; from?: string }) {
 
 /** The identifier as a tag, like the show header's venue. */
 const CHIP = `
-  flex max-w-full min-w-0 items-center gap-1 rounded bg-text-primary/5 px-1.5 py-1 text-xxs
+  flex w-full min-w-0 items-center justify-between gap-1 rounded bg-text-primary/5 px-1.5 py-1
+  text-xxs
   text-text-primary transition-colors
 `;
 
@@ -235,9 +236,9 @@ function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
     </>
   );
   return (
-    // Takes the rest of the line (a zero basis, so it never wraps alone) and
-    // ends the tag with an ellipsis when it doesn't fit.
-    <div className="flex min-w-0 flex-1 basis-0 justify-end py-1">
+    // The tag fills the rest of the line, however short its text (a zero basis,
+    // so it never wraps alone), and ends with an ellipsis when the text doesn't fit.
+    <div className="flex min-w-0 flex-1 basis-0 py-1">
       {url ? (
         <a
           href={url}
