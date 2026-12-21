@@ -106,7 +106,6 @@ export default async function CollectionExplore({
           </a>
         ))}
         stats={stats}
-        aside={<ViewSwitch collectionSlug={collectionSlug} view={view} />}
         actions={
           <Link
             href={href('/[artistSlug]', { artistSlug: collection.slug })}
@@ -131,6 +130,9 @@ export default async function CollectionExplore({
           />
         )}
       </PageHeader>
+
+      {/* Which table: right above it, as tabs over what they switch. */}
+      <ViewSwitch collectionSlug={collectionSlug} view={view} />
 
       {view === 'artists' && (
         <CollectionArtistsTable
