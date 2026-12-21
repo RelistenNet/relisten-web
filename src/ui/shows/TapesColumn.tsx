@@ -7,7 +7,7 @@ import cn from '@/lib/cn';
 import { durationToHHMMSS, simplePluralize } from '@/lib/utils';
 
 import { sourceQuery, sourceSearchParamsLoader } from '@/lib/searchParams/sourceSearchParam';
-import { toSourceParam } from '@/lib/sourceParam';
+import { RECORDING_KIND_LABEL, recordingPreview } from '@/lib/recordingNotes';
 import type { TapesShow, TapesSource } from '@/lib/showProjection';
 import Column from '@/ui/base/Column';
 import Flex from '@/ui/base/Flex';
@@ -50,87 +50,86 @@ const TapesColumn = ({
 
   return (
     <Column heading="Sources" className="tapes-column" variant={variant}>
-      {sourcesData?.map((sourceObj, idx) => (
-        <div key={sourceObj.id}>
-          <RowHeader variant={variant}>
-            {author(sourceObj) || `Source ${idx + 1} of ${sourcesData.length}`}
-          </RowHeader>
-          <Row
-            href={
-              hrefFor
-                ? hrefFor(sourceObj)
-                : show
-                  ? href('/[artistSlug]/[year]/[month]/[day]', show, sourceQuery(sourceObj.id))
-                  : undefined
-            }
-            active={activeSourceId === sourceObj?.id}
-          >
-            <div className={cn('w-full', variant === 'panel' && 'px-2 py-1')}>
-              <Flex className="mb-1">
-                <div className="min-w-[53px]">{durationToHHMMSS(sourceObj.duration)}</div>
-                {sourceObj.isSoundboard && <Tag>SBD</Tag>}
-                {sourceObj.isRemaster && <Tag>REMASTER</Tag>}
-              </Flex>
-              {Number(sourceObj?.avgRating) > 0 && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] truncate pr-2 text-foreground-muted">
-                    {artistSlug === 'phish' ? 'Dot Net' : 'Rating'}:
-                  </div>{' '}
-                  <div className="truncate">
+      {sourcesData?.map((sourceObj, idx) => {
+        const { kind, fields, excerpt } = recordingPreview(sourceObj);
+        return (
+          <div key={sourceObj.id}>
+            <RowHeader variant={variant}>
+              {author(sourceObj) || `Source ${idx + 1} of ${sourcesData.length}`}
+            </RowHeader>
+            <Row
+              href={
+                hrefFor
+                  ? hrefFor(sourceObj)
+                  : show
+                    ? href('/[artistSlug]/[year]/[month]/[day]', show, sourceQuery(sourceObj.id))
+                    : undefined
+              }
+              active={activeSourceId === sourceObj?.id}
+            >
+              <div className={cn('w-full', variant === 'panel' && 'px-2 py-1')}>
+                <Flex className="mb-1">
+                  <div className="min-w-[53px]">{durationToHHMMSS(sourceObj.duration)}</div>
+                  {kind && (
+                    <Tag variant="neutral">
+                      <abbr title={RECORDING_KIND_LABEL[kind]} className="no-underline">
+                        {kind}
+                      </abbr>
+                    </Tag>
+                  )}
+                  {sourceObj.isRemaster && <Tag>REMASTER</Tag>}
+                </Flex>
+                {Number(sourceObj?.avgRating) > 0 && (
+                  <Field label={artistSlug === 'phish' ? 'Dot Net' : 'Rating'}>
                     {Number(sourceObj.avgRating).toFixed(2)} /{' '}
                     {simplePluralize('rating', sourceObj.numRatings || sourceObj.numReviews || 0)}
-                  </div>
-                </Flex>
-              )}
-              {exists(sourceObj.taper) && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] pr-2 whitespace-nowrap text-foreground-muted">
-                    Taper:
-                  </div>{' '}
-                  <div className="truncate">{sourceObj.taper}</div>
-                </Flex>
-              )}
-              {exists(sourceObj.transferrer) && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] truncate pr-2 text-foreground-muted">
-                    Transferrer:
-                  </div>{' '}
-                  <div className="truncate">{sourceObj.transferrer}</div>
-                </Flex>
-              )}
-              {exists(sourceObj.upstreamIdentifier) && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] truncate pr-2 text-foreground-muted">SHNID:</div>{' '}
-                  <div className="truncate">{sourceObj.upstreamIdentifier}</div>
-                </Flex>
-              )}
-              {exists(sourceObj.source) && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] truncate pr-2 text-foreground-muted">Source:</div>{' '}
-                  <div className="truncate">{sourceObj.source}</div>
-                </Flex>
-              )}
-              {exists(sourceObj.lineage) && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] truncate pr-2 text-foreground-muted">Lineage:</div>{' '}
-                  <div className="truncate">{sourceObj.lineage}</div>
-                </Flex>
-              )}
-              {exists(sourceObj.taperNotes) && (
-                <Flex className="py-1 text-xs">
-                  <div className="min-w-[48px] truncate pr-2 text-foreground-muted">
-                    Taper Notes:
-                  </div>{' '}
-                  <TaperNotes notes={sourceObj.taperNotes} />
-                </Flex>
-              )}
-            </div>
-          </Row>
-        </div>
-      ))}
+                  </Field>
+                )}
+                {fields.map(([label, value]) => (
+                  <Field key={label} label={label} wrap>
+                    {value}
+                  </Field>
+                ))}
+                {exists(sourceObj.upstreamIdentifier) && (
+                  <Field label="SHNID">{sourceObj.upstreamIdentifier}</Field>
+                )}
+                {excerpt && (
+                  <div className="py-1 text-xs wrap-anywhere whitespace-pre-line">{excerpt}</div>
+                )}
+                {exists(sourceObj.taperNotes) && (
+                  <Flex className="py-1 text-xs">
+                    <div className="min-w-[48px] truncate pr-2 text-foreground-muted">
+                      Taper Notes:
+                    </div>{' '}
+                    <TaperNotes notes={sourceObj.taperNotes} />
+                  </Flex>
+                )}
+              </div>
+            </Row>
+          </div>
+        );
+      })}
     </Column>
   );
 };
+
+/** A labeled line of a tape's card. Long values wrap when `wrap` is set, else truncate. */
+const Field = ({
+  label,
+  wrap,
+  children,
+}: {
+  label: string;
+  wrap?: boolean;
+  children: React.ReactNode;
+}) => (
+  <Flex className="py-1 text-xs">
+    <div className="min-w-[48px] shrink-0 pr-2 whitespace-nowrap text-foreground-muted">
+      {label}:
+    </div>{' '}
+    <div className={wrap ? 'min-w-0 wrap-anywhere' : 'truncate'}>{children}</div>
+  </Flex>
+);
 
 const TaperNotes = ({ notes }: { notes?: string }) => {
   if (!notes) return null;

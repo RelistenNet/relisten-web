@@ -18,17 +18,20 @@ import type {
   VenueResource,
   YearResource,
 } from '@/api/generated/model';
-import type {
-  Artist,
-  ArtistFeatures,
-  Popularity,
-  Source,
-  SourceLink,
-  SourceReview,
-  SourceSet,
-  Track,
-  TrackSong,
-  YearSummary,
+import {
+  RECORDING_TYPES,
+  type Artist,
+  type ArtistFeatures,
+  type Popularity,
+  type RecordingDetails,
+  type RecordingType,
+  type Source,
+  type SourceLink,
+  type SourceReview,
+  type SourceSet,
+  type Track,
+  type TrackSong,
+  type YearSummary,
 } from '@/domain/types';
 
 const opt = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
@@ -177,6 +180,23 @@ const toLink = (l: LinkResource): SourceLink => ({
   ...(l.for_reviews || l.for_ratings ? { forReviews: true as const } : {}),
 });
 
+const isRecordingType = (type: string | null): type is RecordingType =>
+  (RECORDING_TYPES as readonly (string | null)[]).includes(type);
+
+/** An unrecognized type is left out, as if the tape weren't classified. */
+const recording = (s: SourceResource): Pick<Source, 'recordingType' | 'recording'> => {
+  const details = s.recording_details;
+  const fields: RecordingDetails = {
+    equipment: opt(details?.equipment),
+    micPosition: opt(details?.mic_position),
+    mix: opt(details?.mix),
+  };
+  return {
+    ...(isRecordingType(s.recording_type) && { recordingType: s.recording_type }),
+    ...((fields.equipment || fields.micPosition || fields.mix) && { recording: fields }),
+  };
+};
+
 export const toSource = (s: SourceResource): Source => ({
   id: s.id,
   isSoundboard: s.is_soundboard,
@@ -192,6 +212,7 @@ export const toSource = (s: SourceResource): Source => ({
   source: opt(s.source),
   lineage: opt(s.lineage),
   taperNotes: opt(s.taper_notes),
+  ...recording(s),
   links: (s.links ?? []).map(toLink),
   sets: (s.sets ?? []).map(toSet),
 });
