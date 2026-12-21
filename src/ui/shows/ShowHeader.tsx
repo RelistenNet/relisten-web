@@ -2,6 +2,7 @@ import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
 import { Fragment, type ReactNode } from 'react';
 import { recordingKind } from '@/lib/recordingNotes';
+import cn from '@/lib/cn';
 import { albumArtSearchParams } from '@/lib/searchParams/albumArtSearchParams';
 import type { SongsShow, SongsSource } from '@/lib/showProjection';
 import { durationToHHMMSS } from '@/lib/utils';
@@ -13,6 +14,8 @@ import { formatShowDateWithDay } from '@/ui/shows/stats';
 // (its date, where, the tour), what they'll hear (this tape, and that there
 // are others), and what they can do (play it, queue it, share it). No state:
 // TrackList, which picks the tape, renders it.
+
+const TAPES_LINK = 'ml-auto shrink-0 hover:text-text-primary';
 
 /** Upstream fills empty credits with "unknown" and the like. */
 const credited = (...names: (string | undefined)[]) =>
@@ -35,6 +38,7 @@ export default function ShowHeader({
   tapeCount,
   linkVenue,
   actions,
+  sourcesHref,
 }: {
   show: Partial<Pick<SongsShow, 'id' | 'date' | 'venue' | 'popularity' | 'tourName'>>;
   artistSlug?: string;
@@ -56,6 +60,8 @@ export default function ShowHeader({
   linkVenue: boolean;
   /** Play, queue, add and share the tape (the player's; none in embeds). */
   actions?: ReactNode;
+  /** The show's page at its tapes (`#sources`), for narrow screens; none in embeds. */
+  sourcesHref?: string;
 }) {
   const { venue } = show;
   const venueHref =
@@ -119,10 +125,23 @@ export default function ShowHeader({
           />
         </span>
         {tapeCount > 1 && (
-          // Beside the track list on wide screens; further down the page on phones.
-          <a href="#sources" className="ml-auto shrink-0 hover:text-text-primary">
-            Tape {tapeNumber} of {tapeCount} ›
-          </a>
+          <>
+            {/* Wide, the Sources column is beside the track list. */}
+            <a href="#sources" className={cn(TAPES_LINK, 'max-lg:hidden')}>
+              Tape {tapeNumber} of {tapeCount} ›
+            </a>
+            {/* Narrower, the browse view shows one column at a time (globals.css,
+                .browse-col), so the tapes are on the show's page, under its tracks. */}
+            {sourcesHref ? (
+              <Link href={sourcesHref} className={cn(TAPES_LINK, 'lg:hidden')}>
+                Tape {tapeNumber} of {tapeCount} ›
+              </Link>
+            ) : (
+              <span className="ml-auto shrink-0 lg:hidden">
+                Tape {tapeNumber} of {tapeCount}
+              </span>
+            )}
+          </>
         )}
       </div>
 

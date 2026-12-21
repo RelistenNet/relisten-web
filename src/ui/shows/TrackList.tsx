@@ -140,6 +140,7 @@ const TrackList = ({
           tapeCount={sourcesData.length}
           linkVenue={(props.trackRoute ?? 'site') === 'site'}
           actions={headerActions?.(activeSourceObj, showPageHref)}
+          sourcesHref={showPageHref && `${showPageHref}#sources`}
         />
       )}
       {activeSourceObj &&
