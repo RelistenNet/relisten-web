@@ -23,6 +23,9 @@ import type { ShowDateProps } from '@/ui/shows/TrackList';
 /** Values this long, or on several lines, clamp to three lines with a toggle for the rest. */
 const LONG_VALUE = 90;
 
+/** Labels shortened to keep the labels' column narrow. */
+const SHORT_LABEL: Record<string, string> = { Equipment: 'Equip.' };
+
 /** The card's links and disclosures sit above the link that covers the card. */
 const ABOVE_CARD = 'relative z-10';
 
@@ -168,7 +171,13 @@ function TapeCard({
                 <Fragment key={label}>
                   {/* Right against the value beside it; left when stacked above it. */}
                   <dt className="text-right text-foreground-muted @max-[15rem]:text-left">
-                    {label}
+                    {label in SHORT_LABEL ? (
+                      <abbr title={label} className="no-underline">
+                        {SHORT_LABEL[label]}
+                      </abbr>
+                    ) : (
+                      label
+                    )}
                   </dt>
                   <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
                     {long ? <ClampedValue value={value} /> : value}
