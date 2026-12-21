@@ -98,19 +98,6 @@ function TapeCard({
   const duration = durationToHHMMSS(source.duration);
   const kindLabel = kind ? RECORDING_KIND_LABEL[kind] : 'Recording';
 
-  const heading = (
-    <>
-      {kind && (
-        <Tag variant="neutral" className="ml-0">
-          <abbr title={kindLabel} className="no-underline">
-            {kind}
-          </abbr>
-        </Tag>
-      )}
-      <span className="text-sm">{duration}</span>
-      {source.isRemaster && <Tag variant="neutral">Remaster</Tag>}
-    </>
-  );
   const rated = source.avgRating > 0;
 
   return (
@@ -124,32 +111,48 @@ function TapeCard({
         variant === 'panel' && 'py-2.5 pr-3'
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        {cardHref ? (
-          <TapeLink
-            sourceId={source.id}
-            href={cardHref}
-            label={[kindLabel, source.isRemaster && 'remaster', duration, `tape ${position}`]
-              .filter(Boolean)
-              .join(', ')}
-          >
-            {heading}
-          </TapeLink>
-        ) : (
-          <span className="flex items-center gap-2 font-medium">{heading}</span>
-        )}
-        {(rated || reviewsHref) && (
-          // How it's rated, together and to the right of what the tape is.
-          <div className="flex items-center gap-1.5 text-xs text-foreground-muted">
-            {rated && <Rating source={source} from={ratingFrom} />}
-            {rated && reviewsHref && <span aria-hidden>·</span>}
-            {reviewsHref && (
-              <Link href={reviewsHref} className={cn(ABOVE_CARD, 'hover:text-foreground')}>
-                {simplePluralize('Review', source.numReviews)} ›
-              </Link>
-            )}
-          </div>
-        )}
+      {/* What the tape is and how it's rated at the left; its length at the right. */}
+      <div className="flex items-center gap-x-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {kind && (
+            <Tag variant="neutral" className="ml-0">
+              <abbr title={kindLabel} className="no-underline">
+                {kind}
+              </abbr>
+            </Tag>
+          )}
+          {source.isRemaster && (
+            <Tag variant="neutral" className="ml-0">
+              Remaster
+            </Tag>
+          )}
+          {(rated || reviewsHref) && (
+            <div className="flex items-center gap-1.5 text-foreground-muted">
+              {rated && <Rating source={source} from={ratingFrom} />}
+              {rated && reviewsHref && <span aria-hidden>·</span>}
+              {reviewsHref && (
+                <Link href={reviewsHref} className={cn(ABOVE_CARD, 'hover:text-foreground')}>
+                  {simplePluralize('Review', source.numReviews)} ›
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="ml-auto shrink-0 text-sm">
+          {cardHref ? (
+            <TapeLink
+              sourceId={source.id}
+              href={cardHref}
+              label={[kindLabel, source.isRemaster && 'remaster', duration, `tape ${position}`]
+                .filter(Boolean)
+                .join(', ')}
+            >
+              {duration}
+            </TapeLink>
+          ) : (
+            <span className="font-medium">{duration}</span>
+          )}
+        </div>
       </div>
 
       {fields.length > 0 && (
