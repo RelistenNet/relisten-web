@@ -7,8 +7,8 @@
 
 export interface CollectionArtist {
   /** @pattern ^artist_[0-7][0-9a-hjkmnp-tv-z]{25}$ */
-  artistId?: string;
+  artist_id?: string;
   /** @nullable */
   name?: string | null;
-  showCount?: number;
+  show_count?: number;
 }

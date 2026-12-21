@@ -17,6 +17,6 @@ export interface CuratedCollectionSummary {
   description?: string | null;
   /** @nullable */
   links?: CollectionLink[] | null;
-  showCount?: number;
-  artistCount?: number;
+  show_count?: number;
+  artist_count?: number;
 }

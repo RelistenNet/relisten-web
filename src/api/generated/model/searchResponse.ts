@@ -17,7 +17,7 @@ export interface SearchResponse {
   /** @nullable */
   q?: string | null;
   /** @nullable */
-  requestId?: string | null;
+  request_id?: string | null;
   /** @nullable */
   scope?: string | null;
   availability?: SearchAvailability;
@@ -25,11 +25,11 @@ export interface SearchResponse {
   counts?: SearchResponseCounts;
   readings?: SearchReadings;
   /** @nullable */
-  nextPage?: number | null;
+  next_page?: number | null;
   /** @nullable */
-  moreScopes?: string[] | null;
+  more_scopes?: string[] | null;
   /** @nullable */
   collections?: SearchCollection[] | null;
   /** @nullable */
-  countLowerBounds?: SearchResponseCountLowerBounds;
+  count_lower_bounds?: SearchResponseCountLowerBounds;
 }

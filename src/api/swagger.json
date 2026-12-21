@@ -7008,7 +7008,7 @@
       "CollectionArtist": {
         "type": "object",
         "properties": {
-          "artistId": {
+          "artist_id": {
             "pattern": "^artist_[0-7][0-9a-hjkmnp-tv-z]{25}$",
             "type": "string"
           },
@@ -7016,7 +7016,7 @@
             "type": "string",
             "nullable": true
           },
-          "showCount": {
+          "show_count": {
             "type": "integer",
             "format": "int32"
           }
@@ -7044,11 +7044,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "showCount": {
+          "show_count": {
             "type": "integer",
             "format": "int32"
           },
-          "artistCount": {
+          "artist_count": {
             "type": "integer",
             "format": "int32"
           }
@@ -7081,11 +7081,11 @@
             },
             "nullable": true
           },
-          "showCount": {
+          "show_count": {
             "type": "integer",
             "format": "int32"
           },
-          "artistCount": {
+          "artist_count": {
             "type": "integer",
             "format": "int32"
           }
@@ -8669,11 +8669,11 @@
             "type": "string",
             "nullable": true
           },
-          "showCount": {
+          "show_count": {
             "type": "integer",
             "format": "int32"
           },
-          "artistCount": {
+          "artist_count": {
             "type": "integer",
             "format": "int32"
           }
@@ -8727,7 +8727,7 @@
             "type": "string",
             "nullable": true
           },
-          "requestId": {
+          "request_id": {
             "type": "string",
             "nullable": true
           },
@@ -8749,12 +8749,12 @@
           "readings": {
             "$ref": "#/components/schemas/SearchReadings"
           },
-          "nextPage": {
+          "next_page": {
             "type": "integer",
             "format": "int32",
             "nullable": true
           },
-          "moreScopes": {
+          "more_scopes": {
             "type": "array",
             "items": {
               "type": "string"
@@ -8768,7 +8768,7 @@
             },
             "nullable": true
           },
-          "countLowerBounds": {
+          "count_lower_bounds": {
             "type": "object",
             "additionalProperties": {
               "type": "integer",

@@ -7,6 +7,6 @@
 
 export interface CollectionYear {
   year?: number;
-  showCount?: number;
-  artistCount?: number;
+  show_count?: number;
+  artist_count?: number;
 }

@@ -10,6 +10,6 @@ export interface SearchCollection {
   id?: string | null;
   /** @nullable */
   name?: string | null;
-  showCount?: number;
-  artistCount?: number;
+  show_count?: number;
+  artist_count?: number;
 }
