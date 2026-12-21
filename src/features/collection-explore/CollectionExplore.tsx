@@ -8,6 +8,9 @@ import {
   collectionYearShows,
 } from '@/data/collections';
 import { numberFormat } from '@/lib/utils';
+import cn from '@/lib/cn';
+import type { Artist, CollectionArtist } from '@/domain/types';
+import type { Column } from '@/ui/table/types';
 import { playShowColumn, queueShowColumn } from '@/player/showColumns';
 import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
 import { ALL_ARTISTS_CRUMB } from '@/ui/base/crumbs';
@@ -35,7 +38,15 @@ const spec: TableSpec<ShowRow> = {
   pageSize: 25,
 };
 
-export default async function CollectionExplore({ collectionSlug }: { collectionSlug: string }) {
+export type CollectionView = 'shows' | 'artists';
+
+export default async function CollectionExplore({
+  collectionSlug,
+  view,
+}: {
+  collectionSlug: string;
+  view: CollectionView;
+}) {
   const collection = await collectionBySlug.orDeny(collectionSlug);
   const [years, performers, directory, params] = await Promise.all([
     collectionYears.get(collection.id),
@@ -47,7 +58,8 @@ export default async function CollectionExplore({ collectionSlug }: { collection
   const latest = years.reduce((a, b) => (b.year > a ? b.year : a), years[0]?.year ?? '');
   // A year it has shows in, else the latest.
   const year = years.find((y) => y.year === wanted)?.year ?? latest;
-  const shows = year ? await collectionYearShows.get(collection.id, Number(year), '') : [];
+  const shows =
+    view === 'shows' && year ? await collectionYearShows.get(collection.id, Number(year), '') : [];
   const rows = collectionShowRows(
     shows,
     collection.slug,
@@ -94,6 +106,7 @@ export default async function CollectionExplore({ collectionSlug }: { collection
           </a>
         ))}
         stats={stats}
+        aside={<ViewSwitch collectionSlug={collectionSlug} view={view} />}
         actions={
           <Link
             href={href('/[artistSlug]', { artistSlug: collection.slug })}
@@ -109,39 +122,171 @@ export default async function CollectionExplore({ collectionSlug }: { collection
         {collection.description && (
           <p className="mb-0 max-w-prose text-text-secondary">{collection.description}</p>
         )}
-        <YearChart
-          counts={new Map(years.map((y) => [y.year, y.showCount]))}
-          noun="show"
-          selectedYear={year}
-          hrefFor={(y) => tableHref(pathname, params, { year: y })}
-        />
+        {view === 'shows' && (
+          <YearChart
+            counts={new Map(years.map((y) => [y.year, y.showCount]))}
+            noun="show"
+            selectedYear={year}
+            hrefFor={(y) => tableHref(pathname, params, { year: y })}
+          />
+        )}
       </PageHeader>
 
-      <DataTable
-        pathname={pathname}
-        params={{ ...params, year }}
-        spec={spec}
-        result={result}
-        columns={[
-          playShowColumn,
-          showColumns.dateArtist,
-          showColumns.tapes,
-          showColumns.rating,
-          showColumns.plays,
-          queueShowColumn,
-        ]}
-        rowKey={(r) => r.id}
-        rowHref={(r) => r.href}
-        noun="show"
-        searchPlaceholder={`Search ${year} by artist or date`}
-      />
+      {view === 'artists' && (
+        <CollectionArtistsTable
+          collectionSlug={collectionSlug}
+          performers={performers}
+          directory={directory.byId}
+        />
+      )}
+
+      {view === 'shows' && (
+        <DataTable
+          pathname={pathname}
+          params={{ ...params, year }}
+          spec={spec}
+          result={result}
+          columns={[
+            playShowColumn,
+            showColumns.dateArtist,
+            showColumns.tapes,
+            showColumns.rating,
+            showColumns.plays,
+            queueShowColumn,
+          ]}
+          rowKey={(r) => r.id}
+          rowHref={(r) => r.href}
+          noun="show"
+          searchPlaceholder={`Search ${year} by artist or date`}
+        />
+      )}
     </div>
   );
 }
 
-export async function collectionMetadata(collectionSlug: string) {
+/** Shows and Artists: the page's two tables, each its own URL (their params are their own). */
+function ViewSwitch({ collectionSlug, view }: { collectionSlug: string; view: CollectionView }) {
+  const views = [
+    {
+      id: 'shows',
+      label: 'Shows',
+      href: href('/collections/[collectionSlug]', { collectionSlug }),
+    },
+    {
+      id: 'artists',
+      label: 'Artists',
+      href: href('/collections/[collectionSlug]/artists', { collectionSlug }),
+    },
+  ] as const;
+  return (
+    <nav
+      aria-label="View"
+      className="grid w-fit auto-cols-fr grid-flow-col rounded-md border border-hairline bg-surface-recessed p-0.5"
+    >
+      {views.map((v) => (
+        <Link
+          key={v.id}
+          href={v.href}
+          aria-current={v.id === view ? 'page' : undefined}
+          className={cn(
+            'rounded-sm px-3 py-1 text-center text-sm transition-colors',
+            v.id === view
+              ? 'bg-surface-raised text-text-primary shadow-sm'
+              : 'text-text-secondary hover:text-text-primary'
+          )}
+        >
+          {v.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+type PerformerRow = { artistId: string; name: string; showCount: number; slug?: string };
+
+const ARTIST_FILTERS = [] as const;
+const artistSearchParams = tableSearchParams(ARTIST_FILTERS);
+
+const artistSpec: TableSpec<PerformerRow> = {
+  sorts: { name: (r) => r.name, shows: (r) => r.showCount },
+  defaultSort: { id: 'shows', dir: 'desc' },
+  searchText: (r) => r.name,
+  filters: [],
+  pageSize: 25,
+};
+
+/** A collection's performers, busiest first (one cached request; the table sends a page). */
+async function CollectionArtistsTable({
+  collectionSlug,
+  performers,
+  directory,
+}: {
+  collectionSlug: string;
+  performers: CollectionArtist[];
+  directory: ReadonlyMap<string, Artist>;
+}) {
+  const params = await artistSearchParams.get();
+  const rows: PerformerRow[] = performers.map((p) => {
+    const artist = directory.get(p.artistId);
+    return {
+      artistId: p.artistId,
+      name: artist?.name ?? p.name ?? 'Unknown artist',
+      showCount: p.showCount,
+      slug: artist?.slug,
+    };
+  });
+  const result = queryTable(rows, artistSpec, toTableState(params, ARTIST_FILTERS));
+  const max = Math.max(0, ...rows.map((r) => r.showCount));
+  const columns: Column<PerformerRow>[] = [
+    {
+      id: 'artist',
+      label: 'Artist',
+      sorts: [{ id: 'name', label: 'Artist' }],
+      cell: (r) =>
+        // Search-only performers have no page yet (RE-117).
+        r.slug ? (
+          <Link
+            href={href('/[artistSlug]', { artistSlug: r.slug })}
+            className="truncate font-medium hover:underline"
+          >
+            {r.name}
+          </Link>
+        ) : (
+          <span className="truncate font-medium">{r.name}</span>
+        ),
+    },
+    {
+      id: 'shows',
+      label: 'Shows',
+      sortable: true,
+      firstDir: 'desc',
+      align: 'right',
+      width: 'w-20 sm:w-56',
+      bar: { value: (r) => r.showCount, max },
+      cell: (r) => numberFormat.format(r.showCount),
+    },
+  ];
+  return (
+    <DataTable
+      pathname={href('/collections/[collectionSlug]/artists', { collectionSlug })}
+      params={params}
+      spec={artistSpec}
+      result={result}
+      columns={columns}
+      rowKey={(r) => r.artistId}
+      minWidth="min-w-0"
+      noun="artist"
+      searchPlaceholder="Search artists"
+    />
+  );
+}
+
+export async function collectionMetadata(collectionSlug: string, view: CollectionView) {
   const collection = await collectionBySlug.get(collectionSlug).catch(() => undefined);
-  return collection
-    ? { title: `${collection.name} Collection`, description: collection.description }
-    : {};
+  if (!collection) return {};
+  const title = `${collection.name} Collection`;
+  return {
+    title: view === 'artists' ? `Artists | ${title}` : title,
+    description: collection.description,
+  };
 }
