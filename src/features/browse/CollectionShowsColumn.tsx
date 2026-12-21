@@ -53,13 +53,16 @@ export default async function CollectionShowsColumn({
             }
           >
             <div className="min-w-0">
-              <Flex className="tabular-nums">
-                {removeLeadingZero(date.month)}/{date.day}
-                {show.sbd && <Tag>SBD</Tag>}
+              {/* The date and who played: what tells a collection's shows apart. */}
+              <Flex className="min-w-0 items-baseline gap-2">
+                <span className="shrink-0 tabular-nums">
+                  {removeLeadingZero(date.month)}/{date.day}
+                </span>
+                <span className="truncate">
+                  {artist?.name ?? performerName.get(show.artistId) ?? 'Unknown artist'}
+                </span>
+                {show.sbd && <Tag className="shrink-0">SBD</Tag>}
               </Flex>
-              <div className="truncate text-xs">
-                {artist?.name ?? performerName.get(show.artistId) ?? 'Unknown artist'}
-              </div>
               {show.venue && (
                 <div className="my-0.5 text-xxs leading-3.5 text-foreground-muted">
                   <div className="truncate">{show.venue.name}</div>
