@@ -1,78 +1,99 @@
 import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
 import { getArtistDirectory } from '@/data/artists';
-import { collectionArtists, collectionBySlug, collectionYears } from '@/data/collections';
-import { numberFormat, simplePluralize } from '@/lib/utils';
-import { collectionExploreSearchParams } from '@/lib/searchParams/collectionExploreSearchParams';
-import PageHeader from '@/ui/base/PageHeader';
+import {
+  collectionArtists,
+  collectionBySlug,
+  collectionYears,
+  collectionYearShows,
+} from '@/data/collections';
+import { numberFormat } from '@/lib/utils';
+import { playShowColumn, queueShowColumn } from '@/player/showColumns';
+import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
+import { ALL_ARTISTS_CRUMB } from '@/ui/base/crumbs';
+import YearChart from '@/ui/base/YearChart';
+import { showColumns, showFilters, showSearchText, showSorts } from '@/ui/shows/columns';
+import { collectionShowRows, type ShowRow } from '@/ui/shows/rows';
+import DataTable from '@/ui/table/DataTable';
+import { tableHref, tableSearchParams, toTableState, type TableParams } from '@/ui/table/params';
+import { queryTable, type TableSpec } from '@/ui/table/query';
 
-// A collection's explore page (/collections/{slug}): what it is, where it
-// comes from, and who's in it. Its years and shows are browsed at /{slug}
-// (docs/collections.md).
+// A collection's page (/collections/{slug}), as a venue's: who's in it and
+// when, then its shows. The API serves a collection's shows a year at a time
+// (Aadam Jacobs has 3,828 over 39 years), so the chart comes from the year
+// counts, and the table lists the year picked there: the latest by default.
+// The browse view is /{slug} (docs/collections.md).
 
-/**
- * Performers listed until "Show All" asks for the rest (?performers=all):
- * Aadam Jacobs has 1,945, too many to send with every visit.
- */
-const FIRST = 60;
+const FILTER_IDS = ['year', 'sbd'] as const;
+const searchParams = tableSearchParams(FILTER_IDS);
 
-export default async function CollectionExplore({
-  collectionSlug,
-  allPerformers,
-}: {
-  collectionSlug: string;
-  allPerformers: boolean;
-}) {
+const spec: TableSpec<ShowRow> = {
+  sorts: showSorts,
+  defaultSort: { id: 'date', dir: 'desc' },
+  searchText: showSearchText,
+  filters: [showFilters.year, showFilters.sbd],
+  pageSize: 25,
+};
+
+export default async function CollectionExplore({ collectionSlug }: { collectionSlug: string }) {
   const collection = await collectionBySlug.orDeny(collectionSlug);
-  const [years, performers, directory] = await Promise.all([
+  const [years, performers, directory, params] = await Promise.all([
     collectionYears.get(collection.id),
     collectionArtists.get(collection.id),
     getArtistDirectory(),
+    searchParams.get(),
   ]);
-  const span = years.length ? [years.at(-1)?.year, years[0]?.year].filter(Boolean) : [];
-  const byShows = [...performers].sort((a, b) => b.showCount - a.showCount);
-
-  const performerList = (list: typeof byShows) => (
-    <ul role="list" className="m-0 list-none columns-1 gap-6 p-0 sm:columns-2 lg:columns-3">
-      {list.map((p) => {
-        // Search-only performers' pages don't open yet (RE-117): named, not linked.
-        const artist = directory.byId.get(p.artistId);
-        return (
-          <li
-            key={p.artistId}
-            className="flex break-inside-avoid justify-between gap-3 py-1 text-sm"
-          >
-            {artist ? (
-              <Link
-                href={href('/[artistSlug]', { artistSlug: artist.slug })}
-                className="min-w-0 truncate text-text-primary hover:underline"
-              >
-                {artist.name}
-              </Link>
-            ) : (
-              <span className="min-w-0 truncate text-text-primary">
-                {p.name ?? 'Unknown artist'}
-              </span>
-            )}
-            <span className="shrink-0 text-text-muted tabular-nums">
-              {simplePluralize('show', p.showCount)}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+  const wanted = (params as TableParams).year as string | undefined;
+  const latest = years.reduce((a, b) => (b.year > a ? b.year : a), years[0]?.year ?? '');
+  // A year it has shows in, else the latest.
+  const year = years.find((y) => y.year === wanted)?.year ?? latest;
+  const shows = year ? await collectionYearShows.get(collection.id, Number(year), '') : [];
+  const rows = collectionShowRows(
+    shows,
+    collection.slug,
+    directory.byId,
+    new Map(performers.map((p) => [p.artistId, p.name]))
   );
 
+  const pathname = href('/collections/[collectionSlug]', { collectionSlug });
+  const result = queryTable(rows, spec, toTableState({ ...params, year }, FILTER_IDS));
+  const busiest = performers.reduce<(typeof performers)[number] | undefined>(
+    (best, p) => (!best || p.showCount > best.showCount ? p : best),
+    undefined
+  );
+  const span = years.map((y) => y.year).sort();
+
+  const stats: StatItem[] = [
+    { label: 'Shows', value: numberFormat.format(collection.showCount) },
+    {
+      label: 'Artists',
+      value: numberFormat.format(collection.artistCount),
+      detail: busiest?.name && `most: ${busiest.name} (${busiest.showCount})`,
+    },
+    {
+      label: 'Years',
+      value: numberFormat.format(years.length),
+      detail: span.length > 1 ? `${span[0]}–${span.at(-1)}` : undefined,
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="detail-page flex flex-col gap-6">
       <PageHeader
+        crumbs={[ALL_ARTISTS_CRUMB]}
         title={`${collection.name} Collection`}
-        meta={[span.length === 2 && span[0] !== span[1] ? span.join('–') : span[0]]}
-        stats={[
-          { label: 'Shows', value: numberFormat.format(collection.showCount) },
-          { label: 'Artists', value: numberFormat.format(collection.artistCount) },
-          { label: 'Years', value: numberFormat.format(years.length) },
-        ]}
+        meta={collection.links.map((link) => (
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-accent"
+          >
+            {link.label ?? link.url} ↗
+          </a>
+        ))}
+        stats={stats}
         actions={
           <Link
             href={href('/[artistSlug]', { artistSlug: collection.slug })}
@@ -84,50 +105,36 @@ export default async function CollectionExplore({
             Browse by Year ›
           </Link>
         }
-      />
-
-      {(collection.description || collection.links.length > 0) && (
-        <section className="flex max-w-prose flex-col gap-3">
-          {collection.description && (
-            <p className="mb-0 text-base text-text-secondary">{collection.description}</p>
-          )}
-          {collection.links.length > 0 && (
-            <ul role="list" className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-              {collection.links.map((link) => (
-                <li key={link.url}>
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-accent hover:underline"
-                  >
-                    {link.label ?? link.url} ↗
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <section aria-labelledby="performers" className="flex flex-col gap-3">
-        <h2 id="performers" className="mb-0 text-2xl font-semibold text-text-primary">
-          Performers
-        </h2>
-        {performerList(allPerformers ? byShows : byShows.slice(0, FIRST))}
-        {!allPerformers && byShows.length > FIRST && (
-          <Link
-            href={href(
-              '/collections/[collectionSlug]',
-              { collectionSlug },
-              collectionExploreSearchParams.buildSearchParams({ performers: 'all' })
-            )}
-            className="self-start text-sm text-text-secondary hover:text-text-primary"
-          >
-            Show All {numberFormat.format(byShows.length)} Performers
-          </Link>
+      >
+        {collection.description && (
+          <p className="mb-0 max-w-prose text-text-secondary">{collection.description}</p>
         )}
-      </section>
+        <YearChart
+          counts={new Map(years.map((y) => [y.year, y.showCount]))}
+          noun="show"
+          selectedYear={year}
+          hrefFor={(y) => tableHref(pathname, params, { year: y })}
+        />
+      </PageHeader>
+
+      <DataTable
+        pathname={pathname}
+        params={{ ...params, year }}
+        spec={spec}
+        result={result}
+        columns={[
+          playShowColumn,
+          showColumns.dateArtist,
+          showColumns.tapes,
+          showColumns.rating,
+          showColumns.plays,
+          queueShowColumn,
+        ]}
+        rowKey={(r) => r.id}
+        rowHref={(r) => r.href}
+        noun="show"
+        searchPlaceholder={`Search ${year} by artist or date`}
+      />
     </div>
   );
 }

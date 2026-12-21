@@ -103,19 +103,24 @@ export const showColumns = {
           className="truncate text-text-muted"
           title={[r.artistName, r.venueName].filter(Boolean).join(' · ')}
         >
-          <Link
-            href={
-              r.venueSlug
-                ? href('/artists/[artistSlug]/venues/[venueSlug]', {
-                    artistSlug: r.artistSlug,
-                    venueSlug: r.venueSlug,
-                  })
-                : href('/artists/[artistSlug]', { artistSlug: r.artistSlug })
-            }
-            className={SECOND_LINE_LINK}
-          >
-            {[r.artistName, r.venueName].filter(Boolean).join(' · ')}
-          </Link>
+          {/* A collection's search-only performers have no page to link to (RE-117). */}
+          {r.artistSlug ? (
+            <Link
+              href={
+                r.venueSlug
+                  ? href('/artists/[artistSlug]/venues/[venueSlug]', {
+                      artistSlug: r.artistSlug,
+                      venueSlug: r.venueSlug,
+                    })
+                  : href('/artists/[artistSlug]', { artistSlug: r.artistSlug })
+              }
+              className={SECOND_LINE_LINK}
+            >
+              {[r.artistName, r.venueName].filter(Boolean).join(' · ')}
+            </Link>
+          ) : (
+            [r.artistName, r.venueName].filter(Boolean).join(' · ')
+          )}
         </span>
       </div>
     ),
