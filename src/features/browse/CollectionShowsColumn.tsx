@@ -54,9 +54,12 @@ export default async function CollectionShowsColumn({
           >
             <div className="min-w-0">
               {/* The date and who played: what tells a collection's shows apart. */}
-              <Flex className="min-w-0 items-baseline gap-2">
+              <Flex className="min-w-0 items-baseline gap-1.5">
                 <span className="shrink-0 tabular-nums">
                   {removeLeadingZero(date.month)}/{date.day}
+                </span>
+                <span aria-hidden className="shrink-0 text-foreground-muted">
+                  –
                 </span>
                 <span className="truncate">
                   {artist?.name ?? performerName.get(show.artistId) ?? 'Unknown artist'}
