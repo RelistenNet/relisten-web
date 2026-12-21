@@ -7,7 +7,10 @@ import TrackList, { type PlayingTrack, type Props } from '@/ui/shows/TrackList';
 import { showPageRoute } from '@/ui/shows/trackHref';
 import { playFromTrackList } from './commands';
 import { useCurrentItem, useTrackStatuses } from './hooks';
-import { showTrackItem, songLinks } from './queue/items';
+import { showLabel, showTrackItem, songLinks } from './queue/items';
+import { ShowQueueActions } from './QueueButtons';
+import ShareButton from './ShareButton';
+import { SongQueueProvider } from './SongQueue';
 import QueueMenu from './QueueMenu';
 
 /**
@@ -47,6 +50,37 @@ export default function PlayingTrackList({
       />
     ) : null;
 
+  // Play Show, Play Next, Add to Queue and Add to Playlist for the tape on screen,
+  // as on the show's page (ShowQueueActions reads its tracks from SongQueueProvider).
+  const headerActions = (source: SongsSource, showPageHref: string | undefined) =>
+    canQueue && show && artistSlug ? (
+      <SongQueueProvider
+        label={showLabel(artistName, show.date)}
+        items={source.sets.flatMap((set) =>
+          set.tracks.flatMap((track) => {
+            // A track without audio can't be queued.
+            const item = showTrackItem({
+              show,
+              track: { ...track, sourceId: source.id },
+              artistSlug,
+              artistName,
+            });
+            return item ? [item] : [];
+          })
+        )}
+      >
+        <ShowQueueActions compact />
+        {showPageHref && (
+          // After the header's listens, at the end of its row.
+          <ShareButton
+            href={showPageHref}
+            title={showLabel(artistName, show.date)}
+            className="order-last"
+          />
+        )}
+      </SongQueueProvider>
+    ) : null;
+
   const onPlayTrack = (
     event: MouseEvent<HTMLAnchorElement>,
     track: SongsTrack,
@@ -70,6 +104,7 @@ export default function PlayingTrackList({
       {...props}
       playing={playing}
       trackActions={canQueue ? trackActions : undefined}
+      headerActions={canQueue ? headerActions : undefined}
       onPlayTrack={onPlayTrack}
     />
   );

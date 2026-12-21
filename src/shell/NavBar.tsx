@@ -28,9 +28,14 @@ export default function NavBar() {
       <Toaster
         id={TOASTER_ID}
         position="bottom-center"
-        // Clear of the home indicator on phones (sonner's default offsets, plus the inset).
-        offset={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}
-        mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
+        // Bottom: clear of the home indicator on phones (sonner's default offsets, plus
+        // the inset). Top, for the play prompt: just under the header and its player
+        // (the nav row, plus the player's own row below lg).
+        offset={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)', top: '58px' }}
+        mobileOffset={{
+          bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
+          top: 'calc(env(safe-area-inset-top, 0px) + 108px)',
+        }}
         richColors
         closeButton
       />

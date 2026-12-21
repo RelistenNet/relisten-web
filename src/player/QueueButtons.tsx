@@ -2,6 +2,7 @@
 
 import {
   CheckIcon,
+  EllipsisIcon,
   ListEndIcon,
   ListStartIcon,
   LoaderCircleIcon,
@@ -13,7 +14,8 @@ import { type ReactNode, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import cn from '@/lib/cn';
 import Tooltip from '@/ui/base/Tooltip';
-import { AddToPlaylistButton } from './AddToPlaylist';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/ui/base/Menu';
+import { AddToPlaylistButton, AddToPlaylistSubmenu } from './AddToPlaylist';
 import {
   addToQueue,
   playNext,
@@ -251,7 +253,14 @@ const PILL = `
  *
  * A show's also has Add to Playlist: the tape on screen, as one segment.
  */
-export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
+export function ShowQueueActions({
+  playlist = false,
+  compact = false,
+}: {
+  playlist?: boolean;
+  /** Play Show, the rest in a "⋯" menu (a show header in the browse view's column). */
+  compact?: boolean;
+}) {
   const {
     label: queueLabel = '',
     items = [],
@@ -296,7 +305,8 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
       className={cn(
         PILL,
         'border-transparent bg-accent/15 hover:bg-accent/25',
-        playlist && 'max-sm:w-full max-sm:justify-center max-sm:py-2.5'
+        playlist && 'max-sm:w-full max-sm:justify-center max-sm:py-2.5',
+        compact && 'mr-1 px-2.5 py-1'
       )}
     >
       <PlayIcon className="size-4 text-accent" aria-hidden />
@@ -320,7 +330,11 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
     // A playlist's, on a phone: Play across its row, the icons on the next (its
     // wrapper sets them in the page's row of actions).
     <div
-      className={cn('flex flex-wrap items-center', playlist ? 'gap-1 max-sm:contents' : 'gap-2')}
+      className={cn(
+        'flex items-center',
+        compact ? 'flex-nowrap gap-1' : 'flex-wrap',
+        playlist ? 'gap-1 max-sm:contents' : !compact && 'gap-2'
+      )}
     >
       {/* Always the same wrapper, so the button keeps its identity (and its label
       animates) as it becomes current. */}
@@ -331,26 +345,69 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
       >
         {play}
       </Tooltip>
-      <ShowQueuePill
-        icon={ListStartIcon}
-        text="Play Next"
-        iconOnly={playlist}
-        onClick={() => playNext(items, playlistId)}
-      />
-      <ShowQueuePill
-        icon={ListEndIcon}
-        text="Add to Queue"
-        iconOnly={playlist}
-        onClick={() => addToQueue(items, playlistId)}
-      />
-      {!playlist && (
-        <AddToPlaylistButton
-          className={PILL}
-          defaultName={queueLabel}
-          tracks={async () => ({ trackIds: items.map((i) => i.trackId) })}
-        />
+      {compact ? (
+        <ShowQueueMenu items={items} playlistId={playlistId} label={queueLabel} />
+      ) : (
+        <>
+          <ShowQueuePill
+            icon={ListStartIcon}
+            text="Play Next"
+            iconOnly={playlist}
+            onClick={() => playNext(items, playlistId)}
+          />
+          <ShowQueuePill
+            icon={ListEndIcon}
+            text="Add to Queue"
+            iconOnly={playlist}
+            onClick={() => addToQueue(items, playlistId)}
+          />
+          {!playlist && (
+            <AddToPlaylistButton
+              className={PILL}
+              defaultName={queueLabel}
+              tracks={async () => ({ trackIds: items.map((i) => i.trackId) })}
+            />
+          )}
+        </>
       )}
     </div>
+  );
+}
+
+/** The tape's Play Next, Add to Queue and Add to Playlist, as a track row's "⋯" menu. */
+function ShowQueueMenu({
+  items,
+  playlistId,
+  label,
+}: {
+  items: QueueItem[];
+  playlistId?: string;
+  label: string;
+}) {
+  return (
+    <MenuRoot>
+      <MenuTrigger
+        aria-label={`More for ${label}`}
+        className={cn(
+          BUTTON,
+          'p-2 text-text-muted hover:text-text-primary data-popup-open:bg-surface-hover'
+        )}
+      >
+        <EllipsisIcon className="size-4.5" aria-hidden />
+      </MenuTrigger>
+      <MenuContent align="start">
+        <MenuItem onClick={() => playNext(items, playlistId)} icon={ListStartIcon}>
+          Play Next
+        </MenuItem>
+        <MenuItem onClick={() => addToQueue(items, playlistId)} icon={ListEndIcon}>
+          Add to Queue
+        </MenuItem>
+        <AddToPlaylistSubmenu
+          tracks={async () => ({ trackIds: items.map((i) => i.trackId) })}
+          defaultName={label}
+        />
+      </MenuContent>
+    </MenuRoot>
   );
 }
 

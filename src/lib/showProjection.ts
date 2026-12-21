@@ -22,10 +22,10 @@ export type SongsSet = Pick<SourceSet, 'id' | 'name'> & { tracks: SongsTrack[] }
 
 /** Every tape keeps its tracks: the active one is picked on the client, from `?source=`. */
 export type SongsSource = SortableSource &
-  Pick<Source, 'duration' | 'links'> & { sets: SongsSet[] };
+  Pick<Source, 'duration' | 'links' | 'recordingType' | 'avgRating'> & { sets: SongsSet[] };
 
 /** The header (art, venue, popularity) and the queue item's show (id, date, venue). */
-export type SongsShow = Pick<ShowDetail, 'id' | 'date' | 'venue' | 'popularity'> & {
+export type SongsShow = Pick<ShowDetail, 'id' | 'date' | 'venue' | 'popularity' | 'tourName'> & {
   sources: SongsSource[];
 };
 
@@ -95,10 +95,14 @@ const projectSongs = (show: ShowDetail): SongsShow => ({
   date: show.date,
   venue: show.venue,
   popularity: show.popularity,
+  tourName: show.tourName,
   sources: show.sources.map((s) => ({
     ...sortable(s),
     duration: s.duration,
+    avgRating: s.avgRating,
     links: s.links,
+    // For the header's type badge.
+    recordingType: s.recordingType,
     sets: s.sets.map((set) => ({ id: set.id, name: set.name, tracks: set.tracks.map(songsTrack) })),
   })),
 });

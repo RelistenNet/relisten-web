@@ -15,6 +15,12 @@ export const formatShowDate = (date: string) => {
   return parsed ? format(parsed, 'MMM d, yyyy') : date;
 };
 
+/** "Sat, Dec 18, 1993": a show header's title, with the weekday. */
+export const formatShowDateWithDay = (date: string) => {
+  const parsed = completeShowDate(date);
+  return parsed ? format(parsed, 'EEE, MMM d, yyyy') : date;
+};
+
 export const timeAgo = (date: string) => {
   const parsed = completeShowDate(date);
   return parsed ? formatDistanceToNowStrict(parsed, { addSuffix: true }) : undefined;

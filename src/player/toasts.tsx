@@ -120,6 +120,8 @@ export function showPlayPrompt({
     toast.warning(blockedByBrowser ? 'Autoplay blocked' : 'Ready to play', {
       toasterId: TOASTER_ID,
       id: 'autoplay-blocked',
+      // Under the header, by the play button it asks for; the other toasts stay at the bottom.
+      position: 'top-center',
       duration: Infinity,
       description: (
         <ol className="m-0 flex flex-col gap-1 pl-0">
