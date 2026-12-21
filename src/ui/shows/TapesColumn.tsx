@@ -107,9 +107,11 @@ function TapeCard({
           </abbr>
         </Tag>
       )}
-      <span>{duration}</span>
+      <span className="text-sm">{duration}</span>
+      {source.isRemaster && <Tag variant="neutral">Remaster</Tag>}
     </>
   );
+  const rated = source.avgRating > 0;
 
   return (
     <article
@@ -122,28 +124,31 @@ function TapeCard({
         variant === 'panel' && 'py-2.5 pr-3'
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         {cardHref ? (
           <TapeLink
             sourceId={source.id}
             href={cardHref}
-            label={`${kindLabel}, ${duration}, tape ${position}`}
+            label={[kindLabel, source.isRemaster && 'remaster', duration, `tape ${position}`]
+              .filter(Boolean)
+              .join(', ')}
           >
             {heading}
           </TapeLink>
         ) : (
           <span className="flex items-center gap-2 font-medium">{heading}</span>
         )}
-        <Rating source={source} from={ratingFrom} />
-        {reviewsHref && (
-          <Link href={reviewsHref} className={cn(ABOVE_CARD, 'text-xs hover:underline')}>
-            {simplePluralize('Review', source.numReviews)} ›
-          </Link>
-        )}
-        {source.isRemaster && (
-          <Tag variant="neutral" className="ml-auto">
-            Remaster
-          </Tag>
+        {(rated || reviewsHref) && (
+          // How it's rated, together and to the right of what the tape is.
+          <div className="flex items-center gap-1.5 text-xs text-foreground-muted">
+            {rated && <Rating source={source} from={ratingFrom} />}
+            {rated && reviewsHref && <span aria-hidden>·</span>}
+            {reviewsHref && (
+              <Link href={reviewsHref} className={cn(ABOVE_CARD, 'hover:text-foreground')}>
+                {simplePluralize('Review', source.numReviews)} ›
+              </Link>
+            )}
+          </div>
         )}
       </div>
 
@@ -203,11 +208,9 @@ function TapeCard({
 }
 
 function Rating({ source, from }: { source: TapesSource; from?: string }) {
-  if (!(source.avgRating > 0)) return null;
   const count = source.numRatings || source.numReviews || 0;
   return (
     <span
-      className="text-xs text-foreground-muted"
       title={`${from ? `${from} rating` : 'Average rating'} from ${simplePluralize('rating', count)}`}
     >
       {from && `${from} `}★ {source.avgRating.toFixed(2)}
@@ -215,13 +218,13 @@ function Rating({ source, from }: { source: TapesSource; from?: string }) {
   );
 }
 
-/** The tape's page upstream, by its identifier. Plain text when there's no page. */
 /** The identifier as a tag, like the show header's venue. */
 const CHIP = `
   mt-1.5 flex w-fit max-w-full items-center gap-1 rounded bg-text-primary/5 px-1.5 py-1 text-xxs
   text-text-primary transition-colors
 `;
 
+/** The tape's page upstream, by its identifier. Plain text when there's no page. */
 function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
   // Break only between the identifier's parts, keeping the file format with the last one.
   const text = identifier ? identifier.replace(/\.(?=[^.]*\.)/g, '.\u200b') : label;
