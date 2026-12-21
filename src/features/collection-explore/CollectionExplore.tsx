@@ -121,18 +121,19 @@ export default async function CollectionExplore({
         {collection.description && (
           <p className="mb-0 max-w-prose text-text-secondary">{collection.description}</p>
         )}
-        {view === 'shows' && (
-          <YearChart
-            counts={new Map(years.map((y) => [y.year, y.showCount]))}
-            noun="show"
-            selectedYear={year}
-            hrefFor={(y) => tableHref(pathname, params, { year: y })}
-          />
-        )}
       </PageHeader>
 
-      {/* Which table: right above it, as tabs over what they switch. */}
+      {/* Which view: above the chart and table it switches. */}
       <ViewSwitch collectionSlug={collectionSlug} view={view} />
+
+      {view === 'shows' && (
+        <YearChart
+          counts={new Map(years.map((y) => [y.year, y.showCount]))}
+          noun="show"
+          selectedYear={year}
+          hrefFor={(y) => tableHref(pathname, params, { year: y })}
+        />
+      )}
 
       {view === 'artists' && (
         <CollectionArtistsTable
