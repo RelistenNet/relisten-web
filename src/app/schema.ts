@@ -15,6 +15,8 @@ const PUBLIC_CODE = /^[0-9a-f]{32}$/;
 export default defineSchema({
   segmentParams: {
     '[artistSlug]': z.string().regex(SLUG),
+    // A collection's URL name; the API looks it up (collections/by-slug).
+    '[collectionSlug]': z.string().regex(SLUG),
     '[day]': z.string().regex(MONTH_OR_DAY),
     '[month]': z.string().regex(MONTH_OR_DAY),
     // A song slug, or a song id (song_…): track menus link by id, since the

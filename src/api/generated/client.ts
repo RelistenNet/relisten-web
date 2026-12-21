@@ -3589,6 +3589,61 @@ export const getApiV4CollectionsId = async (id: string, options?: Parameters<typ
 
 
 
+export type getApiV4CollectionsBySlugSlugResponse200 = {
+  data: CuratedCollectionSummary
+  status: 200
+}
+
+export type getApiV4CollectionsBySlugSlugResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsBySlugSlugResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsBySlugSlugResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsBySlugSlugResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsBySlugSlugResponseSuccess = (getApiV4CollectionsBySlugSlugResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsBySlugSlugResponseError = (getApiV4CollectionsBySlugSlugResponse304 | getApiV4CollectionsBySlugSlugResponse404 | getApiV4CollectionsBySlugSlugResponse422 | getApiV4CollectionsBySlugSlugResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsBySlugSlugResponse = (getApiV4CollectionsBySlugSlugResponseSuccess | getApiV4CollectionsBySlugSlugResponseError)
+
+export const getGetApiV4CollectionsBySlugSlugUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v4/collections/by-slug/${slug}`
+}
+
+export const getApiV4CollectionsBySlugSlug = async (slug: string, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsBySlugSlugResponse> => {
+
+  return relistenFetch<getApiV4CollectionsBySlugSlugResponse>(getGetApiV4CollectionsBySlugSlugUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export type getApiV4CollectionsIdArtistsResponse200 = {
   data: CollectionArtist[]
   status: 200

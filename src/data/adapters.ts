@@ -8,6 +8,9 @@ import { ArtistFeature, type ArtistFeatureName } from '@/api/generated/artistFea
 import { decodeEntities } from '@/lib/htmlEntities';
 import type {
   ArtistResource,
+  CollectionArtist as CollectionArtistResource,
+  CollectionYear as CollectionYearResource,
+  CuratedCollectionSummary,
   LinkResource,
   PopularityResource,
   ShowSummaryResource,
@@ -22,6 +25,9 @@ import {
   RECORDING_TYPES,
   type Artist,
   type ArtistFeatures,
+  type Collection,
+  type CollectionArtist,
+  type CollectionYear,
   type Popularity,
   type RecordingDetails,
   type RecordingType,
@@ -244,3 +250,25 @@ export const toSourceReviews = (reviews: SourceReviewResource[]): SourceReview[]
       },
     ];
   });
+
+/** A collection needs its id and slug to be linked; one without isn't shown. */
+export const toCollection = (c: CuratedCollectionSummary): Collection | null =>
+  c.id && c.slug
+    ? {
+        id: c.id,
+        slug: c.slug,
+        name: c.name || c.slug,
+        description: opt(c.description) || undefined,
+        links: (c.links ?? []).flatMap((l) => (l.url ? [{ label: opt(l.label), url: l.url }] : [])),
+        showCount: c.show_count ?? 0,
+        artistCount: c.artist_count ?? 0,
+      }
+    : null;
+
+export const toCollectionYear = (y: CollectionYearResource): CollectionYear | null =>
+  y.year
+    ? { year: String(y.year), showCount: y.show_count ?? 0, artistCount: y.artist_count ?? 0 }
+    : null;
+
+export const toCollectionArtist = (a: CollectionArtistResource): CollectionArtist | null =>
+  a.artist_id ? { artistId: a.artist_id, name: opt(a.name), showCount: a.show_count ?? 0 } : null;

@@ -8,6 +8,8 @@
 export interface SearchCollection {
   /** @nullable */
   id?: string | null;
+  /** @minLength 1 */
+  slug: string;
   /** @nullable */
   name?: string | null;
   show_count?: number;
