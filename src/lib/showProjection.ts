@@ -34,7 +34,16 @@ export type SongsShow = Pick<ShowDetail, 'id' | 'date' | 'venue' | 'popularity'>
 export type TapesSource = SortableSource &
   Pick<
     Source,
-    'duration' | 'isRemaster' | 'avgRating' | 'numRatings' | 'numReviews' | 'lineage' | 'taperNotes'
+    | 'duration'
+    | 'isRemaster'
+    | 'avgRating'
+    | 'numRatings'
+    | 'numReviews'
+    | 'lineage'
+    | 'taperNotes'
+    | 'recordingType'
+    | 'recording'
+    | 'links'
   >;
 
 export type TapesShow = { sources: TapesSource[] };
@@ -104,5 +113,9 @@ export const tapesProjection = (show: ShowDetail): TapesShow => ({
     numReviews: s.numReviews,
     lineage: s.lineage,
     taperNotes: s.taperNotes,
+    recordingType: s.recordingType,
+    recording: s.recording,
+    // The card links only to the tape's own page upstream.
+    links: s.links.filter((l) => l.forSource),
   })),
 });

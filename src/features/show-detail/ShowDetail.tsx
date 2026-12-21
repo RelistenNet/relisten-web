@@ -3,7 +3,6 @@ import { Link } from '@timber-js/app/client';
 import { deny } from '@timber-js/app/server';
 import { ExternalLinkIcon, LibraryIcon, MapPinIcon } from 'lucide-react';
 import type { SourceLink } from '@/domain/types';
-import { Suspense } from 'react';
 import { findArtistBySlug } from '@/data/artists';
 import cn from '@/lib/cn';
 import { SongQueueProvider } from '@/player/SongQueue';
@@ -136,12 +135,8 @@ export default async function ShowDetail({
         </div>
       </SongQueueProvider>
 
-      {/* Streams in after the tracks: a busy tape has hundreds of reviews. */}
-      {source && source.numReviews > 0 && (
-        <Suspense fallback={null}>
-          <Reviews source={source} />
-        </Suspense>
-      )}
+      {/* Its heading renders with the page; the reviews stream in after the tracks. */}
+      {source && source.numReviews > 0 && <Reviews source={source} />}
     </div>
   );
 }

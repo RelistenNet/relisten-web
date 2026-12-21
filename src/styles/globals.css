@@ -1157,6 +1157,26 @@
     }
   }
 
+  /*
+   * Inline: More sits at the end of the second line (a tape card's credits). The
+   * first line stays whole and the second fades out from the right, under More,
+   * instead of across its letters. Closed, the summary only holds More, which is
+   * placed over that line, so it takes no room (!important: the reveal animation
+   * sets its margin).
+   */
+  .prose-clamp-inline {
+    --prose-clamp-fade:
+      linear-gradient(black, black), linear-gradient(to left, transparent 2.25rem, black 4.5rem);
+  }
+  .prose-clamp-inline:not([open]) > .prose-clamp-body {
+    mask-size: 100% 1lh;
+    mask-position: top, bottom;
+    mask-repeat: no-repeat;
+  }
+  .prose-clamp-inline:not([open]) > summary {
+    margin-top: 0 !important;
+  }
+
   [data-full-text] .prose-clamp:not([open]) > .prose-clamp-body {
     max-height: none;
     overflow: visible;

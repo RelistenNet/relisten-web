@@ -108,10 +108,27 @@ export type Source = {
   source?: string;
   lineage?: string;
   taperNotes?: string;
+  /** The published type; absent when the catalog hasn't classified the tape. */
+  recordingType?: RecordingType;
+  /** The published signal chain. */
+  recording?: RecordingDetails;
   links: SourceLink[];
   /** In set order. */
   sets: SourceSet[];
 };
+
+export const RECORDING_TYPES = ['SBD', 'AUD', 'Matrix', 'FM', 'unknown'] as const;
+export type RecordingType = (typeof RECORDING_TYPES)[number];
+
+export type RecordingDetails = {
+  equipment?: string;
+  micPosition?: string;
+  mix?: string;
+  /** Patches, defects and gaps noted for the tape. */
+  issues?: RecordingIssue[];
+};
+
+export type RecordingIssue = { kind?: string; description: string };
 
 export type SourceLink = {
   url?: string;
@@ -120,6 +137,8 @@ export type SourceLink = {
   provider?: string;
   /** Where the tape's reviews (and ratings) were imported from. Set only when true. */
   forReviews?: true;
+  /** The tape's own page upstream (archive.org, phish.in). Set only when true. */
+  forSource?: true;
 };
 
 /** A listener's review of one tape, imported from its upstream archive. */
