@@ -129,7 +129,7 @@ const TrackList = ({
         <ShowHeader
           show={props.show}
           artistSlug={artistSlug}
-          duration={activeSourceObj.duration}
+          tape={activeSourceObj}
           linkVenue={(props.trackRoute ?? 'site') === 'site'}
         />
       )}
