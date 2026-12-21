@@ -374,7 +374,7 @@ const catalogResults = defineResource({
     unwrap(
       getApiV4Search(
         // The catalog has no playlists; the User Service's search does.
-        { q, scope: scope === 'playlists' ? 'all' : scope, page, typing: typing === 1 },
+        { Q: q, Scope: scope === 'playlists' ? 'all' : scope, Page: page, Typing: typing === 1 },
         { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) }
       )
     ),

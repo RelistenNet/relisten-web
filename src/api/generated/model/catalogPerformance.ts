@@ -5,14 +5,9 @@
  * OpenAPI spec version: v4
  */
 import type { CatalogPerformanceRecording } from './catalogPerformanceRecording';
+import type { PopularityResource } from './popularityResource';
 
 export interface CatalogPerformance {
-  /** @pattern ^show_[0-7][0-9a-hjkmnp-tv-z]{25}$ */
-  show_id?: string;
-  /** @nullable */
-  song_id?: string | null;
-  /** @nullable */
-  song?: string | null;
   date?: string;
   /** @nullable */
   venue?: string | null;
@@ -26,8 +21,11 @@ export interface CatalogPerformance {
      */
   track_ids?: string[] | null;
   representative?: CatalogPerformanceRecording;
+  popularity?: PopularityResource;
+  /** @pattern ^show_[0-7][0-9a-hjkmnp-tv-z]{25}$ */
+  show_id?: string;
   /** @nullable */
-  plays_1y?: number | null;
+  song_id?: string | null;
   /** @nullable */
-  days_with_plays?: number | null;
+  song?: string | null;
 }

@@ -5,6 +5,7 @@
  * OpenAPI spec version: v4
  */
 
-export type GetApiV4SearchPerformanceParams = {
-  key?: string;
+export type GetApiV4CollectionsIdYearsYearParams = {
+  performer?: string;
+  sort?: string;
 };

@@ -2400,26 +2400,24 @@
         ],
         "parameters": [
           {
-            "name": "q",
+            "name": "Q",
             "in": "query",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "scope",
+            "name": "Scope",
             "in": "query",
             "schema": {
-              "type": "string",
-              "default": "all"
+              "type": "string"
             }
           },
           {
-            "name": "mode",
+            "name": "Mode",
             "in": "query",
             "schema": {
-              "type": "string",
-              "default": "explore"
+              "type": "string"
             }
           },
           {
@@ -2430,7 +2428,7 @@
             }
           },
           {
-            "name": "country",
+            "name": "Country",
             "in": "query",
             "schema": {
               "type": "string"
@@ -2447,7 +2445,7 @@
             }
           },
           {
-            "name": "ignore",
+            "name": "Ignore",
             "in": "query",
             "schema": {
               "type": "array",
@@ -2457,24 +2455,29 @@
             }
           },
           {
-            "name": "typing",
+            "name": "Typing",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": false
+              "type": "boolean"
             }
           },
           {
-            "name": "page",
+            "name": "Page",
             "in": "query",
             "schema": {
               "type": "integer",
-              "format": "int32",
-              "default": 1
+              "format": "int32"
             }
           },
           {
             "name": "request_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reading_id",
             "in": "query",
             "schema": {
               "type": "string"
@@ -2521,91 +2524,6 @@
           },
           "422": {
             "description": "Unprocessable Content",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v4/search/performance": {
-      "get": {
-        "tags": [
-          "CatalogSearch"
-        ],
-        "parameters": [
-          {
-            "name": "key",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-None-Match",
-            "in": "header",
-            "description": "Revalidate a previously applied response using its ETag.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "headers": {
-              "ETag": {
-                "description": "Weak validator for the represented JSON; not an ordered revision.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SearchPerformance"
-                }
-              }
-            }
-          },
-          "304": {
-            "description": "Not Modified; retain the previously applied response. No body.",
-            "headers": {
-              "ETag": {
-                "description": "Weak validator for the represented JSON; not an ordered revision.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Content",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5641,6 +5559,464 @@
           }
         }
       }
+    },
+    "/api/v4/collections": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CuratedCollectionSummary"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuratedCollectionSummary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/artists": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionArtist"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/years": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionYear"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/years/{year}": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "performer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "date"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowSummaryResource"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5711,6 +6087,7 @@
           "sort_name",
           "musicbrainz_id",
           "featured",
+          "visibility",
           "show_count",
           "source_count",
           "popularity",
@@ -5744,6 +6121,9 @@
           "featured": {
             "type": "integer",
             "format": "int32"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ArtistVisibility"
           },
           "show_count": {
             "type": "integer",
@@ -6166,21 +6546,17 @@
         },
         "additionalProperties": false
       },
+      "ArtistVisibility": {
+        "enum": [
+          "featured",
+          "listed",
+          "search_only"
+        ],
+        "type": "string"
+      },
       "CatalogPerformance": {
         "type": "object",
         "properties": {
-          "show_id": {
-            "pattern": "^show_[0-7][0-9a-hjkmnp-tv-z]{25}$",
-            "type": "string"
-          },
-          "song_id": {
-            "type": "string",
-            "nullable": true
-          },
-          "song": {
-            "type": "string",
-            "nullable": true
-          },
           "date": {
             "type": "string",
             "format": "date"
@@ -6215,14 +6591,19 @@
           "representative": {
             "$ref": "#/components/schemas/CatalogPerformanceRecording"
           },
-          "plays_1y": {
-            "type": "integer",
-            "format": "int64",
+          "popularity": {
+            "$ref": "#/components/schemas/PopularityResource"
+          },
+          "show_id": {
+            "pattern": "^show_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "song_id": {
+            "type": "string",
             "nullable": true
           },
-          "days_with_plays": {
-            "type": "integer",
-            "format": "int64",
+          "song": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -6288,15 +6669,8 @@
             "type": "string",
             "nullable": true
           },
-          "source_plays_1y": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
-          },
-          "source_days_with_plays": {
-            "type": "integer",
-            "format": "int64",
-            "nullable": true
+          "popularity": {
+            "$ref": "#/components/schemas/PopularityResource"
           }
         },
         "additionalProperties": false
@@ -6631,6 +7005,93 @@
         },
         "additionalProperties": false
       },
+      "CollectionArtist": {
+        "type": "object",
+        "properties": {
+          "artistId": {
+            "pattern": "^artist_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "showCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionLink": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionYear": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "showCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artistCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CuratedCollectionSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^collection_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionLink"
+            },
+            "nullable": true
+          },
+          "showCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artistCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "EraResource": {
         "required": [
           "order",
@@ -6912,6 +7373,29 @@
           }
         },
         "additionalProperties": false
+      },
+      "JsonElement": {
+        "type": "object",
+        "properties": {
+          "valueKind": {
+            "$ref": "#/components/schemas/JsonValueKind"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JsonValueKind": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "LinkResource": {
         "required": [
@@ -7535,6 +8019,7 @@
           "sort_name",
           "musicbrainz_id",
           "featured",
+          "visibility",
           "show_count",
           "source_count",
           "popularity",
@@ -7572,6 +8057,9 @@
           "featured": {
             "type": "integer",
             "format": "int32"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ArtistVisibility"
           },
           "show_count": {
             "type": "integer",
@@ -8138,6 +8626,20 @@
         },
         "additionalProperties": false
       },
+      "SearchAvailability": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "type": "string",
+            "nullable": true
+          },
+          "playlists": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SearchChip": {
         "type": "object",
         "properties": {
@@ -8156,18 +8658,10 @@
         },
         "additionalProperties": false
       },
-      "SearchDocument": {
+      "SearchCollection": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "nullable": true
-          },
-          "kind": {
-            "type": "string",
-            "nullable": true
-          },
-          "label": {
             "type": "string",
             "nullable": true
           },
@@ -8175,236 +8669,21 @@
             "type": "string",
             "nullable": true
           },
-          "aliases": {
-            "type": "string",
-            "nullable": true
-          },
-          "artist": {
-            "type": "string",
-            "nullable": true
-          },
-          "artistLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "artistSlug": {
-            "type": "string",
-            "nullable": true
-          },
-          "artistId": {
-            "type": "string",
-            "nullable": true
-          },
-          "artistSlugs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "date": {
+          "showCount": {
             "type": "integer",
             "format": "int32"
           },
-          "dayKey": {
+          "artistCount": {
             "type": "integer",
             "format": "int32"
-          },
-          "place": {
-            "type": "string",
-            "nullable": true
-          },
-          "run": {
-            "type": "string",
-            "nullable": true
-          },
-          "country": {
-            "type": "string",
-            "nullable": true
-          },
-          "cityLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "venueLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "venueId": {
-            "type": "string",
-            "nullable": true
-          },
-          "showId": {
-            "type": "string",
-            "nullable": true
-          },
-          "tourLabel": {
-            "type": "string",
-            "nullable": true
-          },
-          "songId": {
-            "type": "string",
-            "nullable": true
-          },
-          "preview": {
-            "$ref": "#/components/schemas/SearchFile"
-          },
-          "soundboard": {
-            "type": "boolean"
-          },
-          "soundcheck": {
-            "type": "boolean"
-          },
-          "sourceId": {
-            "type": "string",
-            "nullable": true
-          },
-          "sourceUpstream": {
-            "type": "string",
-            "nullable": true
-          },
-          "matrix": {
-            "type": "boolean"
-          },
-          "trackPlays": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "reviewMentions": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "longest": {
-            "type": "number",
-            "format": "double"
-          },
-          "popularity": {
-            "type": "number",
-            "format": "double"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "catalogMatch": {
-            "type": "string",
-            "nullable": true
-          },
-          "catalogQuality": {
-            "type": "number",
-            "format": "double"
-          },
-          "suggestedQuery": {
-            "type": "string",
-            "nullable": true
-          },
-          "browseReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "collection": {
-            "type": "string",
-            "nullable": true
-          },
-          "highlights": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "nullable": true
-          },
-          "performanceKey": {
-            "type": "string",
-            "nullable": true,
-            "readOnly": true
           }
         },
         "additionalProperties": false
       },
-      "SearchFile": {
+      "SearchReading": {
         "type": "object",
         "properties": {
-          "trackId": {
-            "type": "string",
-            "nullable": true
-          },
-          "sourceId": {
-            "type": "string",
-            "nullable": true
-          },
-          "set": {
-            "type": "string",
-            "nullable": true
-          },
-          "setIndex": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "duration": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "plays": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "soundboard": {
-            "type": "boolean"
-          },
-          "soundcheck": {
-            "type": "boolean"
-          },
-          "label": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "SearchInterpretation": {
-        "type": "object",
-        "properties": {
-          "terms": {
-            "type": "string",
-            "nullable": true
-          },
-          "selected": {
-            "type": "string",
-            "nullable": true
-          },
-          "artist": {
-            "type": "string",
-            "nullable": true
-          },
-          "country": {
-            "type": "string",
-            "nullable": true
-          },
-          "numbers": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer",
-              "format": "int32"
-            },
-            "nullable": true
-          },
-          "order": {
-            "type": "string",
-            "nullable": true
-          },
-          "soundboard": {
-            "type": "boolean"
-          },
-          "matrix": {
-            "type": "boolean"
-          },
-          "chronological": {
-            "type": "boolean"
-          },
-          "tourFilter": {
+          "id": {
             "type": "string",
             "nullable": true
           },
@@ -8418,124 +8697,16 @@
         },
         "additionalProperties": false
       },
-      "SearchPassage": {
+      "SearchReadings": {
         "type": "object",
         "properties": {
-          "artistSlug": {
-            "type": "string",
-            "nullable": true
+          "applied": {
+            "$ref": "#/components/schemas/SearchReading"
           },
-          "showId": {
-            "type": "string",
-            "nullable": true
-          },
-          "sourceId": {
-            "type": "string",
-            "nullable": true
-          },
-          "set": {
-            "type": "string",
-            "nullable": true
-          },
-          "date": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "venue": {
-            "type": "string",
-            "nullable": true
-          },
-          "songIds": {
+          "alternatives": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
-          },
-          "trackIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "parts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchPassagePart"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "nullable": true,
-            "readOnly": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "SearchPassagePart": {
-        "type": "object",
-        "properties": {
-          "songId": {
-            "type": "string",
-            "nullable": true
-          },
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "part": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "trackId": {
-            "type": "string",
-            "nullable": true
-          },
-          "segueAfter": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "SearchPerformance": {
-        "type": "object",
-        "properties": {
-          "performanceKey": {
-            "type": "string",
-            "nullable": true
-          },
-          "showId": {
-            "type": "string",
-            "nullable": true
-          },
-          "songId": {
-            "type": "string",
-            "nullable": true
-          },
-          "label": {
-            "type": "string",
-            "nullable": true
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchPerformanceSource"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "SearchPerformanceSource": {
-        "type": "object",
-        "properties": {
-          "sourceId": {
-            "type": "string",
-            "nullable": true
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchFile"
+              "$ref": "#/components/schemas/SearchReading"
             },
             "nullable": true
           }
@@ -8545,6 +8716,13 @@
       "SearchResponse": {
         "type": "object",
         "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "nullable": true
+          },
           "q": {
             "type": "string",
             "nullable": true
@@ -8553,12 +8731,12 @@
             "type": "string",
             "nullable": true
           },
-          "interpretation": {
-            "$ref": "#/components/schemas/SearchInterpretation"
-          },
-          "availability": {
+          "scope": {
             "type": "string",
             "nullable": true
+          },
+          "availability": {
+            "$ref": "#/components/schemas/SearchAvailability"
           },
           "counts": {
             "type": "object",
@@ -8568,87 +8746,69 @@
             },
             "nullable": true
           },
-          "top": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
+          "readings": {
+            "$ref": "#/components/schemas/SearchReadings"
           },
-          "sections": {
-            "$ref": "#/components/schemas/SearchSections"
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
-          },
-          "page": {
+          "nextPage": {
             "type": "integer",
             "format": "int32",
+            "nullable": true
+          },
+          "moreScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchCollection"
+            },
+            "nullable": true
+          },
+          "countLowerBounds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
             "nullable": true
           }
         },
         "additionalProperties": false
       },
-      "SearchSections": {
+      "SearchResult": {
+        "required": [
+          "key"
+        ],
         "type": "object",
         "properties": {
-          "artists": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
+          "key": {
+            "type": "string",
             "nullable": true
           },
-          "songs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
+          "match": {
+            "$ref": "#/components/schemas/SearchResultMatch"
+          },
+          "popularity": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchResultMatch": {
+        "type": "object",
+        "properties": {
+          "reading": {
+            "type": "string",
             "nullable": true
           },
-          "venues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
-          },
-          "shows": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
-          },
-          "performances": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
-          },
-          "reviews": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchDocument"
-            },
-            "nullable": true
-          },
-          "passages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchPassage"
+          "highlights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
             },
             "nullable": true
           }
@@ -9627,7 +9787,8 @@
       "SongShowResource": {
         "required": [
           "show",
-          "timings"
+          "timings",
+          "song_popularity"
         ],
         "type": "object",
         "properties": {
@@ -9636,6 +9797,29 @@
           },
           "timings": {
             "$ref": "#/components/schemas/SongShowTimingsResource"
+          },
+          "song_popularity": {
+            "required": [
+              "momentum_score",
+              "trend_ratio",
+              "windows"
+            ],
+            "type": "object",
+            "properties": {
+              "momentum_score": {
+                "type": "number",
+                "format": "double"
+              },
+              "trend_ratio": {
+                "type": "number",
+                "format": "double"
+              },
+              "windows": {
+                "$ref": "#/components/schemas/PopularityWindowsResource"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
           },
           "tracks": {
             "type": "array",
@@ -9914,6 +10098,31 @@
         },
         "additionalProperties": false
       },
+      "SourceDetails": {
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "type": "string",
+            "nullable": true
+          },
+          "mic_position": {
+            "type": "string",
+            "nullable": true
+          },
+          "mix": {
+            "type": "string",
+            "nullable": true
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceIssueSummary"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceFlacType": {
         "enum": [
           "NoFlac",
@@ -9924,6 +10133,20 @@
         ],
         "type": "string"
       },
+      "SourceIssueSummary": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceResource": {
         "required": [
           "sets",
@@ -9933,6 +10156,7 @@
           "show_id",
           "display_date",
           "is_soundboard",
+          "recording_type",
           "is_remaster",
           "has_jamcharts",
           "avg_rating",
@@ -9987,6 +10211,13 @@
           },
           "is_soundboard": {
             "type": "boolean"
+          },
+          "recording_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "recording_details": {
+            "$ref": "#/components/schemas/SourceDetails"
           },
           "is_remaster": {
             "type": "boolean"
@@ -10323,6 +10554,7 @@
           "show_id",
           "display_date",
           "is_soundboard",
+          "recording_type",
           "is_remaster",
           "has_jamcharts",
           "avg_rating",
@@ -10363,6 +10595,13 @@
           },
           "is_soundboard": {
             "type": "boolean"
+          },
+          "recording_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "recording_details": {
+            "$ref": "#/components/schemas/SourceDetails"
           },
           "is_remaster": {
             "type": "boolean"
@@ -10792,6 +11031,9 @@
       },
       "TrackResource": {
         "required": [
+          "short_id",
+          "upstream_slug",
+          "normalized_slug",
           "id",
           "source_id",
           "source_set_id",
@@ -10812,6 +11054,18 @@
         ],
         "type": "object",
         "properties": {
+          "short_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "upstream_slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "normalized_slug": {
+            "type": "string",
+            "nullable": true
+          },
           "id": {
             "pattern": "^track_[0-7][0-9a-hjkmnp-tv-z]{25}$",
             "type": "string"
@@ -11333,6 +11587,9 @@
     },
     {
       "name": "CatalogVenues"
+    },
+    {
+      "name": "CuratedCollections"
     }
   ]
 }

@@ -6,14 +6,15 @@
  */
 
 export type GetApiV4SearchParams = {
-  q?: string;
-  scope?: string;
-  mode?: string;
+  Q?: string;
+  Scope?: string;
+  Mode?: string;
   artist_id?: string;
-  country?: string;
+  Country?: string;
   boost_artist_ids?: string[];
-  ignore?: string[];
-  typing?: boolean;
-  page?: number;
+  Ignore?: string[];
+  Typing?: boolean;
+  Page?: number;
   request_id?: string;
+  reading_id?: string;
 };

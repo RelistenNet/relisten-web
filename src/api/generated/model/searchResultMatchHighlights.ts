@@ -8,4 +8,4 @@
 /**
  * @nullable
  */
-export type SearchInterpretationNumbers = {[key: string]: number} | null;
+export type SearchResultMatchHighlights = {[key: string]: string} | null;

@@ -5,6 +5,7 @@
  * OpenAPI spec version: v4
  */
 import type { CatalogPerformanceNeighbor } from './catalogPerformanceNeighbor';
+import type { PopularityResource } from './popularityResource';
 
 export interface CatalogPerformanceRecording {
   /** @pattern ^track_[0-7][0-9a-hjkmnp-tv-z]{25}$ */
@@ -17,8 +18,5 @@ export interface CatalogPerformanceRecording {
   next?: CatalogPerformanceNeighbor;
   /** @nullable */
   link?: string | null;
-  /** @nullable */
-  source_plays_1y?: number | null;
-  /** @nullable */
-  source_days_with_plays?: number | null;
+  popularity?: PopularityResource;
 }
