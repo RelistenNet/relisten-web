@@ -1,4 +1,5 @@
 import { StarIcon } from 'lucide-react';
+import { Suspense } from 'react';
 import { sourceReviews } from '@/data/reviews';
 import type { Source, SourceReview } from '@/domain/types';
 import { numberFormat } from '@/lib/utils';
@@ -9,7 +10,31 @@ import { numberFormat } from '@/lib/utils';
 /** Reviews shown before "Show more". */
 const FIRST = 10;
 
-export default async function Reviews({ source }: { source: Source }) {
+/**
+ * The section and its heading render with the page, so a link to `#reviews`
+ * finds its target as soon as the navigation renders (timber scrolls to the
+ * fragment then, and to the top when nothing matches). The reviews stream in
+ * after the tracks: a busy tape has hundreds.
+ */
+export default function Reviews({ source }: { source: Source }) {
+  return (
+    <section aria-labelledby="reviews" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="reviews" className="mb-0 text-2xl font-semibold text-text-primary">
+          Reviews
+        </h2>
+        <Suspense fallback={null}>
+          <Summary source={source} />
+        </Suspense>
+      </div>
+      <Suspense fallback={null}>
+        <ReviewLists source={source} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function Summary({ source }: { source: Source }) {
   const reviews = await sourceReviews.get(source.id);
   if (reviews.length === 0) return null;
   const ratings = source.numRatings || source.numReviews;
@@ -18,41 +43,46 @@ export default async function Reviews({ source }: { source: Source }) {
   const fromName = from && (from.provider ?? (from.url ? new URL(from.url).hostname : undefined));
 
   return (
-    <section aria-labelledby="reviews" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="reviews" className="mb-0 text-2xl font-semibold text-text-primary">
-          Reviews
-        </h2>
-        <p className="mb-0 text-sm text-text-muted tabular-nums">
-          {source.avgRating > 0 && (
-            <>
-              <StarIcon
-                size={14}
-                className="mr-1 inline-block fill-current align-[-2px] text-amber-500"
-                aria-hidden
-              />
-              <span className="font-medium text-text-primary">{source.avgRating.toFixed(2)}</span>{' '}
-              average
-              {ratings ? ` of ${numberFormat.format(ratings)} ratings` : ''}
-              <span aria-hidden> · </span>
-            </>
-          )}
-          {numberFormat.format(reviews.length)} {reviews.length === 1 ? 'review' : 'reviews'}
-          {from?.url && fromName && (
-            <>
-              {' from '}
-              <a
-                href={from.url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-text-secondary underline-offset-2 hover:text-text-primary hover:underline"
-              >
-                {fromName}
-              </a>
-            </>
-          )}
-        </p>
-      </div>
+    <p className="mb-0 text-sm text-text-muted tabular-nums">
+      {source.avgRating > 0 && (
+        <>
+          <StarIcon
+            size={14}
+            className="mr-1 inline-block fill-current align-[-2px] text-amber-500"
+            aria-hidden
+          />
+          <span className="font-medium text-text-primary">{source.avgRating.toFixed(2)}</span>{' '}
+          average
+          {ratings ? ` of ${numberFormat.format(ratings)} ratings` : ''}
+          <span aria-hidden> · </span>
+        </>
+      )}
+      {numberFormat.format(reviews.length)} {reviews.length === 1 ? 'review' : 'reviews'}
+      {from?.url && fromName && (
+        <>
+          {' from '}
+          <a
+            href={from.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-text-secondary underline-offset-2 hover:text-text-primary hover:underline"
+          >
+            {fromName}
+          </a>
+        </>
+      )}
+    </p>
+  );
+}
+
+async function ReviewLists({ source }: { source: Source }) {
+  // Deduped with Summary's read by the resource.
+  const reviews = await sourceReviews.get(source.id);
+  if (reviews.length === 0) {
+    return <p className="mb-0 text-sm text-text-muted">No written reviews.</p>;
+  }
+  return (
+    <>
       <ReviewList reviews={reviews.slice(0, FIRST)} />
       {reviews.length > FIRST && (
         <details className="group">
@@ -62,7 +92,7 @@ export default async function Reviews({ source }: { source: Source }) {
           <ReviewList reviews={reviews.slice(FIRST)} />
         </details>
       )}
-    </section>
+    </>
   );
 }
 
