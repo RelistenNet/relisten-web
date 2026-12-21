@@ -6,14 +6,15 @@ The relisten-mobile app shipped collections first (commits e1f91eba, aba50daa, e
 
 ## URLs
 
-| Path                                   | Shows                                      |
-| -------------------------------------- | ------------------------------------------ |
-| `/collections/[collectionSlug]`        | the collection's years                     |
-| `/collections/[collectionSlug]/[year]` | that year's shows, each with its performer |
+| Path             | Shows                                      |
+| ---------------- | ------------------------------------------ |
+| `/[slug]`        | the collection's years                     |
+| `/[slug]/[year]` | that year's shows, each with its performer |
 
-- **A `/collections` prefix, not the artists' slug space.** The browse view puts `[artistSlug]` at the top level, so a collection slug there could clash with an artist's. Under the prefix, the static `collections` segment takes precedence over `[artistSlug]`.
-- **Looked up by slug.** URLs carry the slug. `GET /collections/by-slug/{slug}` (RelistenApi #184) returns the collection with its id. The artists, years and shows endpoints take that id.
-- **Real 404s.** An unknown slug, a year the collection has no shows in, or a year that isn't four digits is a 404 before the shell flushes (review lesson 13).
+- **The browse view shares the artists' slug space.** `/aadam-jacobs` browses a collection as `/grateful-dead` browses an artist. The first segment is still `[artistSlug]`. `loadBrowseSubject` (`src/features/browse/load.ts`) resolves it to an artist first, then a collection, else nothing (404). An artist wins a slug both have. None collide today.
+- **Resolved from cached lists.** The artist directory and the `collections` list (30 minutes) settle which a slug is, so an unknown slug (a bot's) costs no API call. The browse middleware lets a collection's slug through; its legacy `?source=` handling is for artists. The year and shows columns then read the collection by slug (`GET /collections/by-slug/{slug}`, RelistenApi #184) and its years and shows by id.
+- **`/collections/[slug]` is reserved** for a collection's explore page (its description, links, performers), which isn't built yet.
+- **Real 404s.** An unknown slug, a year the collection has no shows in, a malformed year, or a show URL under a collection (`/aadam-jacobs/2017/03/04`) is a 404 before the shell flushes (review lesson 13).
 - **A collection year's shows open in their performer's browse view** (`/[artistSlug]/[year]/[month]/[day]`), leaving the collection.
 
 ## Data
@@ -24,13 +25,11 @@ Shows carry only their performer's `artistId`. Pages join it to the artist direc
 
 ## The browse view
 
-The collection routes live in the `(browse)` group, so they render as columns like an artist's. The collection's layout renders the years column, the year's layout renders the shows column, and each page pads the remaining columns.
+The `[artistSlug]` layouts branch on `loadBrowseSubject`: for a collection, the years column is `CollectionYearsColumn` and the shows column `CollectionShowsColumn`. The Artists column lists the collections after the featured artists.
 
 Still to come (RE-112):
 
-- collections in the Artists column;
 - performer chips on a year's shows;
 - an All Performers list;
-- phone navigation. On phones, `MobileBrowseNav` counts URL segments to pick the visible column, and `/collections/x` is two segments, the same as an artist's year, so it shows the wrong column.
 
 Search results that open collections are RE-113.

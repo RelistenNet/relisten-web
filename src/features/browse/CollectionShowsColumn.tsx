@@ -15,7 +15,7 @@ import Tag from '@/ui/base/Tag';
 
 /**
  * A collection's shows in one year, each with its performer. A show links to
- * its performer's browse view (the collection's own show columns are RE-112's).
+ * its performer's browse view: a collection has no show columns of its own.
  */
 export default async function CollectionShowsColumn({
   collectionSlug,

@@ -41,9 +41,12 @@ const ArtistsSelectionTab = ({
   const primaryArtists = usePrimaryArtists();
 
   // An artist that isn't primary is an archive artist (or doesn't exist, in
-  // which case the tab doesn't matter), so this needs only the primary list.
+  // which case the tab doesn't matter), so this needs only the primary list. A
+  // collection's slug isn't an artist's: its row is on the primary tab.
   const isArchiveSlug = (slug: string | undefined) =>
-    !!slug && !primaryArtists.some((a) => a.slug === slug);
+    !!slug &&
+    !primaryArtists.some((a) => a.slug === slug) &&
+    !collections?.some((c) => c.slug === slug);
 
   const [tab, setTab] = useState<ArtistsTab>(() => (isArchiveSlug(artistSlug) ? 'all' : 'primary'));
   const [isPending, startTransition] = useTransition();

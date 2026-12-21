@@ -1,6 +1,7 @@
 import { deny, redirect, type MiddlewareContext } from '@timber-js/app/server';
 import { isLegacySourceParam, toSourceParam } from '@/lib/sourceParam';
 import { findArtistBySlug } from '@/data/artists';
+import { collections } from '@/data/collections';
 import { resolveLegacySource } from '@/data/legacy';
 
 export default async function middleware(ctx: MiddlewareContext): Promise<Response | void> {
@@ -11,9 +12,14 @@ export default async function middleware(ctx: MiddlewareContext): Promise<Respon
   const { artistSlug } = ctx.segmentParams;
   if (typeof artistSlug !== 'string') return;
 
-  // Served from the cached artist directory (see artistDirectory.ts).
+  // Served from the cached artist directory (see artistDirectory.ts). The slug
+  // can name a collection instead (docs/collections.md), from its cached list;
+  // nothing below applies to one.
   const artist = await findArtistBySlug(artistSlug);
-  if (!artist) deny(404);
+  if (!artist) {
+    if ((await collections.get()).some((c) => c.slug === artistSlug)) return;
+    deny(404);
+  }
 
   // Links shared before v4 carry an integer source id (or a v3 uuid). Point them
   // at the v4 id once, permanently; only these old links pay for the lookup.

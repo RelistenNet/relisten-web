@@ -21,7 +21,7 @@ export default async function CollectionYearsColumn({
       {years.map(({ year, showCount, artistCount }) => (
         <Row
           key={year}
-          href={href('/collections/[collectionSlug]/[year]', { collectionSlug, year })}
+          href={href('/[artistSlug]/[year]', { artistSlug: collectionSlug, year })}
           active={year === activeYear}
         >
           <div className="tabular-nums">{year}</div>

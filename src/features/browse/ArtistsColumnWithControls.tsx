@@ -313,10 +313,7 @@ function ArtistList({
     if (item.kind === 'collection') {
       const { slug, name, showCount, artistCount } = item.collection;
       return (
-        <Row
-          href={href('/collections/[collectionSlug]', { collectionSlug: slug })}
-          active={slug === currentCollection}
-        >
+        <Row href={href('/[artistSlug]', { artistSlug: slug })} active={slug === currentCollection}>
           <div>{name} Collection</div>
           <div className="min-w-[20%] text-right text-xs">
             <Count unit="show" value={showCount} />

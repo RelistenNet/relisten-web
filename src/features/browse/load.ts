@@ -3,6 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 import { deny, redirect } from '@timber-js/app/server';
 import { artistIdForSlug, findArtistBySlug, getArtistDirectory, years } from '@/data/artists';
+import { collections } from '@/data/collections';
 import { artistOnDate, randomShow, showByDate, yearShows } from '@/data/shows';
 import type { ShowDetail, ShowSummary, YearSummary } from '@/domain/types';
 import { songsProjection, tapeWithTrack } from '@/lib/showProjection';
@@ -19,6 +20,18 @@ import { trackHref, type TrackRoute } from '@/ui/shows/trackHref';
 export const loadArtists = cache(async () => (await getArtistDirectory()).artists);
 
 export const loadArtist = cache(findArtistBySlug);
+
+/**
+ * What a browse URL's first segment names: an artist, else a collection
+ * (docs/collections.md; an artist wins a slug both have), else nothing (a 404).
+ */
+export const loadBrowseSubject = cache(async (slug: string) => {
+  const artist = await loadArtist(slug);
+  if (artist) return { kind: 'artist' as const, artist };
+  // From the cached list, not by-slug: an unknown slug (a bot's) costs no API call.
+  const collection = (await collections.get()).find((c) => c.slug === slug);
+  return collection ? { kind: 'collection' as const, collection } : undefined;
+});
 
 /** An artist's display name; 404s for an unknown artist. */
 export const loadArtistName = cache(async (artistSlug: string): Promise<string> => {
