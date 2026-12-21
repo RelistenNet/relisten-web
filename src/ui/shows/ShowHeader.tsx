@@ -37,19 +37,19 @@ export default function ShowHeader({
       : undefined;
   const venueName = venue?.name && (
     <>
-      <MapPinIcon className="size-3.5 shrink-0 text-text-muted" aria-hidden />
+      <MapPinIcon className="size-4 shrink-0 text-text-muted" aria-hidden />
       <span className="truncate">{venue.name}</span>
     </>
   );
 
   return (
-    <div className="flex items-center gap-3 border-b border-hairline p-2">
+    <div className="flex items-center gap-4 border-b border-hairline p-3">
       {/* The art as a background over the box's color: an image that fails to load
           leaves the box, never a broken-image icon, and needs no script to notice. */}
       {show.id && (
         <div
           aria-hidden
-          className="size-16 shrink-0 rounded bg-surface-recessed bg-cover bg-center"
+          className="size-20 shrink-0 rounded-md bg-surface-recessed bg-cover bg-center"
           style={{
             backgroundImage: `url(${href(
               '/album-art/[showId].png',
@@ -59,31 +59,31 @@ export default function ShowHeader({
           }}
         />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {venueName &&
           (venueHref ? (
             <Link
               href={venueHref}
               title={venue.name}
-              className="flex min-w-0 items-center gap-1 self-start text-sm font-medium text-text-primary hover:underline"
+              className="flex min-w-0 items-center gap-1 self-start text-base font-medium text-text-primary hover:underline"
             >
               {venueName}
             </Link>
           ) : (
             <span
               title={venue.name}
-              className="flex min-w-0 items-center gap-1 text-sm font-medium text-text-primary"
+              className="flex min-w-0 items-center gap-1 text-base font-medium text-text-primary"
             >
               {venueName}
             </span>
           ))}
         {venue?.location && (
-          <div className="truncate text-xs text-text-muted">{venue.location}</div>
+          <div className="truncate text-sm text-text-muted">{venue.location}</div>
         )}
-        <div className="flex items-center gap-2 text-xxs text-text-muted tabular-nums">
+        <div className="flex items-center gap-2.5 text-xs text-text-muted tabular-nums">
           <RecordingBadge kind={recordingKind(tape.recordingType, tape)} />
           {!!tape.duration && (
-            <span className="text-xs text-text-primary">{durationToHHMMSS(tape.duration)}</span>
+            <span className="text-sm text-text-primary">{durationToHHMMSS(tape.duration)}</span>
           )}
           <PopularityBadge popularity={show.popularity} />
         </div>
