@@ -5,6 +5,7 @@ import cn from '@/lib/cn';
 import {
   RECORDING_KIND_LABEL,
   recordingLink,
+  plainText,
   recordingPreview,
   type RecordingLink,
 } from '@/lib/recordingNotes';
@@ -14,6 +15,7 @@ import { sortSources } from '@/lib/sortSources';
 import { createShowDate, durationToHHMMSS, simplePluralize } from '@/lib/utils';
 import Column from '@/ui/base/Column';
 import Tag from '@/ui/base/Tag';
+import ClampedValue from '@/ui/shows/ClampedValue';
 import { SelectedTapeProvider, TapeLink } from '@/ui/shows/TapeLink';
 import type { ShowDateProps } from '@/ui/shows/TrackList';
 
@@ -22,6 +24,13 @@ import type { ShowDateProps } from '@/ui/shows/TrackList';
 
 /** Values this long, or on several lines, clamp to two lines with a toggle for the rest. */
 const LONG_VALUE = 60;
+
+type Row = { label: string; value: string; full?: string };
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The values' column of the card's grid; the only column below 15rem. */
+const VALUE_COLUMN = 'col-start-2 @max-[15rem]:col-start-1';
 
 /** Labels shortened to keep the labels' column narrow. */
 const SHORT_LABEL: Record<string, string> = { Equipment: 'Equip.' };
@@ -98,6 +107,23 @@ function TapeCard({
 }) {
   const { kind, fields, excerpt } = recordingPreview(source);
   const issues = source.recording?.issues ?? [];
+  const notes = source.taperNotes && plainText(source.taperNotes);
+  // Issues and notes read as more credits, clamped like the rest. Notes preview
+  // their excerpt (the rig, up to the setlist) when the tape has no credits.
+  const rows: Row[] = [
+    ...fields.map(([label, value]): Row => ({ label, value })),
+    ...(issues.length
+      ? [
+          {
+            label: 'Issues',
+            value: issues
+              .map((i) => (i.kind ? `${capitalize(i.kind)}: ${i.description}` : i.description))
+              .join('\n'),
+          },
+        ]
+      : []),
+    ...(notes ? [{ label: 'Notes', value: excerpt ?? notes, full: notes }] : []),
+  ];
   const duration = durationToHHMMSS(source.duration);
   const kindLabel = kind ? RECORDING_KIND_LABEL[kind] : 'Recording';
 
@@ -119,13 +145,12 @@ function TapeCard({
           Below 15rem it's one column, and everything aligns left. */}
       <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 @max-[15rem]:grid-cols-1">
         <div className="flex justify-end @max-[15rem]:justify-start">
-          {kind && (
-            <Tag variant="neutral" className="ml-0">
-              <abbr title={kindLabel} className="no-underline">
-                {kind}
-              </abbr>
-            </Tag>
-          )}
+          {/* Every card has a badge, so the header reads the same without a type. */}
+          <Tag variant="neutral" className={cn('ml-0', !kind && 'text-foreground-muted')}>
+            <abbr title={kind ? kindLabel : 'Recording type unknown'} className="no-underline">
+              {kind ?? '?'}
+            </abbr>
+          </Tag>
         </div>
         <div className="flex min-w-0 items-center gap-x-3">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -163,10 +188,13 @@ function TapeCard({
           </div>
         </div>
 
-        {fields.length > 0 && (
+        {rows.length > 0 && (
           <dl className="col-span-full mt-1.5 grid grid-cols-subgrid items-start gap-y-1">
-            {fields.map(([label, value]) => {
-              const long = value.length > LONG_VALUE || value.includes('\n');
+            {rows.map(({ label, value, full }) => {
+              const long =
+                value.length > LONG_VALUE ||
+                value.includes('\n') ||
+                (full !== undefined && full !== value);
               return (
                 <Fragment key={label}>
                   {/* Right against the value beside it; left when stacked above it. */}
@@ -180,41 +208,19 @@ function TapeCard({
                     )}
                   </dt>
                   <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
-                    {long ? <ClampedValue value={value} /> : value}
+                    {long ? <ClampedValue value={value} full={full} /> : value}
                   </dd>
                 </Fragment>
               );
             })}
           </dl>
         )}
-      </div>
 
-      {excerpt && (
-        <p className="mt-1.5 line-clamp-5 wrap-anywhere whitespace-pre-line">{excerpt}</p>
-      )}
-
-      {/* Notes and Issues, then the tape's page at the right. An open toggle takes its own row below. */}
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3">
-        {source.taperNotes && (
-          <Disclosure summary="Notes">
-            <div className="wrap-anywhere whitespace-pre-wrap">{source.taperNotes}</div>
-          </Disclosure>
-        )}
-        {issues.length > 0 && (
-          <Disclosure summary={simplePluralize('Issue', issues.length)}>
-            <ul className="list-disc pl-4">
-              {issues.map((issue) => (
-                <li key={issue.description}>
-                  {issue.kind && (
-                    <span className="text-foreground-muted capitalize">{issue.kind}: </span>
-                  )}
-                  {issue.description}
-                </li>
-              ))}
-            </ul>
-          </Disclosure>
-        )}
-        <UpstreamLink {...recordingLink(source.links, source.upstreamIdentifier)} />
+        {/* The tape's page, in the values' column. */}
+        <UpstreamLink
+          {...recordingLink(source.links, source.upstreamIdentifier)}
+          className={cn(VALUE_COLUMN, 'mt-1.5')}
+        />
       </div>
     </article>
   );
@@ -239,7 +245,13 @@ const CHIP = `
 `;
 
 /** The tape's page upstream, by its identifier. Plain text when there's no page. */
-function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
+function UpstreamLink({
+  url,
+  name,
+  identifier,
+  label,
+  className,
+}: RecordingLink & { className?: string }) {
   const text = identifier || label;
   if (!text) return null;
   const tag = (
@@ -253,9 +265,9 @@ function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
     </>
   );
   return (
-    // The tag fills the rest of the line, however short its text (a zero basis,
-    // so it never wraps alone), and ends with an ellipsis when the text doesn't fit.
-    <div className="flex min-w-0 flex-1 basis-0 py-1">
+    // The tag fills its column, however short its text, and ends with an
+    // ellipsis when the text doesn't fit.
+    <div className={cn('flex min-w-0 py-1', className)}>
       {url ? (
         <a
           href={url}
@@ -273,36 +285,5 @@ function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
         </span>
       )}
     </div>
-  );
-}
-
-/** Two lines of a long value; the value itself toggles the rest. */
-function ClampedValue({ value }: { value: string }) {
-  return (
-    <details className={cn(ABOVE_CARD, 'group')}>
-      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <span className="line-clamp-2 group-open:line-clamp-none">{value}</span>
-        <span aria-hidden className="text-foreground-muted group-open:hidden hover:text-foreground">
-          More
-        </span>
-        <span
-          aria-hidden
-          className="hidden text-foreground-muted group-open:inline hover:text-foreground"
-        >
-          Less
-        </span>
-      </summary>
-    </details>
-  );
-}
-
-function Disclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
-  return (
-    <details className={cn(ABOVE_CARD, 'max-w-full open:order-last open:basis-full')}>
-      <summary className="cursor-pointer py-1 text-foreground-muted hover:text-foreground">
-        {summary}
-      </summary>
-      <div className="pb-1">{children}</div>
-    </details>
   );
 }

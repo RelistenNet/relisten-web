@@ -36,7 +36,7 @@ const present = (value?: string | null) => {
 };
 
 // Notes mix HTML, literal newlines and plain-text signal chains.
-const plainText = (input: string) =>
+export const plainText = (input: string) =>
   decodeEntities(
     input
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
