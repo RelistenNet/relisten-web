@@ -176,8 +176,13 @@ function TapeCard({
         <p className="mt-1.5 line-clamp-5 wrap-anywhere whitespace-pre-line">{excerpt}</p>
       )}
 
-      {/* The toggles, then the tape's page at the right. An open toggle takes its own row below. */}
+      {/* Notes and Issues, then the tape's page at the right. An open toggle takes its own row below. */}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3">
+        {source.taperNotes && (
+          <Disclosure summary="Notes">
+            <div className="wrap-anywhere whitespace-pre-wrap">{source.taperNotes}</div>
+          </Disclosure>
+        )}
         {issues.length > 0 && (
           <Disclosure summary={simplePluralize('Issue', issues.length)}>
             <ul className="list-disc pl-4">
@@ -190,11 +195,6 @@ function TapeCard({
                 </li>
               ))}
             </ul>
-          </Disclosure>
-        )}
-        {source.taperNotes && (
-          <Disclosure summary="Notes">
-            <div className="wrap-anywhere whitespace-pre-wrap">{source.taperNotes}</div>
           </Disclosure>
         )}
         <UpstreamLink {...recordingLink(source.links, source.upstreamIdentifier)} />
