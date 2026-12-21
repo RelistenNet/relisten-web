@@ -28,8 +28,6 @@ const LONG_VALUE = 60;
 
 type Row = { label: string; value: string };
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 /** The values' column of the card's grid; the only column below 15rem. */
 const VALUE_COLUMN = 'col-start-2 @max-[15rem]:col-start-1';
 
@@ -57,7 +55,8 @@ export default function TapesColumn({
   const sources = sortSources(show?.sources ?? []);
 
   return (
-    <Column heading="Sources" className="tapes-column" variant={variant}>
+    // `#sources`: the show header's "Tape 1 of 5" (on phones, the column is further down).
+    <Column id="sources" heading="Sources" className="tapes-column" variant={variant}>
       <SelectedTapeProvider ids={sources.map((s) => s.id)}>
         {sources.map((source, index) => {
           const cardHref =
@@ -118,7 +117,9 @@ function TapeCard({
           {
             label: 'Issues',
             value: issues
-              .map((i) => (i.kind ? `${capitalize(i.kind)}: ${i.description}` : i.description))
+              // Just the description: the kind (patch, defect) is for querying and
+              // stats, and usually repeats what the description says.
+              .map((i) => i.description)
               .join('\n'),
           },
         ]
