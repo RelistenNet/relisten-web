@@ -251,7 +251,14 @@ const PILL = `
  *
  * A show's also has Add to Playlist: the tape on screen, as one segment.
  */
-export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
+export function ShowQueueActions({
+  playlist = false,
+  compact = false,
+}: {
+  playlist?: boolean;
+  /** Play Show with its label, the rest as icons (a show header in the browse view's column). */
+  compact?: boolean;
+}) {
   const {
     label: queueLabel = '',
     items = [],
@@ -296,7 +303,8 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
       className={cn(
         PILL,
         'border-transparent bg-accent/15 hover:bg-accent/25',
-        playlist && 'max-sm:w-full max-sm:justify-center max-sm:py-2.5'
+        playlist && 'max-sm:w-full max-sm:justify-center max-sm:py-2.5',
+        compact && 'mr-1 px-2.5 py-1'
       )}
     >
       <PlayIcon className="size-4 text-accent" aria-hidden />
@@ -320,7 +328,12 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
     // A playlist's, on a phone: Play across its row, the icons on the next (its
     // wrapper sets them in the page's row of actions).
     <div
-      className={cn('flex flex-wrap items-center', playlist ? 'gap-1 max-sm:contents' : 'gap-2')}
+      className={cn(
+        'flex items-center',
+        // Compact: one row, the icons tight against Play.
+        compact ? 'flex-nowrap gap-0.5' : 'flex-wrap',
+        playlist ? 'gap-1 max-sm:contents' : !compact && 'gap-2'
+      )}
     >
       {/* Always the same wrapper, so the button keeps its identity (and its label
       animates) as it becomes current. */}
@@ -334,18 +347,19 @@ export function ShowQueueActions({ playlist = false }: { playlist?: boolean }) {
       <ShowQueuePill
         icon={ListStartIcon}
         text="Play Next"
-        iconOnly={playlist}
+        iconOnly={playlist || compact}
         onClick={() => playNext(items, playlistId)}
       />
       <ShowQueuePill
         icon={ListEndIcon}
         text="Add to Queue"
-        iconOnly={playlist}
+        iconOnly={playlist || compact}
         onClick={() => addToQueue(items, playlistId)}
       />
       {!playlist && (
         <AddToPlaylistButton
-          className={PILL}
+          className={compact ? cn(BUTTON, 'p-2 text-text-muted hover:text-text-primary') : PILL}
+          iconOnly={compact}
           defaultName={queueLabel}
           tracks={async () => ({ trackIds: items.map((i) => i.trackId) })}
         />

@@ -15,6 +15,12 @@ export const formatShowDate = (date: string) => {
   return parsed ? format(parsed, 'MMM d, yyyy') : date;
 };
 
+/** "Saturday, December 18, 1993": a show header's title. */
+export const formatShowDateLong = (date: string) => {
+  const parsed = completeShowDate(date);
+  return parsed ? format(parsed, 'EEEE, MMMM d, yyyy') : date;
+};
+
 export const timeAgo = (date: string) => {
   const parsed = completeShowDate(date);
   return parsed ? formatDistanceToNowStrict(parsed, { addSuffix: true }) : undefined;

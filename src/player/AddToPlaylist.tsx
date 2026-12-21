@@ -304,18 +304,21 @@ export function AddToPlaylistButton({
   tracks,
   defaultName,
   className,
+  iconOnly = false,
 }: {
   tracks: PlaylistTracks;
   defaultName: string;
   className?: string;
+  /** Just the icon, the text for screen readers and as its title. */
+  iconOnly?: boolean;
 }) {
   const { library, onOpenChange, filter, query } = usePicker();
   return (
     <MenuFilterProvider {...filter}>
       <MenuRoot onOpenChange={onOpenChange}>
-        <MenuTrigger className={className}>
+        <MenuTrigger className={className} title={iconOnly ? 'Add to Playlist' : undefined}>
           <ListPlusIcon className="size-4 text-text-muted" aria-hidden />
-          Add to Playlist
+          {iconOnly ? <span className="sr-only">Add to Playlist</span> : 'Add to Playlist'}
         </MenuTrigger>
         <MenuContent align="start">
           <PickerContents

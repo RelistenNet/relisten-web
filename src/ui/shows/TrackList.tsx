@@ -79,12 +79,15 @@ export const useSourceData = <S extends SortableSource>({
 const TrackList = ({
   playing,
   trackActions,
+  headerActions,
   onPlayTrack,
   ...props
 }: Props & {
   playing?: PlayingTrack | null;
   /** Per-track controls beside the row (a "⋯" menu); src/ui doesn't know what they do. */
   trackActions?: (track: SongsTrack, source: SongsSource) => ReactNode;
+  /** The header's controls for the selected tape (play, queue, share its show page), likewise. */
+  headerActions?: (source: SongsSource, showPageHref: string | undefined) => ReactNode;
   /**
    * A plain click on a track. The row still links to the track's page; call
    * `event.preventDefault()` to stay on this one.
@@ -96,12 +99,24 @@ const TrackList = ({
   ) => void;
 }) => {
   const [{ source: sourceId }] = sourceSearchParamsLoader.useQueryStates();
-  const { activeSourceObj, displayDate } = useSourceData({ ...props, source: sourceId });
+  const { activeSourceObj, displayDate, sourcesData } = useSourceData({
+    ...props,
+    source: sourceId,
+  });
   // Both are full v4 ids (`source_…`, `track_…`).
   const isActiveSourcePlaying = !!playing && activeSourceObj?.id === playing.sourceId;
   const adminTools = useAdminTools();
   const { artistSlug, year, month, day } = props;
   const show = artistSlug && year && month && day ? { artistSlug, year, month, day } : null;
+  // The show's own page, on this tape. Embeds stay on the show.
+  const showPageHref =
+    activeSourceObj && artistSlug && displayDate && (props.trackRoute ?? 'site') === 'site'
+      ? href(
+          '/artists/[artistSlug]/shows/[showDate]',
+          { artistSlug, showDate: displayDate },
+          sourceQuery(activeSourceObj.id)
+        )
+      : undefined;
 
   return (
     <Column
@@ -109,16 +124,7 @@ const TrackList = ({
         activeSourceObj ? (
           <ShowHeading
             label={`${removeLeadingZero(props.month)}/${removeLeadingZero(props.day)}/${props.year?.slice(2)}`}
-            // The show's own page, on this tape. Embeds stay on the show.
-            href={
-              artistSlug && displayDate && (props.trackRoute ?? 'site') === 'site'
-                ? href(
-                    '/artists/[artistSlug]/shows/[showDate]',
-                    { artistSlug, showDate: displayDate },
-                    sourceQuery(activeSourceObj.id)
-                  )
-                : undefined
-            }
+            href={showPageHref}
           />
         ) : (
           'Songs'
@@ -130,7 +136,10 @@ const TrackList = ({
           show={props.show}
           artistSlug={artistSlug}
           tape={activeSourceObj}
+          tapeNumber={sourcesData.indexOf(activeSourceObj) + 1}
+          tapeCount={sourcesData.length}
           linkVenue={(props.trackRoute ?? 'site') === 'site'}
+          actions={headerActions?.(activeSourceObj, showPageHref)}
         />
       )}
       {activeSourceObj &&

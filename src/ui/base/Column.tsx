@@ -5,6 +5,8 @@ import React from 'react';
 import Flex from './Flex';
 
 type ColumnProps = {
+  /** For links to the column (`#sources`). */
+  id?: string;
   /** See columnHeading. */
   heading?: React.ReactNode;
   children?: React.ReactNode;
@@ -20,9 +22,10 @@ type ColumnProps = {
 export const columnHeading = (heading: React.ReactNode) =>
   typeof heading === 'string' ? heading.trim().replaceAll('-', ' ') : heading;
 
-const Column = ({ className, heading, children, variant = 'column' }: ColumnProps) => {
+const Column = ({ id, className, heading, children, variant = 'column' }: ColumnProps) => {
   return (
     <Flex
+      id={id}
       className={cn(
         'relisten-column flex-1 break-words',
         variant === 'column' && 'bg-surface',
