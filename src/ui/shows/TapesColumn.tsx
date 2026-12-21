@@ -173,31 +173,29 @@ function TapeCard({
         <p className="mt-1.5 line-clamp-5 wrap-anywhere whitespace-pre-line">{excerpt}</p>
       )}
 
-      <UpstreamLink {...recordingLink(source.links, source.upstreamIdentifier)} />
-
-      {(issues.length > 0 || source.taperNotes) && (
-        <div className="mt-1 flex flex-col items-start">
-          {issues.length > 0 && (
-            <Disclosure summary={simplePluralize('Issue', issues.length)}>
-              <ul className="list-disc pl-4">
-                {issues.map((issue) => (
-                  <li key={issue.description}>
-                    {issue.kind && (
-                      <span className="text-foreground-muted capitalize">{issue.kind}: </span>
-                    )}
-                    {issue.description}
-                  </li>
-                ))}
-              </ul>
-            </Disclosure>
-          )}
-          {source.taperNotes && (
-            <Disclosure summary="Notes">
-              <div className="wrap-anywhere whitespace-pre-wrap">{source.taperNotes}</div>
-            </Disclosure>
-          )}
-        </div>
-      )}
+      {/* The toggles, then the tape's page at the right. An open toggle takes its own row below. */}
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3">
+        {issues.length > 0 && (
+          <Disclosure summary={simplePluralize('Issue', issues.length)}>
+            <ul className="list-disc pl-4">
+              {issues.map((issue) => (
+                <li key={issue.description}>
+                  {issue.kind && (
+                    <span className="text-foreground-muted capitalize">{issue.kind}: </span>
+                  )}
+                  {issue.description}
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        )}
+        {source.taperNotes && (
+          <Disclosure summary="Notes">
+            <div className="wrap-anywhere whitespace-pre-wrap">{source.taperNotes}</div>
+          </Disclosure>
+        )}
+        <UpstreamLink {...recordingLink(source.links, source.upstreamIdentifier)} />
+      </div>
     </article>
   );
 }
@@ -215,29 +213,45 @@ function Rating({ source, from }: { source: TapesSource; from?: string }) {
 
 /** The identifier as a tag, like the show header's venue. */
 const CHIP = `
-  mt-1.5 flex w-fit max-w-full items-center gap-1 rounded bg-text-primary/5 px-1.5 py-1 text-xxs
+  flex max-w-full min-w-0 items-center gap-1 rounded bg-text-primary/5 px-1.5 py-1 text-xxs
   text-text-primary transition-colors
 `;
 
 /** The tape's page upstream, by its identifier. Plain text when there's no page. */
 function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
-  // Break only between the identifier's parts, keeping the file format with the last one.
-  const text = identifier ? identifier.replace(/\.(?=[^.]*\.)/g, '.\u200b') : label;
+  const text = identifier || label;
   if (!text) return null;
-  if (!url) return <span className={cn(CHIP, 'text-foreground-muted')}>{text}</span>;
+  const tag = (
+    <>
+      <span className="truncate">{text}</span>
+      {url && (
+        <span aria-hidden className="text-foreground-muted">
+          ↗
+        </span>
+      )}
+    </>
+  );
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={[name ? `View on ${name}` : label, identifier].filter(Boolean).join(', ')}
-      className={cn(ABOVE_CARD, CHIP, 'hover:bg-text-primary/10')}
-    >
-      <span className="min-w-0 wrap-anywhere">{text}</span>
-      <span aria-hidden className="text-foreground-muted">
-        ↗
-      </span>
-    </a>
+    // Takes the rest of the line (a zero basis, so it never wraps alone) and
+    // ends the tag with an ellipsis when it doesn't fit.
+    <div className="flex min-w-0 flex-1 basis-0 justify-end py-1">
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={text}
+          aria-label={[name ? `View on ${name}` : label, identifier].filter(Boolean).join(', ')}
+          className={cn(ABOVE_CARD, CHIP, 'hover:bg-text-primary/10')}
+        >
+          {tag}
+        </a>
+      ) : (
+        <span title={text} className={cn(CHIP, 'text-foreground-muted')}>
+          {tag}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -263,7 +277,7 @@ function ClampedValue({ value }: { value: string }) {
 
 function Disclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
   return (
-    <details className={cn(ABOVE_CARD, 'max-w-full open:w-full')}>
+    <details className={cn(ABOVE_CARD, 'max-w-full open:order-last open:basis-full')}>
       <summary className="cursor-pointer py-1 text-foreground-muted hover:text-foreground">
         {summary}
       </summary>
