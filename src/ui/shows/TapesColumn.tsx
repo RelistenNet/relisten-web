@@ -153,7 +153,15 @@ function TapeCard({
             const long = value.length > LONG_VALUE || value.includes('\n');
             return (
               <Fragment key={label}>
-                <dt className={cn('text-foreground-muted', long && 'col-span-full')}>{label}</dt>
+                <dt
+                  className={cn(
+                    // Right against the value beside it; left when stacked above it.
+                    'text-right text-foreground-muted @max-[15rem]:text-left',
+                    long && 'col-span-full text-left'
+                  )}
+                >
+                  {label}
+                </dt>
                 <dd className={cn('min-w-0 wrap-anywhere', long && 'col-span-full')}>{value}</dd>
               </Fragment>
             );
