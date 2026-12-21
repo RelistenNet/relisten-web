@@ -93,7 +93,8 @@ export function recordingPreview(source: PreviewFields): RecordingPreview {
   const { recording } = source;
   const fields: RecordingPreview['fields'] = [];
   const add = (label: string, value?: string) => {
-    const shown = present(value);
+    // Upstream credits can carry HTML (`<b>flac16/48</b> Source Info: …`).
+    const shown = present(value && plainText(value));
     if (shown) fields.push([label, shown]);
   };
   // Equipment and placement often repeat part of the published source chain.

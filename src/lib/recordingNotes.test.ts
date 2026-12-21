@@ -51,6 +51,12 @@ describe('recordingPreview', () => {
     ).toEqual([['Equipment', "Shure 57's, DFC"]]);
   });
 
+  it('reads HTML in a credit as text', () => {
+    expect(recordingPreview({ source: '<b/>flac16/48 </b> FOB &gt; DAT' }).fields).toEqual([
+      ['Source', 'flac16/48  FOB > DAT'],
+    ]);
+  });
+
   it('drops credits upstream filled in as unknown', () => {
     expect(recordingPreview({ taper: 'Unknown', lineage: 'DAT > CD' }).fields).toEqual([
       ['Lineage', 'DAT > CD'],

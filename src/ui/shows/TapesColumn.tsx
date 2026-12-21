@@ -20,8 +20,8 @@ import type { ShowDateProps } from '@/ui/shows/TrackList';
 // A show's tapes, one card each. Rendered on the server; only the link that
 // selects a tape (TapeLink) runs on the client.
 
-/** Values this long, or on several lines, take the card's full width under their label. */
-const LONG_VALUE = 100;
+/** Values this long, or on several lines, clamp to three lines with a toggle for the rest. */
+const LONG_VALUE = 90;
 
 /** The card's links and disclosures sit above the link that covers the card. */
 const ABOVE_CARD = 'relative z-10';
@@ -158,16 +158,11 @@ function TapeCard({
             const long = value.length > LONG_VALUE || value.includes('\n');
             return (
               <Fragment key={label}>
-                <dt
-                  className={cn(
-                    // Right against the value beside it; left when stacked above it.
-                    'text-right text-foreground-muted @max-[15rem]:text-left',
-                    long && 'col-span-full text-left'
-                  )}
-                >
-                  {label}
-                </dt>
-                <dd className={cn('min-w-0 wrap-anywhere', long && 'col-span-full')}>{value}</dd>
+                {/* Right against the value beside it; left when stacked above it. */}
+                <dt className="text-right text-foreground-muted @max-[15rem]:text-left">{label}</dt>
+                <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
+                  {long ? <ClampedValue value={value} /> : value}
+                </dd>
               </Fragment>
             );
           })}
@@ -243,6 +238,26 @@ function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
         ↗
       </span>
     </a>
+  );
+}
+
+/** Three lines of a long value; the value itself toggles the rest. */
+function ClampedValue({ value }: { value: string }) {
+  return (
+    <details className={cn(ABOVE_CARD, 'group')}>
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span className="line-clamp-3 group-open:line-clamp-none">{value}</span>
+        <span aria-hidden className="text-foreground-muted group-open:hidden hover:text-foreground">
+          More
+        </span>
+        <span
+          aria-hidden
+          className="hidden text-foreground-muted group-open:inline hover:text-foreground"
+        >
+          Less
+        </span>
+      </summary>
+    </details>
   );
 }
 
