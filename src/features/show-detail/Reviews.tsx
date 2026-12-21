@@ -14,20 +14,23 @@ const FIRST = 10;
  * The section and its heading render with the page, so a link to `#reviews`
  * finds its target as soon as the navigation renders (timber scrolls to the
  * fragment then, and to the top when nothing matches). The reviews stream in
- * after the tracks: a busy tape has hundreds.
+ * after the tracks (a busy tape has hundreds), and their fallback holds a
+ * screen of height so that scroll can reach the heading.
  */
 export default function Reviews({ source }: { source: Source }) {
   return (
     <section aria-labelledby="reviews" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="reviews" className="mb-0 text-2xl font-semibold text-text-primary">
+        <h2 id="reviews" className="mb-0 scroll-mt-4 text-2xl font-semibold text-text-primary">
           Reviews
         </h2>
         <Suspense fallback={null}>
           <Summary source={source} />
         </Suspense>
       </div>
-      <Suspense fallback={null}>
+      {/* A screen of room while the reviews load, so a jump to #reviews can bring
+          the heading to the top before there's anything under it. */}
+      <Suspense fallback={<div aria-hidden className="min-h-svh" />}>
         <ReviewLists source={source} />
       </Suspense>
     </section>
