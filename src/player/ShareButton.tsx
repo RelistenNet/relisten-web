@@ -3,7 +3,6 @@
 import { Share2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { TOASTER_ID } from './toasts';
-import cn from '@/lib/cn';
 import Tooltip from '@/ui/base/Tooltip';
 
 /**
@@ -17,6 +16,7 @@ export default function ShareButton({
 }: {
   href: string;
   title: string;
+  /** On its wrapper: its place in a row. */
   className?: string;
 }) {
   const share = async () => {
@@ -34,19 +34,16 @@ export default function ShareButton({
     }
   };
   return (
-    <Tooltip content="Share" align="top">
+    <Tooltip content="Share" align="top" className={className}>
       <button
         type="button"
         onClick={share}
         aria-label={`Share ${title}`}
-        className={cn(
-          `
-            inline-flex rounded-full p-2 text-text-muted hover:bg-surface-hover
-            hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2
-            focus-visible:outline-accent
-          `,
-          className
-        )}
+        className="
+          inline-flex rounded-full p-2 text-text-muted hover:bg-surface-hover
+          hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2
+          focus-visible:outline-accent
+        "
       >
         <Share2Icon className="size-4.5" aria-hidden />
       </button>

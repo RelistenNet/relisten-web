@@ -15,10 +15,10 @@ export const formatShowDate = (date: string) => {
   return parsed ? format(parsed, 'MMM d, yyyy') : date;
 };
 
-/** "Saturday, December 18, 1993": a show header's title. */
-export const formatShowDateLong = (date: string) => {
+/** "Sat, Dec 18, 1993": a show header's title, with the weekday. */
+export const formatShowDateWithDay = (date: string) => {
   const parsed = completeShowDate(date);
-  return parsed ? format(parsed, 'EEEE, MMMM d, yyyy') : date;
+  return parsed ? format(parsed, 'EEE, MMM d, yyyy') : date;
 };
 
 export const timeAgo = (date: string) => {

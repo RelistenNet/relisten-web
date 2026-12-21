@@ -71,7 +71,12 @@ export default function PlayingTrackList({
       >
         <ShowQueueActions compact />
         {showPageHref && (
-          <ShareButton href={showPageHref} title={showLabel(artistName, show.date)} />
+          // After the header's listens, at the end of its row.
+          <ShareButton
+            href={showPageHref}
+            title={showLabel(artistName, show.date)}
+            className="order-last"
+          />
         )}
       </SongQueueProvider>
     ) : null;
