@@ -4,26 +4,32 @@
  * Relisten catalog
  * OpenAPI spec version: v4
  */
-import type { SearchDocument } from './searchDocument';
-import type { SearchInterpretation } from './searchInterpretation';
+import type { SearchAvailability } from './searchAvailability';
+import type { SearchCollection } from './searchCollection';
+import type { SearchReadings } from './searchReadings';
+import type { SearchResponseCountLowerBounds } from './searchResponseCountLowerBounds';
 import type { SearchResponseCounts } from './searchResponseCounts';
-import type { SearchSections } from './searchSections';
+import type { SearchResult } from './searchResult';
 
 export interface SearchResponse {
   /** @nullable */
+  results?: SearchResult[] | null;
+  /** @nullable */
   q?: string | null;
   /** @nullable */
-  requestId?: string | null;
-  interpretation?: SearchInterpretation;
+  request_id?: string | null;
   /** @nullable */
-  availability?: string | null;
+  scope?: string | null;
+  availability?: SearchAvailability;
   /** @nullable */
   counts?: SearchResponseCounts;
+  readings?: SearchReadings;
   /** @nullable */
-  top?: SearchDocument[] | null;
-  sections?: SearchSections;
+  next_page?: number | null;
   /** @nullable */
-  results?: SearchDocument[] | null;
+  more_scopes?: string[] | null;
   /** @nullable */
-  page?: number | null;
+  collections?: SearchCollection[] | null;
+  /** @nullable */
+  count_lower_bounds?: SearchResponseCountLowerBounds;
 }

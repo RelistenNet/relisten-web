@@ -7,6 +7,12 @@
 import type { TrackNormalizationResource } from './trackNormalizationResource';
 
 export interface TrackResource {
+  /** @nullable */
+  short_id: string | null;
+  /** @nullable */
+  upstream_slug: string | null;
+  /** @nullable */
+  normalized_slug: string | null;
   /** @pattern ^track_[0-7][0-9a-hjkmnp-tv-z]{25}$ */
   id: string;
   /** @pattern ^source_[0-7][0-9a-hjkmnp-tv-z]{25}$ */

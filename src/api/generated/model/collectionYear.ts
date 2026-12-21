@@ -5,6 +5,8 @@
  * OpenAPI spec version: v4
  */
 
-export type GetApiV4SearchPerformanceParams = {
-  key?: string;
-};
+export interface CollectionYear {
+  year?: number;
+  show_count?: number;
+  artist_count?: number;
+}

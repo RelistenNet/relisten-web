@@ -8,4 +8,4 @@
 /**
  * @nullable
  */
-export type SearchDocumentHighlights = {[key: string]: string} | null;
+export type SearchResponseCountLowerBounds = {[key: string]: number} | null;

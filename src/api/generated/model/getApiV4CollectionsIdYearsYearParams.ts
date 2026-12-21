@@ -5,7 +5,7 @@
  * OpenAPI spec version: v4
  */
 
-/**
- * @nullable
- */
-export type SearchInterpretationNumbers = {[key: string]: number} | null;
+export type GetApiV4CollectionsIdYearsYearParams = {
+  performer?: string;
+  sort?: string;
+};

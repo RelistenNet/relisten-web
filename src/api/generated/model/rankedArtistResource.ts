@@ -5,6 +5,7 @@
  * OpenAPI spec version: v4
  */
 import type { ArtistProviderResource } from './artistProviderResource';
+import type { ArtistVisibility } from './artistVisibility';
 import type { RankedArtistResourcePopularity } from './rankedArtistResourcePopularity';
 
 export interface RankedArtistResource {
@@ -20,6 +21,7 @@ export interface RankedArtistResource {
   /** @nullable */
   musicbrainz_id: string | null;
   featured: number;
+  visibility: ArtistVisibility;
   show_count: number;
   source_count: number;
   /** @nullable */
