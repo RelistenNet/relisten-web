@@ -59,33 +59,37 @@ export default function ShowHeader({
           }}
         />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {venueName &&
-          (venueHref ? (
-            <Link
-              href={venueHref}
-              title={venue.name}
-              className="flex min-w-0 items-center gap-1 self-start text-base font-medium text-text-primary hover:underline"
-            >
-              {venueName}
-            </Link>
-          ) : (
-            <span
-              title={venue.name}
-              className="flex min-w-0 items-center gap-1 text-base font-medium text-text-primary"
-            >
-              {venueName}
-            </span>
-          ))}
-        {venue?.location && (
-          <div className="truncate text-sm text-text-muted">{venue.location}</div>
-        )}
+      {/* Two groups, edged to the art: where it was at its top, this tape at its bottom. */}
+      <div className="flex min-h-20 min-w-0 flex-1 flex-col justify-between gap-2 self-stretch">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {venueName &&
+            (venueHref ? (
+              <Link
+                href={venueHref}
+                title={venue.name}
+                className="flex min-w-0 items-center gap-1 self-start text-base font-medium text-text-primary hover:underline"
+              >
+                {venueName}
+              </Link>
+            ) : (
+              <span
+                title={venue.name}
+                className="flex min-w-0 items-center gap-1 text-base font-medium text-text-primary"
+              >
+                {venueName}
+              </span>
+            ))}
+          {venue?.location && (
+            // Under the venue's name, past its pin.
+            <div className="truncate pl-5 text-sm text-text-muted">{venue.location}</div>
+          )}
+        </div>
         <div className="flex items-center gap-2.5 text-xs text-text-muted tabular-nums">
           <RecordingBadge kind={recordingKind(tape.recordingType, tape)} />
           {!!tape.duration && (
             <span className="text-sm text-text-primary">{durationToHHMMSS(tape.duration)}</span>
           )}
-          <PopularityBadge popularity={show.popularity} />
+          <PopularityBadge popularity={show.popularity} className="ml-auto" />
         </div>
       </div>
     </div>
