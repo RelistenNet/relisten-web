@@ -2,6 +2,8 @@
 
 import type { MouseEvent } from 'react';
 import { usePathname } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
+import { collectionShowQuery } from '@/lib/searchParams/collectionShowSearchParam';
 import type { SongsShow, SongsSource, SongsTrack } from '@/lib/showProjection';
 import TrackList, { type PlayingTrack, type Props } from '@/ui/shows/TrackList';
 import { showPageRoute } from '@/ui/shows/trackHref';
@@ -26,8 +28,18 @@ import QueueMenu from './QueueMenu';
  */
 export default function PlayingTrackList({
   artistName,
+  inCollection,
   ...props
-}: Props & { show?: SongsShow; artistName: string }) {
+}: Props & {
+  show?: SongsShow;
+  artistName: string;
+  /**
+   * A collection's show (/aadam-jacobs/2017/01/21): its URL doesn't name the
+   * performer, so playback can't follow it to a track page. A click plays and
+   * stays here, and a track's link is this show, on its tape.
+   */
+  inCollection?: { slug: string; showId?: string };
+}) {
   const current = useCurrentItem();
   const statuses = useTrackStatuses();
   const playing: PlayingTrack | null = current
@@ -96,12 +108,24 @@ export default function PlayingTrackList({
     });
     // The same check followPlayback makes, so a click stays here only where
     // the URL will follow it.
-    if (showPageRoute(pathname, artistSlug, show.date)) event.preventDefault();
+    if (inCollection || showPageRoute(pathname, artistSlug, show.date)) event.preventDefault();
   };
+
+  const { year, month, day } = props;
+  const trackHrefFor =
+    inCollection && year && month && day
+      ? (_track: SongsTrack, source: SongsSource) =>
+          href(
+            '/[artistSlug]/[year]/[month]/[day]',
+            { artistSlug: inCollection.slug, year, month, day },
+            collectionShowQuery({ show: inCollection.showId, source: source.id })
+          )
+      : undefined;
 
   return (
     <TrackList
       {...props}
+      trackHrefFor={trackHrefFor}
       playing={playing}
       trackActions={canQueue ? trackActions : undefined}
       headerActions={canQueue ? headerActions : undefined}

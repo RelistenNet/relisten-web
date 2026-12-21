@@ -80,12 +80,15 @@ const TrackList = ({
   playing,
   trackActions,
   headerActions,
+  trackHrefFor,
   onPlayTrack,
   ...props
 }: Props & {
   playing?: PlayingTrack | null;
   /** Per-track controls beside the row (a "⋯" menu); src/ui doesn't know what they do. */
   trackActions?: (track: SongsTrack, source: SongsSource) => ReactNode;
+  /** A track row's link, in place of its track page (a collection's show links back to itself). */
+  trackHrefFor?: (track: SongsTrack, source: SongsSource) => string;
   /** The header's controls for the selected tape (play, queue, share its show page), likewise. */
   headerActions?: (source: SongsSource, showPageHref: string | undefined) => ReactNode;
   /**
@@ -180,13 +183,15 @@ const TrackList = ({
                     <Row
                       key={track.id}
                       href={
-                        show && track.slug
-                          ? trackHref(
-                              props.trackRoute ?? 'site',
-                              { ...show, songSlug: track.slug },
-                              sourceQuery(activeSourceObj.id)
-                            )
-                          : undefined
+                        trackHrefFor
+                          ? trackHrefFor(track, activeSourceObj)
+                          : show && track.slug
+                            ? trackHref(
+                                props.trackRoute ?? 'site',
+                                { ...show, songSlug: track.slug },
+                                sourceQuery(activeSourceObj.id)
+                              )
+                            : undefined
                       }
                       active={trackIsActive}
                       onActivate={

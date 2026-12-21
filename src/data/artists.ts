@@ -1,9 +1,10 @@
 import 'server-only';
 
 import { deny } from '@timber-js/app/server';
-import { unwrap } from '@/api/fetcher';
+import { RelistenApiError, unwrap } from '@/api/fetcher';
 import {
   getApiV4Artists,
+  getApiV4ArtistsArtistId,
   getApiV4ArtistsArtistIdSongs,
   getApiV4ArtistsArtistIdVenues,
   getApiV4ArtistsArtistIdYears,
@@ -42,6 +43,26 @@ const directory = defineResource({
 });
 
 export const getArtistDirectory = () => directory.get();
+
+/**
+ * One artist by id, including the search-only ones the directory leaves out (a
+ * collection's performers; see RE-117). Missing is RelistenApiError, as for any resource.
+ */
+export const artistById = defineResource({
+  name: 'artist',
+  ttl: 30 * MINUTES,
+  load: (artistId: string) => unwrap(getApiV4ArtistsArtistId(artistId)),
+  slim: (a): Artist => {
+    const artist = toArtist(a);
+    if (!artist) throw new RelistenApiError(404);
+    return artist;
+  },
+});
+
+/** An artist by id: from the directory, else the API (a search-only one). */
+export async function findArtistById(artistId: string): Promise<Artist> {
+  return (await getArtistDirectory()).byId.get(artistId) ?? artistById.get(artistId);
+}
 
 /** The artist for a URL slug, or undefined. */
 export async function findArtistBySlug(slug: string | undefined): Promise<Artist | undefined> {
