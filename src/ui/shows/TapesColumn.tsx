@@ -216,27 +216,29 @@ function Rating({ source, from }: { source: TapesSource; from?: string }) {
 }
 
 /** The tape's page upstream, by its identifier. Plain text when there's no page. */
+/** The identifier as a tag, like the show header's venue. */
+const CHIP = `
+  mt-1.5 flex w-fit max-w-full items-center gap-1 rounded bg-text-primary/5 px-1.5 py-1 text-xxs
+  text-text-primary transition-colors
+`;
+
 function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
   // Break only between the identifier's parts, keeping the file format with the last one.
   const text = identifier ? identifier.replace(/\.(?=[^.]*\.)/g, '.\u200b') : label;
   if (!text) return null;
-  if (!url) return <p className="mt-1.5 wrap-anywhere text-foreground-muted">{text}</p>;
+  if (!url) return <span className={cn(CHIP, 'text-foreground-muted')}>{text}</span>;
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={[name ? `View on ${name}` : label, identifier].filter(Boolean).join(', ')}
-      className={cn(
-        ABOVE_CARD,
-        `
-          mt-1.5 inline-block wrap-anywhere text-foreground-muted
-          after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:underline
-        `
-      )}
+      className={cn(ABOVE_CARD, CHIP, 'hover:bg-text-primary/10')}
     >
-      {text}
-      {'\u00a0↗'}
+      <span className="min-w-0 wrap-anywhere">{text}</span>
+      <span aria-hidden className="text-foreground-muted">
+        ↗
+      </span>
     </a>
   );
 }
