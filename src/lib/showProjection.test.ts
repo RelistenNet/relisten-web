@@ -51,10 +51,10 @@ describe('songsProjection', () => {
 });
 
 describe('tapesProjection', () => {
-  it('has no tracks or links', () => {
+  it("has no tracks, and only the tape's own upstream link", () => {
     for (const s of tapes.sources) {
       expect(s).not.toHaveProperty('sets');
-      expect(s).not.toHaveProperty('links');
+      expect(s.links.every((l) => l.forSource)).toBe(true);
     }
   });
 });

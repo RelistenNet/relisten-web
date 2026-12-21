@@ -43,6 +43,7 @@ export type TapesSource = SortableSource &
     | 'taperNotes'
     | 'recordingType'
     | 'recording'
+    | 'links'
   >;
 
 export type TapesShow = { sources: TapesSource[] };
@@ -114,5 +115,7 @@ export const tapesProjection = (show: ShowDetail): TapesShow => ({
     taperNotes: s.taperNotes,
     recordingType: s.recordingType,
     recording: s.recording,
+    // The card links only to the tape's own page upstream.
+    links: s.links.filter((l) => l.forSource),
   })),
 });

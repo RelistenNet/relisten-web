@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordingKind, recordingPreview } from './recordingNotes';
+import { recordingKind, recordingLink, recordingPreview } from './recordingNotes';
 
 describe('recordingKind', () => {
   it.each([
@@ -94,5 +94,37 @@ describe('recordingPreview', () => {
   it('keeps the first five lines of a long rig', () => {
     const taperNotes = Array.from({ length: 8 }, (_, i) => `Source: line ${i}`).join('\n');
     expect(recordingPreview({ taperNotes }).excerpt?.split('\n')).toHaveLength(5);
+  });
+});
+
+describe('recordingLink', () => {
+  it('names Archive.org and shows the identifier', () => {
+    const url = 'https://archive.org/details/tape';
+    expect(
+      recordingLink(
+        [
+          { provider: 'archive.org', url, label: 'View on archive.org', forSource: true },
+          { provider: 'phish.net', url: 'https://phish.net/setlists/', forReviews: true },
+        ],
+        'tape'
+      )
+    ).toEqual({ url, name: 'Archive.org', identifier: 'tape', label: 'tape' });
+  });
+
+  it("uses phish.in's label instead of its internal id", () => {
+    const url = 'https://phish.in/2025-12-31';
+    expect(recordingLink([{ url, label: 'View on phish.in', forSource: true }], '12345')).toEqual({
+      url,
+      name: 'Phish.in',
+      identifier: undefined,
+      label: 'View on phish.in',
+    });
+  });
+
+  it('keeps the identifier without a link', () => {
+    expect(recordingLink([], 'gd77.sbd.shnf')).toMatchObject({
+      url: undefined,
+      identifier: 'gd77.sbd.shnf',
+    });
   });
 });

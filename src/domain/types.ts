@@ -124,7 +124,11 @@ export type RecordingDetails = {
   equipment?: string;
   micPosition?: string;
   mix?: string;
+  /** Patches, defects and gaps noted for the tape. */
+  issues?: RecordingIssue[];
 };
+
+export type RecordingIssue = { kind?: string; description: string };
 
 export type SourceLink = {
   url?: string;
@@ -133,6 +137,8 @@ export type SourceLink = {
   provider?: string;
   /** Where the tape's reviews (and ratings) were imported from. Set only when true. */
   forReviews?: true;
+  /** The tape's own page upstream (archive.org, phish.in). Set only when true. */
+  forSource?: true;
 };
 
 /** A listener's review of one tape, imported from its upstream archive. */

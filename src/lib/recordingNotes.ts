@@ -2,7 +2,7 @@
 // labeled credits and signal chain, and an excerpt of the notes when the
 // catalog has none of those. Ported from relisten-mobile's recording_notes.ts.
 
-import type { RecordingDetails, RecordingType, Source } from '@/domain/types';
+import type { RecordingDetails, RecordingType, Source, SourceLink } from '@/domain/types';
 import { decodeEntities } from '@/lib/htmlEntities';
 
 export type RecordingKind = 'SBD' | 'AUD' | 'Matrix' | 'FM';
@@ -116,5 +116,33 @@ export function recordingPreview(source: PreviewFields): RecordingPreview {
     kind: recordingKind(source.recordingType, source),
     fields,
     excerpt: fields.length ? undefined : notesExcerpt(source.taperNotes),
+  };
+}
+
+const PROVIDER_NAME: Record<string, string> = {
+  'archive.org': 'Archive.org',
+  'phish.in': 'Phish.in',
+};
+
+export type RecordingLink = {
+  url?: string;
+  /** The site's name, for "View on …". */
+  name?: string;
+  /** The tape's upstream identifier, shown as the link's text. Phish.in's are internal. */
+  identifier?: string;
+  /** The link's text when there is no identifier. */
+  label?: string;
+};
+
+/** Where the tape itself lives upstream, and what to call it. */
+export function recordingLink(links: SourceLink[], upstreamIdentifier?: string): RecordingLink {
+  const link = links.find((l) => l.forSource);
+  const provider = link?.provider ?? link?.url?.match(/^https?:\/\/(?:www\.)?([^/]+)/i)?.[1];
+  const identifier = provider === 'phish.in' ? undefined : present(upstreamIdentifier);
+  return {
+    url: link?.url,
+    name: provider && (PROVIDER_NAME[provider] ?? provider),
+    identifier,
+    label: identifier || link?.label || link?.url,
   };
 }

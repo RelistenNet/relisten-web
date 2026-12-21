@@ -161,6 +161,7 @@ describe('toShowDetail', () => {
         label: 'View on archive.org',
         provider: 'archive.org',
         forReviews: true,
+        forSource: true,
       },
     ]);
   });

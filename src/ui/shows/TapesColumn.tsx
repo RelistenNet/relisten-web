@@ -1,149 +1,245 @@
-'use client';
-
+import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
-import React from 'react';
+import { Fragment } from 'react';
 import cn from '@/lib/cn';
-
-import { durationToHHMMSS, simplePluralize } from '@/lib/utils';
-
-import { sourceQuery, sourceSearchParamsLoader } from '@/lib/searchParams/sourceSearchParam';
-import { RECORDING_KIND_LABEL, recordingPreview } from '@/lib/recordingNotes';
+import {
+  RECORDING_KIND_LABEL,
+  recordingLink,
+  recordingPreview,
+  type RecordingLink,
+} from '@/lib/recordingNotes';
+import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
 import type { TapesShow, TapesSource } from '@/lib/showProjection';
+import { sortSources } from '@/lib/sortSources';
+import { createShowDate, durationToHHMMSS, simplePluralize } from '@/lib/utils';
 import Column from '@/ui/base/Column';
-import Flex from '@/ui/base/Flex';
-import Row from '@/ui/base/Row';
-import RowHeader from '@/ui/base/RowHeader';
-import { type ShowDateProps, useSourceData } from '@/ui/shows/TrackList';
 import Tag from '@/ui/base/Tag';
+import { SelectedTapeProvider, TapeLink } from '@/ui/shows/TapeLink';
+import type { ShowDateProps } from '@/ui/shows/TrackList';
 
-const exists = (str = ''): boolean => {
-  return !!str && !/unknown/i.test(str);
-};
+// A show's tapes, one card each. Rendered on the server; only the link that
+// selects a tape (TapeLink) runs on the client.
 
-const author = (sourceObj: TapesSource) => {
-  if (sourceObj.taper) {
-    return `Taper: ${sourceObj.taper}`;
-  }
-  if (sourceObj.transferrer) {
-    return `Transferrer: ${sourceObj.transferrer}`;
-  }
+/** Values this long, or on several lines, take the card's full width under their label. */
+const LONG_VALUE = 100;
 
-  return undefined;
-};
+/** The card's links and disclosures sit above the link that covers the card. */
+const ABOVE_CARD = 'relative z-10';
 
-const TapesColumn = ({
+export default function TapesColumn({
   hrefFor,
   variant = 'column',
-  ...props
+  show,
+  ...date
 }: ShowDateProps & {
   show?: TapesShow;
-  /** Where a source's row links; the browse view's show by default. */
+  /** Where a tape's card links; the browse view's show by default. */
   hrefFor?: (source: TapesSource) => string;
   /** 'panel' on the show page: styled like the page's tables (see Column). */
   variant?: 'column' | 'panel';
-}) => {
-  const [{ source: sourceId }] = sourceSearchParamsLoader.useQueryStates();
-
-  const { artistSlug, year, month, day } = props;
-  const show = artistSlug && year && month && day ? { artistSlug, year, month, day } : null;
-  const { sourcesData, activeSourceId } = useSourceData({ ...props, source: String(sourceId) });
+}) {
+  const { artistSlug, year, month, day } = date;
+  const showPath = artistSlug && year && month && day ? { artistSlug, year, month, day } : null;
+  const showDate = showPath && createShowDate(year, month, day);
+  const sources = sortSources(show?.sources ?? []);
 
   return (
     <Column heading="Sources" className="tapes-column" variant={variant}>
-      {sourcesData?.map((sourceObj, idx) => {
-        const { kind, fields, excerpt } = recordingPreview(sourceObj);
-        return (
-          <div key={sourceObj.id}>
-            <RowHeader variant={variant}>
-              {author(sourceObj) || `Source ${idx + 1} of ${sourcesData.length}`}
-            </RowHeader>
-            <Row
-              href={
-                hrefFor
-                  ? hrefFor(sourceObj)
-                  : show
-                    ? href('/[artistSlug]/[year]/[month]/[day]', show, sourceQuery(sourceObj.id))
-                    : undefined
-              }
-              active={activeSourceId === sourceObj?.id}
-            >
-              <div className={cn('w-full', variant === 'panel' && 'px-2 py-1')}>
-                <Flex className="mb-1">
-                  <div className="min-w-[53px]">{durationToHHMMSS(sourceObj.duration)}</div>
-                  {kind && (
-                    <Tag variant="neutral">
-                      <abbr title={RECORDING_KIND_LABEL[kind]} className="no-underline">
-                        {kind}
-                      </abbr>
-                    </Tag>
-                  )}
-                  {sourceObj.isRemaster && <Tag>REMASTER</Tag>}
-                </Flex>
-                {Number(sourceObj?.avgRating) > 0 && (
-                  <Field label={artistSlug === 'phish' ? 'Dot Net' : 'Rating'}>
-                    {Number(sourceObj.avgRating).toFixed(2)} /{' '}
-                    {simplePluralize('rating', sourceObj.numRatings || sourceObj.numReviews || 0)}
-                  </Field>
-                )}
-                {fields.map(([label, value]) => (
-                  <Field key={label} label={label} wrap>
-                    {value}
-                  </Field>
-                ))}
-                {exists(sourceObj.upstreamIdentifier) && (
-                  <Field label="SHNID">{sourceObj.upstreamIdentifier}</Field>
-                )}
-                {excerpt && (
-                  <div className="py-1 text-xs wrap-anywhere whitespace-pre-line">{excerpt}</div>
-                )}
-                {exists(sourceObj.taperNotes) && (
-                  <Flex className="py-1 text-xs">
-                    <div className="min-w-[48px] truncate pr-2 text-foreground-muted">
-                      Taper Notes:
-                    </div>{' '}
-                    <TaperNotes notes={sourceObj.taperNotes} />
-                  </Flex>
-                )}
-              </div>
-            </Row>
-          </div>
-        );
-      })}
+      <SelectedTapeProvider ids={sources.map((s) => s.id)}>
+        {sources.map((source, index) => {
+          const cardHref =
+            hrefFor?.(source) ??
+            (showPath &&
+              href('/[artistSlug]/[year]/[month]/[day]', showPath, sourceQuery(source.id)));
+          const reviewsHref =
+            showPath && showDate && source.numReviews > 0
+              ? `${href(
+                  '/artists/[artistSlug]/shows/[showDate]',
+                  { artistSlug: showPath.artistSlug, showDate },
+                  sourceQuery(source.id)
+                )}#reviews`
+              : undefined;
+          return (
+            <TapeCard
+              key={source.id}
+              source={source}
+              position={`${index + 1} of ${sources.length}`}
+              href={cardHref || undefined}
+              reviewsHref={reviewsHref}
+              ratingFrom={artistSlug === 'phish' ? 'Phish.net' : undefined}
+              variant={variant}
+            />
+          );
+        })}
+      </SelectedTapeProvider>
     </Column>
   );
-};
+}
 
-/** A labeled line of a tape's card. Long values wrap when `wrap` is set, else truncate. */
-const Field = ({
-  label,
-  wrap,
-  children,
+function TapeCard({
+  source,
+  position,
+  href: cardHref,
+  reviewsHref,
+  ratingFrom,
+  variant,
 }: {
-  label: string;
-  wrap?: boolean;
-  children: React.ReactNode;
-}) => (
-  <Flex className="py-1 text-xs">
-    <div className="min-w-[48px] shrink-0 pr-2 whitespace-nowrap text-foreground-muted">
-      {label}:
-    </div>{' '}
-    <div className={wrap ? 'min-w-0 wrap-anywhere' : 'truncate'}>{children}</div>
-  </Flex>
-);
+  source: TapesSource;
+  /** "3 of 24", for the link's accessible name. */
+  position: string;
+  href?: string;
+  reviewsHref?: string;
+  /** Where the rating comes from, when it isn't the tape's own reviews. */
+  ratingFrom?: string;
+  variant: 'column' | 'panel';
+}) {
+  const { kind, fields, excerpt } = recordingPreview(source);
+  const issues = source.recording?.issues ?? [];
+  const duration = durationToHHMMSS(source.duration);
+  const kindLabel = kind ? RECORDING_KIND_LABEL[kind] : 'Recording';
 
-const TaperNotes = ({ notes }: { notes?: string }) => {
-  if (!notes) return null;
-
-  const onClick = (e: React.MouseEvent<HTMLDetailsElement, MouseEvent>) => {
-    e.stopPropagation();
-  };
+  const heading = (
+    <>
+      {kind && (
+        <Tag variant="neutral" className="ml-0">
+          <abbr title={kindLabel} className="no-underline">
+            {kind}
+          </abbr>
+        </Tag>
+      )}
+      <span>{duration}</span>
+    </>
+  );
 
   return (
-    <details onClick={(e) => onClick(e)} className="min-w-0 wrap-anywhere whitespace-pre-wrap">
-      <summary>View Notes</summary>
-      {notes}
+    <article
+      className={cn(
+        `
+          @container relative border-b border-hairline py-2 pr-2 pl-4 text-xs leading-tight
+          tabular-nums hover:bg-surface-hover has-[[data-pending]]:opacity-70
+          has-[a[aria-current]]:bg-accent/10 has-[a[aria-current]]:hover:bg-accent/15
+        `,
+        variant === 'panel' && 'py-2.5 pr-3'
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        {cardHref ? (
+          <TapeLink
+            sourceId={source.id}
+            href={cardHref}
+            label={`${kindLabel}, ${duration}, tape ${position}`}
+          >
+            {heading}
+          </TapeLink>
+        ) : (
+          <span className="flex items-center gap-2 font-medium">{heading}</span>
+        )}
+        <Rating source={source} from={ratingFrom} />
+        {reviewsHref && (
+          <Link href={reviewsHref} className={cn(ABOVE_CARD, 'text-xs hover:underline')}>
+            {simplePluralize('Review', source.numReviews)} ›
+          </Link>
+        )}
+        {source.isRemaster && (
+          <Tag variant="neutral" className="ml-auto">
+            Remaster
+          </Tag>
+        )}
+      </div>
+
+      {fields.length > 0 && (
+        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 @max-[15rem]:grid-cols-1">
+          {fields.map(([label, value]) => {
+            const long = value.length > LONG_VALUE || value.includes('\n');
+            return (
+              <Fragment key={label}>
+                <dt className={cn('text-foreground-muted', long && 'col-span-full')}>{label}</dt>
+                <dd className={cn('min-w-0 wrap-anywhere', long && 'col-span-full')}>{value}</dd>
+              </Fragment>
+            );
+          })}
+        </dl>
+      )}
+
+      {excerpt && (
+        <p className="mt-1.5 line-clamp-5 wrap-anywhere whitespace-pre-line">{excerpt}</p>
+      )}
+
+      <UpstreamLink {...recordingLink(source.links, source.upstreamIdentifier)} />
+
+      {(issues.length > 0 || source.taperNotes) && (
+        <div className="mt-1 flex flex-col items-start">
+          {issues.length > 0 && (
+            <Disclosure summary={simplePluralize('Issue', issues.length)}>
+              <ul className="list-disc pl-4">
+                {issues.map((issue) => (
+                  <li key={issue.description}>
+                    {issue.kind && (
+                      <span className="text-foreground-muted capitalize">{issue.kind}: </span>
+                    )}
+                    {issue.description}
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+          {source.taperNotes && (
+            <Disclosure summary="Notes">
+              <div className="wrap-anywhere whitespace-pre-wrap">{source.taperNotes}</div>
+            </Disclosure>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function Rating({ source, from }: { source: TapesSource; from?: string }) {
+  if (!(source.avgRating > 0)) return null;
+  const count = source.numRatings || source.numReviews || 0;
+  return (
+    <span
+      className="text-xs text-foreground-muted"
+      title={`${from ? `${from} rating` : 'Average rating'} from ${simplePluralize('rating', count)}`}
+    >
+      {from && `${from} `}★ {source.avgRating.toFixed(2)}
+    </span>
+  );
+}
+
+/** The tape's page upstream, by its identifier. Plain text when there's no page. */
+function UpstreamLink({ url, name, identifier, label }: RecordingLink) {
+  // Break only between the identifier's parts, keeping the file format with the last one.
+  const text = identifier ? identifier.replace(/\.(?=[^.]*\.)/g, '.\u200b') : label;
+  if (!text) return null;
+  if (!url) return <p className="mt-1.5 wrap-anywhere text-foreground-muted">{text}</p>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={[name ? `View on ${name}` : label, identifier].filter(Boolean).join(', ')}
+      className={cn(
+        ABOVE_CARD,
+        `
+          mt-1.5 inline-block wrap-anywhere text-foreground-muted
+          after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:underline
+        `
+      )}
+    >
+      {text}
+      {'\u00a0↗'}
+    </a>
+  );
+}
+
+function Disclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
+  return (
+    <details className={cn(ABOVE_CARD, 'max-w-full open:w-full')}>
+      <summary className="cursor-pointer py-1 text-foreground-muted hover:text-foreground">
+        {summary}
+      </summary>
+      <div className="pb-1">{children}</div>
     </details>
   );
-};
-
-export default TapesColumn;
+}
