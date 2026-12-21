@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordingKind, recordingLink, recordingPreview } from './recordingNotes';
+import { notesFromRig, recordingKind, recordingLink, recordingPreview } from './recordingNotes';
 
 describe('recordingKind', () => {
   it.each([
@@ -21,8 +21,8 @@ describe('recordingKind', () => {
 });
 
 describe('recordingPreview', () => {
-  it('shows the published mix and nothing from the notes', () => {
-    const source = { taper: 'Dan Haugh', taperNotes: 'SBD + AUD Matrix Mix (60%-SBD/40%-AUD)' };
+  it('shows the mix only when it is published', () => {
+    const source = { taper: 'Dan Haugh' };
     expect(
       recordingPreview({ ...source, recordingType: 'Matrix', recording: { mix: 'AUD Matrix' } })
         .fields
@@ -62,44 +62,33 @@ describe('recordingPreview', () => {
       ['Lineage', 'DAT > CD'],
     ]);
   });
+});
 
-  it('reserves the excerpt for tapes without any fields', () => {
-    const notes = { taperNotes: 'Source: Schoeps > DAT' };
-    expect(recordingPreview({ ...notes, taper: 'Alex' }).excerpt).toBeUndefined();
-    expect(recordingPreview({ ...notes, recording: { equipment: 'Schoeps' } }).excerpt).toBe(
-      undefined
-    );
-    expect(recordingPreview(notes).excerpt).toBe('Source: Schoeps > DAT');
-  });
-
-  it('starts at the rig and stops before the setlist', () => {
+describe('notesFromRig', () => {
+  it('starts where the notes describe the recording and keeps the rest', () => {
     const rig =
       'Source: Schoeps mk41v > MixPre6\nLocation: OTS, DFC\nRecorded and Transferred by phishrabbi';
-    const taperNotes =
-      'Phish\nMadison Square Garden\n\n' + rig + '\nSet One (91:17):\n01. Crowd/Intro';
-    expect(recordingPreview({ taperNotes }).excerpt).toBe(rig);
+    const setlist = 'Set One (91:17):\n01. Crowd/Intro';
+    expect(notesFromRig('Phish\nMadison Square Garden\n\n' + rig + '\n' + setlist)).toBe(
+      rig + '\n' + setlist
+    );
   });
 
   it('reads HTML notes as text', () => {
-    const taperNotes =
-      '<p>Set 1: Tweezer &gt; Reba</p><b>source:</b>&nbsp;AKG460b&gt;D8 ots by JK<br />transfer: DAT &gt; FLAC';
-    expect(recordingPreview({ taperNotes }).excerpt).toBe(
-      'source: AKG460b>D8 ots by JK\ntransfer: DAT > FLAC'
+    expect(
+      notesFromRig('<p>Set 1: Tweezer &gt; Reba</p><b>source:</b>&nbsp;AKG460b&gt;D8 ots by JK')
+    ).toBe('source: AKG460b>D8 ots by JK');
+  });
+
+  it('keeps all of notes that never describe the recording, without runs of blank lines', () => {
+    expect(notesFromRig('Set 1: Scarlet > Fire\n\n\n\nEncore: U.S. Blues')).toBe(
+      'Set 1: Scarlet > Fire\n\nEncore: U.S. Blues'
     );
   });
 
-  it('removes email addresses and the contact lines they leave empty', () => {
-    const taperNotes = 'Source: AKG > DAT\nTransferred by: <jk@example.org>\nLineage: DAT > CD';
-    expect(recordingPreview({ taperNotes }).excerpt).toBe('Source: AKG > DAT\nLineage: DAT > CD');
-  });
-
-  it('has no excerpt when the notes are only a setlist', () => {
-    expect(recordingPreview({ taperNotes: 'Set 1: Scarlet > Fire' }).excerpt).toBeUndefined();
-  });
-
-  it('keeps the first five lines of a long rig', () => {
-    const taperNotes = Array.from({ length: 8 }, (_, i) => `Source: line ${i}`).join('\n');
-    expect(recordingPreview({ taperNotes }).excerpt?.split('\n')).toHaveLength(5);
+  it('has nothing for empty notes', () => {
+    expect(notesFromRig('  <br/> ')).toBeUndefined();
+    expect(notesFromRig(undefined)).toBeUndefined();
   });
 });
 

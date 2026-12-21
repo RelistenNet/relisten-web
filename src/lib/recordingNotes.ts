@@ -1,6 +1,6 @@
 // How a tape was recorded, for its card: the published recording type, the
-// labeled credits and signal chain, and an excerpt of the notes when the
-// catalog has none of those. Ported from relisten-mobile's recording_notes.ts.
+// labeled credits and signal chain, and its notes from where they describe the
+// recording. Ported from relisten-mobile's recording_notes.ts.
 
 import type { RecordingDetails, RecordingType, Source, SourceLink } from '@/domain/types';
 import { decodeEntities } from '@/lib/htmlEntities';
@@ -36,7 +36,7 @@ const present = (value?: string | null) => {
 };
 
 // Notes mix HTML, literal newlines and plain-text signal chains.
-export const plainText = (input: string) =>
+const plainText = (input: string) =>
   decodeEntities(
     input
       .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
@@ -48,43 +48,37 @@ export const plainText = (input: string) =>
 
 const RIG_START =
   /^(?:source|lineage|taper|location|transfer|equipment|d?sbd|aud)\s*[:>]|^(?:recorded|taped|transferred) by\b|\b(?:soundboard|audience) (?:recording|restoration)\b/i;
-/** A setlist, disc or divider ends the recording part of the notes. */
-const RIG_END = /^(?:set\s*(?:list|one|two|[ivx]+|\d+)|disc\s+\w+|encore|0?1[. ]|[-=_*]{5})/i;
-const EMAIL = /[<(]?[\w.+%-]+@[\w.-]+\.[a-z]{2,}[>)]?/gi;
-const EXCERPT_LINES = 5;
 
-/** Up to five lines of the notes, from where the recording is described to the setlist. */
-function notesExcerpt(notes?: string) {
-  if (!notes?.trim()) return undefined;
-  const lines = plainText(notes)
+/**
+ * The notes as text, from the line that starts describing the recording (its
+ * source, taper or lineage) to the end, setlist and all: lines before it only
+ * repeat the band and the venue. All of them when no line does.
+ */
+export function notesFromRig(notes?: string) {
+  const lines = plainText(notes ?? '')
     .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+    .map((line) => line.trim());
   const start = Math.max(
     0,
     lines.findIndex((line) => RIG_START.test(line))
   );
-  const excerpt: string[] = [];
-  for (const line of lines.slice(start)) {
-    if (RIG_END.test(line)) break;
-    const cleaned = line.replace(EMAIL, '').trim();
-    // A contact line left with only its label once the address is gone.
-    if (cleaned && !/(?:^e-?mail|\bby):?$/i.test(cleaned)) excerpt.push(cleaned);
-    if (excerpt.length === EXCERPT_LINES) break;
-  }
-  return excerpt.join('\n') || undefined;
+  // Runs of blank lines become one.
+  const text = lines
+    .slice(start)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text || undefined;
 }
 
 export type RecordingPreview = {
   kind?: RecordingKind;
   /** Label and value, in card order. */
   fields: [label: string, value: string][];
-  /** Only for a tape with none of the fields. */
-  excerpt?: string;
 };
 
 type PreviewFields = KindFields &
-  Partial<Pick<Source, 'taper' | 'transferrer' | 'source' | 'lineage' | 'taperNotes'>> & {
+  Partial<Pick<Source, 'taper' | 'transferrer' | 'source' | 'lineage'>> & {
     recordingType?: RecordingType;
     recording?: RecordingDetails;
   };
@@ -116,7 +110,6 @@ export function recordingPreview(source: PreviewFields): RecordingPreview {
   return {
     kind: recordingKind(source.recordingType, source),
     fields,
-    excerpt: fields.length ? undefined : notesExcerpt(source.taperNotes),
   };
 }
 

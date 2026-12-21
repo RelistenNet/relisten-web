@@ -5,7 +5,7 @@ import cn from '@/lib/cn';
 import {
   RECORDING_KIND_LABEL,
   recordingLink,
-  plainText,
+  notesFromRig,
   recordingPreview,
   type RecordingLink,
 } from '@/lib/recordingNotes';
@@ -25,7 +25,7 @@ import type { ShowDateProps } from '@/ui/shows/TrackList';
 /** Values this long, or on several lines, clamp to two lines with a toggle for the rest. */
 const LONG_VALUE = 60;
 
-type Row = { label: string; value: string; full?: string };
+type Row = { label: string; value: string };
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -105,11 +105,11 @@ function TapeCard({
   ratingFrom?: string;
   variant: 'column' | 'panel';
 }) {
-  const { kind, fields, excerpt } = recordingPreview(source);
+  const { kind, fields } = recordingPreview(source);
   const issues = source.recording?.issues ?? [];
-  const notes = source.taperNotes && plainText(source.taperNotes);
-  // Issues and notes read as more credits, clamped like the rest. Notes preview
-  // their excerpt (the rig, up to the setlist) when the tape has no credits.
+  const notes = notesFromRig(source.taperNotes);
+  // Issues and notes read as more credits, clamped like the rest. Notes start
+  // where they describe the recording.
   const rows: Row[] = [
     ...fields.map(([label, value]): Row => ({ label, value })),
     ...(issues.length
@@ -122,7 +122,7 @@ function TapeCard({
           },
         ]
       : []),
-    ...(notes ? [{ label: 'Notes', value: excerpt ?? notes, full: notes }] : []),
+    ...(notes ? [{ label: 'Notes', value: notes }] : []),
   ];
   const duration = durationToHHMMSS(source.duration);
   const kindLabel = kind ? RECORDING_KIND_LABEL[kind] : 'Recording';
@@ -190,11 +190,9 @@ function TapeCard({
 
         {rows.length > 0 && (
           <dl className="col-span-full mt-1.5 grid grid-cols-subgrid items-start gap-y-1">
-            {rows.map(({ label, value, full }) => {
-              const long =
-                value.length > LONG_VALUE ||
-                value.includes('\n') ||
-                (full !== undefined && full !== value);
+            {rows.map(({ label, value }) => {
+              // The server's guess; where it can, the browser decides (ClampedValue).
+              const long = value.length > LONG_VALUE || value.includes('\n');
               return (
                 <Fragment key={label}>
                   {/* Right against the value beside it; left when stacked above it. */}
@@ -208,7 +206,7 @@ function TapeCard({
                     )}
                   </dt>
                   <dd className="min-w-0 wrap-anywhere whitespace-pre-line">
-                    {long ? <ClampedValue value={value} full={full} /> : value}
+                    {long ? <ClampedValue value={value} /> : value}
                   </dd>
                 </Fragment>
               );
