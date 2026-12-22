@@ -8,6 +8,7 @@ import {
 import {
   collectionShowQuery,
   collectionShowSearchParams,
+  fromShowParam,
 } from '@/lib/searchParams/collectionShowSearchParam';
 import { href } from '@timber-js/app/routes';
 import TapesColumn from '@/ui/shows/TapesColumn';
@@ -34,7 +35,7 @@ export default async function ShowLayout({ children }: { children: ReactNode }) 
   const { artistSlug, year, month, day } = getSegmentParams(SEGMENT_PATH);
   // The slug can name a collection: the date's show is one of its performers'.
   if ((await loadBrowseSubject(artistSlug))?.kind === 'collection') {
-    const { show: showId } = await collectionShowSearchParams.get();
+    const showId = fromShowParam((await collectionShowSearchParams.get()).show);
     const { show, performer, shared } = await loadCollectionShow(
       artistSlug,
       createShowDate(year, month, day),
