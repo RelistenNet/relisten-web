@@ -14,7 +14,7 @@ import { searchArtists, useArchiveArtists } from '@/lib/archiveArtists';
 import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
 import { href } from '@timber-js/app/routes';
-import type { Collection } from '@/domain/types';
+import type { CollectionRow } from '@/shell/primaryArtistsContext';
 
 const byObject = {
   phish: 'Phish.in',
@@ -54,14 +54,13 @@ export type ArtistLinks = {
   currentSlug: string | undefined;
   /** An artist's row link. */
   hrefFor: (artist: ArtistListItem) => string;
-  /** The browse view's collections, listed after the featured artists (not in the picker). */
+  /** The collections, listed after the featured artists (the column and the picker). */
   collections?: CollectionRow[];
   /** The current collection: its row is marked active. */
   currentCollection?: string;
 };
 
-/** What a collection's row shows. */
-export type CollectionRow = Pick<Collection, 'slug' | 'name' | 'showCount' | 'artistCount'>;
+export type { CollectionRow } from '@/shell/primaryArtistsContext';
 
 type ArtistsColumnWithControlsProps = ArtistLinks & {
   primaryArtists: ArtistListItem[];
@@ -152,7 +151,7 @@ const ArtistsColumnWithControls = ({
         isPending={isPending}
         currentSlug={currentSlug}
         hrefFor={hrefFor}
-        collections={compact ? undefined : collections}
+        collections={collections}
         currentCollection={currentCollection}
       />
     </ColumnWithToggleControls>

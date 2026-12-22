@@ -103,7 +103,12 @@ export default function ArtistPicker({ current }: { current: { slug: string; nam
         "
       >
         <div onClickCapture={chooseInPlace ? choose : undefined}>
-          <ArtistsSelectionTab compact currentSlug={current.slug} hrefFor={hrefFor} />
+          <ArtistsSelectionTab
+            compact
+            currentSlug={current.slug}
+            hrefFor={hrefFor}
+            currentCollection={current.slug}
+          />
         </div>
       </PopoverContent>
     </Popover>

@@ -1,7 +1,7 @@
 'use client';
 
 import cn from '@/lib/cn';
-import { usePrimaryArtists } from '@/shell/primaryArtistsContext';
+import { useCollections, usePrimaryArtists } from '@/shell/primaryArtistsContext';
 import { loadArchive } from '@/lib/archiveArtists';
 import { X } from 'lucide-react';
 import { Suspense, use, useRef, useState, useTransition } from 'react';
@@ -35,10 +35,10 @@ const ArtistsSelectionTab = ({
   currentSlug: artistSlug,
   hrefFor,
   compact = false,
-  collections,
   currentCollection,
 }: ArtistsSelectionTabProps) => {
   const primaryArtists = usePrimaryArtists();
+  const collections = useCollections();
 
   // An artist that isn't primary is an archive artist (or doesn't exist, in
   // which case the tab doesn't matter), so this needs only the primary list. A
