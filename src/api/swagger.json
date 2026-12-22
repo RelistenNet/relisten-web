@@ -5991,6 +5991,102 @@
         }
       }
     },
+    "/api/v4/collections/{id}/shows": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "performer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowSummaryResource"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v4/collections/{id}/years/{year}": {
       "get": {
         "tags": [
@@ -7092,6 +7188,9 @@
         "additionalProperties": false
       },
       "CollectionArtist": {
+        "required": [
+          "slug"
+        ],
         "type": "object",
         "properties": {
           "artist_id": {
@@ -7101,6 +7200,10 @@
           "name": {
             "type": "string",
             "nullable": true
+          },
+          "slug": {
+            "minLength": 1,
+            "type": "string"
           },
           "show_count": {
             "type": "integer",

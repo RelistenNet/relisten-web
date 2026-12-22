@@ -271,4 +271,6 @@ export const toCollectionYear = (y: CollectionYearResource): CollectionYear | nu
     : null;
 
 export const toCollectionArtist = (a: CollectionArtistResource): CollectionArtist | null =>
-  a.artist_id ? { artistId: a.artist_id, name: opt(a.name), showCount: a.show_count ?? 0 } : null;
+  a.artist_id
+    ? { artistId: a.artist_id, slug: opt(a.slug), name: opt(a.name), showCount: a.show_count ?? 0 }
+    : null;

@@ -5,7 +5,7 @@ import {
   collectionArtists,
   collectionBySlug,
   collectionYears,
-  collectionYearShows,
+  collectionShows,
 } from '@/data/collections';
 import { numberFormat } from '@/lib/utils';
 import cn from '@/lib/cn';
@@ -22,21 +22,36 @@ import { tableHref, tableSearchParams, toTableState, type TableParams } from '@/
 import { queryTable, type TableSpec } from '@/ui/table/query';
 
 // A collection's page (/collections/{slug}), as a venue's: who's in it and
-// when, then its shows. The API serves a collection's shows a year at a time
-// (Aadam Jacobs has 3,828 over 39 years), so the chart comes from the year
-// counts, and the table lists the year picked there: the latest by default.
-// The browse view is /{slug} (docs/collections.md).
+// when, then a table. Shows: every show (one cached request), narrowed by the
+// chart, the year, soundboard and artist filters. Artists: its performers,
+// busiest first, each opening its shows. The browse view is /{slug}
+// (docs/collections.md).
 
-const FILTER_IDS = ['year', 'sbd'] as const;
+const FILTER_IDS = ['year', 'sbd', 'artist'] as const;
 const searchParams = tableSearchParams(FILTER_IDS);
 
-const spec: TableSpec<ShowRow> = {
+/** The shows table, with an artist filter over `performerOf` (show id → slug). */
+const showsSpec = (
+  performerOf: ReadonlyMap<string, string>,
+  nameOf: ReadonlyMap<string, string>
+): TableSpec<ShowRow> => ({
   sorts: showSorts,
   defaultSort: { id: 'date', dir: 'desc' },
   searchText: showSearchText,
-  filters: [showFilters.year, showFilters.sbd],
+  filters: [
+    showFilters.year,
+    showFilters.sbd,
+    // A chip when set (from the Artists table), never a menu of 1,945.
+    {
+      kind: 'select',
+      id: 'artist',
+      label: 'Artist',
+      value: (r) => performerOf.get(r.showId) ?? null,
+      optionLabel: (slug) => nameOf.get(slug) ?? slug,
+    },
+  ],
   pageSize: 25,
-};
+});
 
 export type CollectionView = 'shows' | 'artists';
 
@@ -54,21 +69,32 @@ export default async function CollectionExplore({
     getArtistDirectory(),
     searchParams.get(),
   ]);
-  const wanted = (params as TableParams).year as string | undefined;
-  const latest = years.reduce((a, b) => (b.year > a ? b.year : a), years[0]?.year ?? '');
-  // A year it has shows in, else the latest.
-  const year = years.find((y) => y.year === wanted)?.year ?? latest;
-  const shows =
-    view === 'shows' && year ? await collectionYearShows.get(collection.id, Number(year), '') : [];
+  // Every show, as a venue's page has all of its: the chart and the filters
+  // narrow them (one cached request).
+  const shows = view === 'shows' ? await collectionShows.get(collection.id) : [];
   const rows = collectionShowRows(
     shows,
     collection.slug,
     directory.byId,
     new Map(performers.map((p) => [p.artistId, p.name]))
   );
+  const slugOf = new Map(
+    performers.flatMap((p): [string, string][] => (p.slug ? [[p.artistId, p.slug]] : []))
+  );
+  const spec = showsSpec(
+    new Map(
+      shows.flatMap((sh): [string, string][] => {
+        const slug = slugOf.get(sh.artistId);
+        return slug ? [[sh.id, slug]] : [];
+      })
+    ),
+    new Map(
+      performers.flatMap((p): [string, string][] => (p.slug ? [[p.slug, p.name ?? p.slug]] : []))
+    )
+  );
 
   const pathname = href('/collections/[collectionSlug]', { collectionSlug });
-  const result = queryTable(rows, spec, toTableState({ ...params, year }, FILTER_IDS));
+  const result = queryTable(rows, spec, toTableState(params, FILTER_IDS));
   const busiest = performers.reduce<(typeof performers)[number] | undefined>(
     (best, p) => (!best || p.showCount > best.showCount ? p : best),
     undefined
@@ -130,7 +156,7 @@ export default async function CollectionExplore({
         <YearChart
           counts={new Map(years.map((y) => [y.year, y.showCount]))}
           noun="show"
-          selectedYear={year}
+          selectedYear={(params as TableParams).year as string | undefined}
           hrefFor={(y) => tableHref(pathname, params, { year: y })}
         />
       )}
@@ -146,7 +172,7 @@ export default async function CollectionExplore({
       {view === 'shows' && (
         <DataTable
           pathname={pathname}
-          params={{ ...params, year }}
+          params={params}
           spec={spec}
           result={result}
           columns={[
@@ -160,7 +186,8 @@ export default async function CollectionExplore({
           rowKey={(r) => r.id}
           rowHref={(r) => r.href}
           noun="show"
-          searchPlaceholder={`Search ${year} by artist or date`}
+          searchPlaceholder="Search artists, dates"
+          chipFilters={['year', 'artist']}
         />
       )}
     </div>
@@ -205,7 +232,7 @@ function ViewSwitch({ collectionSlug, view }: { collectionSlug: string; view: Co
   );
 }
 
-type PerformerRow = { artistId: string; name: string; showCount: number; slug?: string };
+type PerformerRow = { artistId: string; name: string; showCount: number; showsHref?: string };
 
 const ARTIST_FILTERS = [] as const;
 const artistSearchParams = tableSearchParams(ARTIST_FILTERS);
@@ -229,15 +256,15 @@ async function CollectionArtistsTable({
   directory: ReadonlyMap<string, Artist>;
 }) {
   const params = await artistSearchParams.get();
-  const rows: PerformerRow[] = performers.map((p) => {
-    const artist = directory.get(p.artistId);
-    return {
-      artistId: p.artistId,
-      name: artist?.name ?? p.name ?? 'Unknown artist',
-      showCount: p.showCount,
-      slug: artist?.slug,
-    };
-  });
+  // Each opens the collection's shows, filtered to that performer (search-only
+  // ones too: the filter needs no artist page).
+  const shows = href('/collections/[collectionSlug]', { collectionSlug });
+  const rows: PerformerRow[] = performers.map((p) => ({
+    artistId: p.artistId,
+    name: directory.get(p.artistId)?.name ?? p.name ?? 'Unknown artist',
+    showCount: p.showCount,
+    showsHref: p.slug ? tableHref(shows, {}, { artist: p.slug }) : undefined,
+  }));
   const result = queryTable(rows, artistSpec, toTableState(params, ARTIST_FILTERS));
   const max = Math.max(0, ...rows.map((r) => r.showCount));
   const columns: Column<PerformerRow>[] = [
@@ -246,12 +273,8 @@ async function CollectionArtistsTable({
       label: 'Artist',
       sorts: [{ id: 'name', label: 'Artist' }],
       cell: (r) =>
-        // Search-only performers have no page yet (RE-117).
-        r.slug ? (
-          <Link
-            href={href('/[artistSlug]', { artistSlug: r.slug })}
-            className="truncate font-medium hover:underline"
-          >
+        r.showsHref ? (
+          <Link href={r.showsHref} className="truncate font-medium hover:underline">
             {r.name}
           </Link>
         ) : (

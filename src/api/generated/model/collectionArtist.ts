@@ -10,5 +10,7 @@ export interface CollectionArtist {
   artist_id?: string;
   /** @nullable */
   name?: string | null;
+  /** @minLength 1 */
+  slug: string;
   show_count?: number;
 }

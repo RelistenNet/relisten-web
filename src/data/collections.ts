@@ -5,13 +5,14 @@ import {
   getApiV4Collections,
   getApiV4CollectionsBySlugSlug,
   getApiV4CollectionsIdArtists,
+  getApiV4CollectionsIdShows,
   getApiV4CollectionsIdYears,
   getApiV4CollectionsIdYearsYear,
 } from '@/api/generated/client';
 import type { Collection } from '@/domain/types';
 import { toCollection, toCollectionArtist, toCollectionYear } from './adapters';
 import { defineResource, MINUTES, pathParam } from './resource';
-import { toBrowseShowSummaries } from './summaries';
+import { toBrowseShowSummaries, toShowSummaries } from './summaries';
 
 // Curated collections: shows from several performers. URLs name a collection
 // by slug; its artists, years and shows are read by id (docs/collections.md).
@@ -51,6 +52,17 @@ export const collectionArtists = defineResource({
   ttl: 5 * MINUTES,
   load: (collectionId: string) => unwrap(getApiV4CollectionsIdArtists(collectionId)),
   slim: (artists) => artists.flatMap((a) => toCollectionArtist(a) ?? []),
+});
+
+/**
+ * Every show in the collection, across its years (3,828 for Aadam Jacobs: one
+ * request, cached slim; a page's table slices it).
+ */
+export const collectionShows = defineResource({
+  name: 'collection-shows',
+  ttl: 30 * MINUTES,
+  load: (collectionId: string) => unwrap(getApiV4CollectionsIdShows(collectionId)),
+  slim: (shows) => toShowSummaries(shows),
 });
 
 /**

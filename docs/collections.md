@@ -21,7 +21,11 @@ The relisten-mobile app shipped collections first (commits e1f91eba, aba50daa, e
 
 ## Data
 
-`src/data/collections.ts` holds one resource per API call: `collections`, `collectionBySlug`, `collectionYears`, `collectionArtists` and `collectionYearShows`. `collectionYearShows` takes a performer's artist id, or `''` for all performers.
+`src/data/collections.ts` holds one resource per API call: `collections`, `collectionBySlug`, `collectionYears`, `collectionArtists` (with each performer's slug, RelistenApi #185), `collectionShows` (every show across years, #185; 3,828 for Aadam Jacobs in one request, cached slim for 30 minutes) and `collectionYearShows` (one year's, optionally one performer's, for the browse view's shows column).
+
+## The collection's page
+
+`/collections/[slug]` is laid out like a venue's page: a `PageHeader` (links, stats, description), a Shows / Artists switch, then a table. Shows lists every show, narrowed by the year chart and the year, soundboard and artist filters (the artist filter is a chip, set from the Artists table, never a menu of thousands). `/collections/[slug]/artists` lists the performers, busiest first; each opens the Shows table filtered to them.
 
 Shows carry only their performer's `artistId`. Pages join it to the artist directory (`getArtistDirectory`) for the artist's name and slug. The directory leaves out search-only artists (Garcia/Grisman, and 1,777 of Aadam Jacobs's 1,945 performers): the shows column names them from the collection's own artists list, and an open show resolves them with `artistById`. Their own pages still 404 (RE-117).
 

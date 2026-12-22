@@ -357,11 +357,14 @@ describe('collections', () => {
       artistCount: 7,
     });
     expect(toCollectionYear({ show_count: 1 })).toBeNull();
-    expect(toCollectionArtist({ artist_id: 'artist_x', name: null, show_count: 4 })).toEqual({
+    expect(
+      toCollectionArtist({ artist_id: 'artist_x', name: null, slug: 'x', show_count: 4 })
+    ).toEqual({
       artistId: 'artist_x',
+      slug: 'x',
       name: undefined,
       showCount: 4,
     });
-    expect(toCollectionArtist({ name: 'Nobody' })).toBeNull();
+    expect(toCollectionArtist({ name: 'Nobody', slug: 'nobody' })).toBeNull();
   });
 });
