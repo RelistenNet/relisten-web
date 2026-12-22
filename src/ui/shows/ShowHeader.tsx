@@ -39,6 +39,8 @@ export default function ShowHeader({
   linkVenue,
   actions,
   sourcesHref,
+  venueForAllArtists = false,
+  tapes,
 }: {
   show: Partial<Pick<SongsShow, 'id' | 'date' | 'venue' | 'popularity' | 'tourName'>>;
   artistSlug?: string;
@@ -62,11 +64,19 @@ export default function ShowHeader({
   actions?: ReactNode;
   /** The show's page at its tapes (`#sources`), for narrow screens; none in embeds. */
   sourcesHref?: string;
+  /** The venue's page for every artist (a collection's show: its performer may have no page). */
+  venueForAllArtists?: boolean;
+  /** The show's tapes, to pick from below lg where there's no page listing them (a collection's). */
+  tapes?: { href: string; label: string; current: boolean }[];
 }) {
   const { venue } = show;
   const venueHref =
-    linkVenue && artistSlug && venue?.slug
-      ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug: venue.slug })
+    linkVenue && venue?.slug
+      ? venueForAllArtists
+        ? href('/venues/[venueSlug]', { venueSlug: venue.slug })
+        : artistSlug
+          ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug: venue.slug })
+          : undefined
       : undefined;
 
   return (
@@ -136,6 +146,36 @@ export default function ShowHeader({
               <Link href={sourcesHref} className={cn(TAPES_LINK, 'lg:hidden')}>
                 Tape {tapeNumber} of {tapeCount} ›
               </Link>
+            ) : tapes ? (
+              // No such page for a collection's show: its tapes, in place. Keyed on the
+              // tape, so picking one (a client navigation) closes it.
+              <details key={tapeNumber} className="relative ml-auto shrink-0 lg:hidden">
+                <summary className="cursor-pointer list-none hover:text-text-primary [&::-webkit-details-marker]:hidden">
+                  Tape {tapeNumber} of {tapeCount} ▾
+                </summary>
+                <ul
+                  role="list"
+                  className="
+                    absolute right-0 z-20 m-0 mt-1 w-64 list-none rounded-md border border-hairline
+                    bg-surface-raised p-1 shadow-lg
+                  "
+                >
+                  {tapes.map((tape) => (
+                    <li key={tape.href} className="m-0">
+                      <Link
+                        href={tape.href}
+                        aria-current={tape.current ? 'true' : undefined}
+                        className={cn(
+                          'block truncate rounded-sm p-2 text-text-secondary hover:bg-surface-hover',
+                          tape.current && 'bg-accent/10 text-text-primary'
+                        )}
+                      >
+                        {tape.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : (
               <span className="ml-auto shrink-0 lg:hidden">
                 Tape {tapeNumber} of {tapeCount}

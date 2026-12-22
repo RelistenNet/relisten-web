@@ -15,9 +15,14 @@ const browseHref = (artist: ArtistListItem) => href('/[artistSlug]', { artistSlu
 
 const ArtistsColumn = () => {
   const { artistSlug } = useSegmentParams('/(main)/(shell)/(browse)/[artistSlug]');
-  // The browse route without an artist (/) browses the default one.
+  // The browse route without an artist (/) browses the default one. The slug
+  // can name a collection instead, which marks its row (and no artist's).
   return (
-    <ArtistsSelectionTab currentSlug={artistSlug ?? DEFAULT_ARTIST_SLUG} hrefFor={browseHref} />
+    <ArtistsSelectionTab
+      currentSlug={artistSlug ?? DEFAULT_ARTIST_SLUG}
+      hrefFor={browseHref}
+      currentCollection={artistSlug}
+    />
   );
 };
 

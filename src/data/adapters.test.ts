@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { VenueResource } from '@/api/generated/model';
 import {
+  toCollection,
+  toCollectionArtist,
+  toCollectionYear,
   showVenue,
   toArtist,
   toFeatures,
@@ -312,5 +315,56 @@ describe('list conversions', () => {
       popularity: null,
     });
     expect(toYearSummary({ ...year, year: null } as never)).toBeNull();
+  });
+});
+
+describe('collections', () => {
+  // As the live API sends them (curl /api/v4/collections/by-slug/jerry-garcia-family).
+  const jgf = {
+    id: 'collection_4xgfanmczb8wctc4erxcqs8p0m',
+    slug: 'jerry-garcia-family',
+    name: 'Jerry Garcia',
+    description: null,
+    links: [
+      { label: 'Jerry Garcia', url: 'https://www.jerrygarcia.com' },
+      { label: 'x', url: null },
+    ],
+    show_count: 1272,
+    artist_count: 10,
+  };
+
+  it('keeps a collection with an id and a slug, and only links with a url', () => {
+    expect(toCollection(jgf)).toEqual({
+      id: jgf.id,
+      slug: 'jerry-garcia-family',
+      name: 'Jerry Garcia',
+      description: undefined,
+      links: [{ label: 'Jerry Garcia', url: 'https://www.jerrygarcia.com' }],
+      showCount: 1272,
+      artistCount: 10,
+    });
+  });
+
+  it("drops a collection that can't be linked, and names one by its slug", () => {
+    expect(toCollection({ ...jgf, slug: null })).toBeNull();
+    expect(toCollection({ ...jgf, name: '' })?.name).toBe('jerry-garcia-family');
+  });
+
+  it('reads years as the strings URLs use, and performers by artist id', () => {
+    expect(toCollectionYear({ year: 1990, show_count: 63, artist_count: 7 })).toEqual({
+      year: '1990',
+      showCount: 63,
+      artistCount: 7,
+    });
+    expect(toCollectionYear({ show_count: 1 })).toBeNull();
+    expect(
+      toCollectionArtist({ artist_id: 'artist_x', name: null, slug: 'x', show_count: 4 })
+    ).toEqual({
+      artistId: 'artist_x',
+      slug: 'x',
+      name: undefined,
+      showCount: 4,
+    });
+    expect(toCollectionArtist({ name: 'Nobody', slug: 'nobody' })).toBeNull();
   });
 });

@@ -13,6 +13,8 @@ import type { HighlightRanges } from '@nozbe/microfuzz';
 import { searchArtists, useArchiveArtists } from '@/lib/archiveArtists';
 import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
+import { href } from '@timber-js/app/routes';
+import type { CollectionRow } from '@/shell/primaryArtistsContext';
 
 const byObject = {
   phish: 'Phish.in',
@@ -21,7 +23,8 @@ const byObject = {
 type Item =
   | { kind: 'status'; key: string; failed: boolean }
   | { kind: 'header'; key: string; label: string }
-  | { kind: 'artist'; key: string; artist: ArtistListItem };
+  | { kind: 'artist'; key: string; artist: ArtistListItem }
+  | { kind: 'collection'; key: string; collection: CollectionRow };
 
 const HEADER_ESTIMATE = 28;
 const ROW_ESTIMATE = 45;
@@ -51,7 +54,13 @@ export type ArtistLinks = {
   currentSlug: string | undefined;
   /** An artist's row link. */
   hrefFor: (artist: ArtistListItem) => string;
+  /** The collections, listed after the featured artists (the column and the picker). */
+  collections?: CollectionRow[];
+  /** The current collection: its row is marked active. */
+  currentCollection?: string;
 };
+
+export type { CollectionRow } from '@/shell/primaryArtistsContext';
 
 type ArtistsColumnWithControlsProps = ArtistLinks & {
   primaryArtists: ArtistListItem[];
@@ -81,6 +90,8 @@ const ArtistsColumnWithControls = ({
   compact = false,
   currentSlug,
   hrefFor,
+  collections,
+  currentCollection,
 }: ArtistsColumnWithControlsProps) => {
   const { alphaAsc, sortBy, setSortBy } = useFilterState('root');
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
@@ -140,6 +151,8 @@ const ArtistsColumnWithControls = ({
         isPending={isPending}
         currentSlug={currentSlug}
         hrefFor={hrefFor}
+        collections={collections}
+        currentCollection={currentCollection}
       />
     </ColumnWithToggleControls>
   );
@@ -194,6 +207,8 @@ function ArtistList({
   isPending,
   currentSlug,
   hrefFor,
+  collections = [],
+  currentCollection,
 }: ArtistListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   // Heights of the in-flow rows rendered before the scroll container attaches
@@ -230,14 +245,32 @@ function ArtistList({
     if (!archiveArtists && (tab === 'all' || searchQuery.trim())) {
       out.push({ kind: 'status', key: 'status', failed: archiveArtists === null });
     }
+    // Collections, filtered by name like the artists, on the primary tab or in
+    // a search (not the archive tab): after the featured artists, or first
+    // when no featured artist matches.
+    const query = searchQuery.trim().toLowerCase();
+    const shownCollections =
+      tab === 'primary' || query
+        ? collections.filter((c) => !query || c.name.toLowerCase().includes(query))
+        : [];
+    const pushCollections = () => {
+      if (!shownCollections.length) return;
+      out.push({ kind: 'header', key: 'header-collections', label: 'Collections' });
+      for (const collection of shownCollections) {
+        out.push({ kind: 'collection', key: `collection-${collection.slug}`, collection });
+      }
+    };
+    const hasFeatured = processedArtists.some((g) => g.key === 'featured');
+    if (!hasFeatured) pushCollections();
     for (const group of processedArtists) {
       out.push({ kind: 'header', key: `header-${group.key}`, label: group.label });
       for (const artist of group.artists) {
         out.push({ kind: 'artist', key: `artist-${artist.slug}`, artist });
       }
+      if (group.key === 'featured') pushCollections();
     }
     return out;
-  }, [processedArtists, archiveArtists, tab, searchQuery]);
+  }, [processedArtists, archiveArtists, tab, searchQuery, collections]);
 
   // TanStack Virtual returns mutable, unmemoizable values; the React Compiler knows and skips them.
   // oxlint-disable-next-line react/incompatible-library
@@ -282,6 +315,18 @@ function ArtistList({
     }
     if (item.kind === 'header') {
       return <RowHeader>{item.label}</RowHeader>;
+    }
+    if (item.kind === 'collection') {
+      const { slug, name, showCount, artistCount } = item.collection;
+      return (
+        <Row href={href('/[artistSlug]', { artistSlug: slug })} active={slug === currentCollection}>
+          <div>{name} Collection</div>
+          <div className="min-w-[20%] text-right text-xs">
+            <Count unit="show" value={showCount} />
+            <Count unit="artist" value={artistCount} />
+          </div>
+        </Row>
+      );
     }
     return (
       <Row href={hrefFor(item.artist)} active={item.artist.slug === currentSlug} refreshWhenCurrent>

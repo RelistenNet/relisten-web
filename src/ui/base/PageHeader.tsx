@@ -145,8 +145,9 @@ function StatList({ items, className }: { items: StatItem[]; className?: string 
         <div
           key={item.label}
           className={cn(
-            // Cells stretch to the tallest, so the hairlines match; a shorter cell's text sits in the middle.
-            'flex min-w-0 flex-col justify-center sm:px-6',
+            // Cells stretch to the tallest, so the hairlines match. Text starts at the
+            // top, so labels line up whether or not a cell has a detail line.
+            'flex min-w-0 flex-col justify-start sm:px-6',
             i === 0 ? 'sm:pl-0' : 'sm:border-l sm:border-hairline',
             i === items.length - 1 && 'sm:pr-0'
           )}

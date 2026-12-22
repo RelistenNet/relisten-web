@@ -35,8 +35,11 @@ type RowProps = {
 // The active / pending bar is absolutely positioned at the left edge, and
 // ROW_WITH_BAR adds its width (w-2) to the left padding, which is where an
 // in-flow bar used to push the content. That saves a wrapper element per row.
+// shrink-0: a column's body is a fixed-height flex column, and an unlinked row
+// (no <a> around it) is its item: its min-height would let it shrink to that
+// height, its content spilling into the next row.
 const ROW_CLASSES = `
-  relative relisten-row min-h-[56px] items-center justify-between border-b border-hairline p-2
+  relative relisten-row min-h-[56px] shrink-0 items-center justify-between border-b border-hairline p-2
   leading-tight tabular-nums hover:bg-surface-hover lg:min-h-[46px] lg:p-1
 `;
 const ROW_WITH_BAR = 'pl-4 lg:pl-3';

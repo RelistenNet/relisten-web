@@ -61,6 +61,8 @@ type Props<Row> = {
    * shown as a removable chip while active instead of a control.
    */
   chipFilters?: string[];
+  /** At the left of the top pager's row, before the range (a page's view tabs). */
+  pagerStart?: ReactNode;
 };
 
 const hideClass = { sm: 'max-sm:hidden', md: 'max-md:hidden', lg: 'max-lg:hidden' } as const;
@@ -113,6 +115,7 @@ export default function DataTable<Row>({
   searchPlaceholder,
   chipFilters = [],
   controls = true,
+  pagerStart,
 }: Props<Row>) {
   const toolbarFilters: ToolbarFilter[] = spec.filters.map((f): ToolbarFilter => {
     if (chipFilters.includes(f.id)) {
@@ -177,7 +180,15 @@ export default function DataTable<Row>({
       )}
 
       <TablePending className="flex flex-col gap-3">
-        {controls && pager('Pagination, top')}
+        {controls &&
+          (pagerStart ? (
+            <div className="flex items-center gap-4">
+              <div className="shrink-0">{pagerStart}</div>
+              <div className="min-w-0 flex-1">{pager('Pagination, top')}</div>
+            </div>
+          ) : (
+            pager('Pagination, top')
+          ))}
 
         <div className="overflow-x-auto rounded-xl border border-hairline bg-text-primary/1.5 shadow-sm">
           <div className="inline-block min-w-full align-middle">

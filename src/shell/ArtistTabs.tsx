@@ -7,7 +7,7 @@ import cn from '@/lib/cn';
 import { artistSections } from '@/lib/artistSections';
 import { DEFAULT_ARTIST_SLUG } from '@/lib/defaultArtist';
 import ArtistPicker from './ArtistPicker';
-import { useBrowsingArtistRow } from './browsingArtistContext';
+import { useBrowsingArtist, useBrowsingArtistRow } from './browsingArtistContext';
 import { siteSections } from './siteSections';
 import type { ArtistFeatures } from '@/domain/types';
 
@@ -22,6 +22,10 @@ import type { ArtistFeatures } from '@/domain/types';
 // At xl the row's right end holds the site's own pages (Playlists, Today, …),
 // labelled "All artists" because the artist's tabs have a Playlists and a
 // Venues of their own. Below xl they're in the Site menu.
+//
+// On a collection's pages (/aadam-jacobs, /collections/aadam-jacobs) the row is
+// the collection's instead: the picker shows its name, and its tabs are Browse,
+// Shows and Artists.
 //
 // Active state comes from the pathname on the client: this lives in a layout
 // that persists across navigations, so server-computed state would go stale.
@@ -62,8 +66,23 @@ function tabsFor(artistSlug: string, features?: Partial<ArtistFeatures>): Tab[] 
   return tabs;
 }
 
+/** A collection's tabs, in place of an artist's: its browse view, then its page's two tables. */
+function collectionTabsFor(collectionSlug: string): Tab[] {
+  const browse = href('/[artistSlug]', { artistSlug: collectionSlug });
+  const shows = href('/collections/[collectionSlug]', { collectionSlug });
+  const artists = href('/collections/[collectionSlug]/artists', { collectionSlug });
+  return [
+    { label: 'Browse', href: browse, isActive: (p) => p === browse || p.startsWith(`${browse}/`) },
+    { label: 'Shows', href: shows, isActive: (p) => p === shows },
+    { label: 'Artists', href: artists, isActive: (p) => p === artists },
+  ];
+}
+
 export default function ArtistTabs() {
-  const artist = useBrowsingArtistRow();
+  const artistRow = useBrowsingArtistRow();
+  const { collection } = useBrowsingArtist();
+  // On a collection's pages, the nav is the collection's.
+  const artist = collection ? { slug: collection.slug, name: collection.name } : artistRow;
   const pathname = usePathname();
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -79,7 +98,9 @@ export default function ArtistTabs() {
     list.scrollLeft += t.left - l.left - (l.width - t.width) / 2;
   }, [pathname]);
 
-  const tabs = tabsFor(artist.slug, artist.features);
+  const tabs = collection
+    ? collectionTabsFor(collection.slug)
+    : tabsFor(artist.slug, artistRow.features);
 
   return (
     <nav

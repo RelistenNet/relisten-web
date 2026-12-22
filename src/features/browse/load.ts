@@ -2,8 +2,16 @@ import 'server-only';
 
 import { cache } from 'react';
 import { deny, redirect } from '@timber-js/app/server';
-import { artistIdForSlug, findArtistBySlug, getArtistDirectory, years } from '@/data/artists';
-import { artistOnDate, randomShow, showByDate, yearShows } from '@/data/shows';
+import {
+  artistIdForSlug,
+  findArtistById,
+  findArtistBySlug,
+  getArtistDirectory,
+  years,
+} from '@/data/artists';
+import { collectionBySlug, collections, collectionYearShows } from '@/data/collections';
+import { denyIfMissing } from '@/data/resource';
+import { artistOnDate, randomShow, showByDate, showById, yearShows } from '@/data/shows';
 import type { ShowDetail, ShowSummary, YearSummary } from '@/domain/types';
 import { songsProjection, tapeWithTrack } from '@/lib/showProjection';
 import { activeTape } from '@/lib/sortSources';
@@ -19,6 +27,43 @@ import { trackHref, type TrackRoute } from '@/ui/shows/trackHref';
 export const loadArtists = cache(async () => (await getArtistDirectory()).artists);
 
 export const loadArtist = cache(findArtistBySlug);
+
+/**
+ * A show in a collection's browse view, with its performer: the date's show
+ * `showId` names, or its only (or first) show. 404s for a date the collection
+ * has no show on, or a show id that isn't one of them.
+ */
+export const loadCollectionShow = cache(
+  async (collectionSlug: string, date: string, showId: string) => {
+    const collection = await collectionBySlug.orDeny(collectionSlug);
+    const inYear = await collectionYearShows.get(collection.id, Number(date.slice(0, 4)), '');
+    const onDate = inYear.filter((s) => s.date === date);
+    const picked = showId ? onDate.find((s) => s.id === showId) : onDate[0];
+    if (!picked) deny(404);
+    const [show, performer] = await Promise.all([
+      showById.orDeny(picked.id),
+      denyIfMissing(findArtistById(picked.artistId)),
+    ]);
+    return {
+      show: show.date ? show : { ...show, date },
+      performer,
+      /** Whether the date has other shows: then links name this one. */
+      shared: onDate.length > 1,
+    };
+  }
+);
+
+/**
+ * What a browse URL's first segment names: an artist, else a collection
+ * (docs/collections.md; an artist wins a slug both have), else nothing (a 404).
+ */
+export const loadBrowseSubject = cache(async (slug: string) => {
+  const artist = await loadArtist(slug);
+  if (artist) return { kind: 'artist' as const, artist };
+  // From the cached list, not by-slug: an unknown slug (a bot's) costs no API call.
+  const collection = (await collections.get()).find((c) => c.slug === slug);
+  return collection ? { kind: 'collection' as const, collection } : undefined;
+});
 
 /** An artist's display name; 404s for an unknown artist. */
 export const loadArtistName = cache(async (artistSlug: string): Promise<string> => {

@@ -54,6 +54,7 @@ export * from './getApiV4ArtistsArtistIdShowsTopParams';
 export * from './getApiV4ArtistsArtistIdSongsBySlugSlugIncludeTracks';
 export * from './getApiV4ArtistsArtistIdSongsBySlugSlugParams';
 export * from './getApiV4ArtistsParams';
+export * from './getApiV4CollectionsIdShowsParams';
 export * from './getApiV4CollectionsIdYearsYearParams';
 export * from './getApiV4LiveHistoryParams';
 export * from './getApiV4LiveSummaryParams';

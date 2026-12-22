@@ -4,7 +4,7 @@ import { createContext, use, useState } from 'react';
 import { usePathname, useSegmentParams } from '@timber-js/app/client';
 import type { ArtistFeatures } from '@/domain/types';
 import { DEFAULT_ARTIST_SLUG } from '@/lib/defaultArtist';
-import { usePrimaryArtists } from './primaryArtistsContext';
+import { type CollectionRow, useCollections, usePrimaryArtists } from './primaryArtistsContext';
 
 // The artist the visitor is browsing, for the life of the document: the URL's
 // artist on an artist's page (the browse root's is the default artist), and on
@@ -34,6 +34,11 @@ type BrowsingArtist = {
   onSitePage: boolean;
   /** On a site page: browse another artist, without navigating. */
   setArtist: (artist: NavArtist) => void;
+  /**
+   * The collection the URL names (/aadam-jacobs, /collections/aadam-jacobs):
+   * the nav shows it in place of an artist. It never becomes the browsed artist.
+   */
+  collection?: CollectionRow;
 };
 
 const BrowsingArtistContext = createContext<BrowsingArtist | null>(null);
@@ -46,9 +51,17 @@ export function BrowsingArtistProvider({
   seed: NavArtist | null;
   children: React.ReactNode;
 }) {
-  const { artistSlug } = useSegmentParams() as { artistSlug?: string };
+  const { artistSlug, collectionSlug } = useSegmentParams() as {
+    artistSlug?: string;
+    collectionSlug?: string;
+  };
   const pathname = usePathname();
-  const urlSlug = artistSlug ?? (pathname === '/' ? DEFAULT_ARTIST_SLUG : undefined);
+  // The browse view's slug can name a collection; the collection page's always does.
+  const collections = useCollections();
+  const collection = collections.find((c) => c.slug === (collectionSlug ?? artistSlug));
+  const urlSlug = collection
+    ? undefined
+    : (artistSlug ?? (pathname === '/' ? DEFAULT_ARTIST_SLUG : undefined));
 
   // Both follow a changing input, so they are set while rendering (React's
   // pattern for derived state). An artist's page makes its artist the one
@@ -60,7 +73,9 @@ export function BrowsingArtistProvider({
 
   const setArtist = (artist: NavArtist) => setBrowsing({ slug: artist.slug, artist });
   return (
-    <BrowsingArtistContext value={{ browsing, seeded, onSitePage: !urlSlug, setArtist }}>
+    <BrowsingArtistContext
+      value={{ browsing, seeded, onSitePage: !urlSlug && !collection, setArtist, collection }}
+    >
       {children}
     </BrowsingArtistContext>
   );
