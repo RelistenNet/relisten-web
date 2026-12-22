@@ -14,7 +14,6 @@ import type { Column } from '@/ui/table/types';
 import { playShowColumn, queueShowColumn } from '@/player/showColumns';
 import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
 import { ALL_ARTISTS_CRUMB } from '@/ui/base/crumbs';
-import YearChart from '@/ui/base/YearChart';
 import { showColumns, showFilters, showSearchText, showSorts } from '@/ui/shows/columns';
 import { collectionShowRows, type ShowRow } from '@/ui/shows/rows';
 import DataTable from '@/ui/table/DataTable';
@@ -23,7 +22,7 @@ import { queryTable, type TableSpec } from '@/ui/table/query';
 
 // A collection's page (/collections/{slug}), as a venue's: who's in it and
 // when, then a table. Shows: every show (one cached request), narrowed by the
-// chart, the year, soundboard and artist filters. Artists: its performers,
+// year, soundboard and artist filters. Artists: its performers,
 // busiest first, each opening its shows. The browse view is /{slug}
 // (docs/collections.md).
 
@@ -149,20 +148,9 @@ export default async function CollectionExplore({
         )}
       </PageHeader>
 
-      {/* Which view: above the chart and table it switches. */}
-      <ViewSwitch collectionSlug={collectionSlug} view={view} />
-
-      {view === 'shows' && (
-        <YearChart
-          counts={new Map(years.map((y) => [y.year, y.showCount]))}
-          noun="show"
-          selectedYear={(params as TableParams).year as string | undefined}
-          hrefFor={(y) => tableHref(pathname, params, { year: y })}
-        />
-      )}
-
       {view === 'artists' && (
         <CollectionArtistsTable
+          switcher={<ViewSwitch collectionSlug={collectionSlug} view={view} />}
           collectionSlug={collectionSlug}
           performers={performers}
           directory={directory.byId}
@@ -187,7 +175,8 @@ export default async function CollectionExplore({
           rowHref={(r) => r.href}
           noun="show"
           searchPlaceholder="Search artists, dates"
-          chipFilters={['year', 'artist']}
+          chipFilters={['artist']}
+          pagerStart={<ViewSwitch collectionSlug={collectionSlug} view={view} />}
         />
       )}
     </div>
@@ -247,10 +236,13 @@ const artistSpec: TableSpec<PerformerRow> = {
 
 /** A collection's performers, busiest first (one cached request; the table sends a page). */
 async function CollectionArtistsTable({
+  switcher,
   collectionSlug,
   performers,
   directory,
 }: {
+  /** The Shows / Artists tabs, beside its pager. */
+  switcher: React.ReactNode;
   collectionSlug: string;
   performers: CollectionArtist[];
   directory: ReadonlyMap<string, Artist>;
@@ -303,6 +295,7 @@ async function CollectionArtistsTable({
       minWidth="min-w-0"
       noun="artist"
       searchPlaceholder="Search artists"
+      pagerStart={switcher}
     />
   );
 }
