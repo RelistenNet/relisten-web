@@ -81,12 +81,18 @@ const TrackList = ({
   trackActions,
   headerActions,
   trackHrefFor,
+  showHrefFor,
   onPlayTrack,
   ...props
 }: Props & {
   playing?: PlayingTrack | null;
   /** Per-track controls beside the row (a "⋯" menu); src/ui doesn't know what they do. */
   trackActions?: (track: SongsTrack, source: SongsSource) => ReactNode;
+  /**
+   * The show's link (the heading, Share), in place of its show page: a
+   * collection's show is itself, as its performer may have no page.
+   */
+  showHrefFor?: (source: SongsSource) => string;
   /** A track row's link, in place of its track page (a collection's show links back to itself). */
   trackHrefFor?: (track: SongsTrack, source: SongsSource) => string;
   /** The header's controls for the selected tape (play, queue, share its show page), likewise. */
@@ -113,13 +119,15 @@ const TrackList = ({
   const show = artistSlug && year && month && day ? { artistSlug, year, month, day } : null;
   // The show's own page, on this tape. Embeds stay on the show.
   const showPageHref =
-    activeSourceObj && artistSlug && displayDate && (props.trackRoute ?? 'site') === 'site'
-      ? href(
-          '/artists/[artistSlug]/shows/[showDate]',
-          { artistSlug, showDate: displayDate },
-          sourceQuery(activeSourceObj.id)
-        )
-      : undefined;
+    activeSourceObj && showHrefFor
+      ? showHrefFor(activeSourceObj)
+      : activeSourceObj && artistSlug && displayDate && (props.trackRoute ?? 'site') === 'site'
+        ? href(
+            '/artists/[artistSlug]/shows/[showDate]',
+            { artistSlug, showDate: displayDate },
+            sourceQuery(activeSourceObj.id)
+          )
+        : undefined;
 
   return (
     <Column
@@ -143,7 +151,9 @@ const TrackList = ({
           tapeCount={sourcesData.length}
           linkVenue={(props.trackRoute ?? 'site') === 'site'}
           actions={headerActions?.(activeSourceObj, showPageHref)}
-          sourcesHref={showPageHref && `${showPageHref}#sources`}
+          // A collection's show has no page stacking its tapes; there, plain text below lg.
+          sourcesHref={showPageHref && !showHrefFor ? `${showPageHref}#sources` : undefined}
+          venueForAllArtists={!!showHrefFor}
         />
       )}
       {activeSourceObj &&

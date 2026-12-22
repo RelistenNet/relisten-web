@@ -39,6 +39,7 @@ export default function ShowHeader({
   linkVenue,
   actions,
   sourcesHref,
+  venueForAllArtists = false,
 }: {
   show: Partial<Pick<SongsShow, 'id' | 'date' | 'venue' | 'popularity' | 'tourName'>>;
   artistSlug?: string;
@@ -62,11 +63,17 @@ export default function ShowHeader({
   actions?: ReactNode;
   /** The show's page at its tapes (`#sources`), for narrow screens; none in embeds. */
   sourcesHref?: string;
+  /** The venue's page for every artist (a collection's show: its performer may have no page). */
+  venueForAllArtists?: boolean;
 }) {
   const { venue } = show;
   const venueHref =
-    linkVenue && artistSlug && venue?.slug
-      ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug: venue.slug })
+    linkVenue && venue?.slug
+      ? venueForAllArtists
+        ? href('/venues/[venueSlug]', { venueSlug: venue.slug })
+        : artistSlug
+          ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug: venue.slug })
+          : undefined
       : undefined;
 
   return (

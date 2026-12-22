@@ -245,22 +245,29 @@ function ArtistList({
     if (!archiveArtists && (tab === 'all' || searchQuery.trim())) {
       out.push({ kind: 'status', key: 'status', failed: archiveArtists === null });
     }
-    // Collections follow the featured artists, filtered by name like them.
+    // Collections, filtered by name like the artists, on the primary tab or in
+    // a search (not the archive tab): after the featured artists, or first
+    // when no featured artist matches.
     const query = searchQuery.trim().toLowerCase();
-    const shownCollections = collections.filter(
-      (c) => !query || c.name.toLowerCase().includes(query)
-    );
+    const shownCollections =
+      tab === 'primary' || query
+        ? collections.filter((c) => !query || c.name.toLowerCase().includes(query))
+        : [];
+    const pushCollections = () => {
+      if (!shownCollections.length) return;
+      out.push({ kind: 'header', key: 'header-collections', label: 'Collections' });
+      for (const collection of shownCollections) {
+        out.push({ kind: 'collection', key: `collection-${collection.slug}`, collection });
+      }
+    };
+    const hasFeatured = processedArtists.some((g) => g.key === 'featured');
+    if (!hasFeatured) pushCollections();
     for (const group of processedArtists) {
       out.push({ kind: 'header', key: `header-${group.key}`, label: group.label });
       for (const artist of group.artists) {
         out.push({ kind: 'artist', key: `artist-${artist.slug}`, artist });
       }
-      if (group.key === 'featured' && shownCollections.length) {
-        out.push({ kind: 'header', key: 'header-collections', label: 'Collections' });
-        for (const collection of shownCollections) {
-          out.push({ kind: 'collection', key: `collection-${collection.slug}`, collection });
-        }
-      }
+      if (group.key === 'featured') pushCollections();
     }
     return out;
   }, [processedArtists, archiveArtists, tab, searchQuery, collections]);

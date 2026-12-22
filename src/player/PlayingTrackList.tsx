@@ -112,20 +112,25 @@ export default function PlayingTrackList({
   };
 
   const { year, month, day } = props;
-  const trackHrefFor =
+  // A collection's show links to itself, on a tape: its URL names the
+  // collection, and its performer may have no page.
+  const collectionShowHref =
     inCollection && year && month && day
-      ? (_track: SongsTrack, source: SongsSource) =>
+      ? (source: SongsSource) =>
           href(
             '/[artistSlug]/[year]/[month]/[day]',
             { artistSlug: inCollection.slug, year, month, day },
             collectionShowQuery({ show: inCollection.showId, source: source.id })
           )
       : undefined;
+  const trackHrefFor =
+    collectionShowHref && ((_track: SongsTrack, source: SongsSource) => collectionShowHref(source));
 
   return (
     <TrackList
       {...props}
       trackHrefFor={trackHrefFor}
+      showHrefFor={collectionShowHref}
       playing={playing}
       trackActions={canQueue ? trackActions : undefined}
       headerActions={canQueue ? headerActions : undefined}
