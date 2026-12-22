@@ -39,6 +39,7 @@ const ABOVE_CARD = 'relative z-10';
 
 export default function TapesColumn({
   hrefFor,
+  reviewsLink = true,
   variant = 'column',
   show,
   ...date
@@ -46,6 +47,11 @@ export default function TapesColumn({
   show?: TapesShow;
   /** Where a tape's card links; the browse view's show by default. */
   hrefFor?: (source: TapesSource) => string;
+  /**
+   * "N Reviews ›" to the artist's show page. Off where that page doesn't exist
+   * (a collection's search-only performer, RE-117).
+   */
+  reviewsLink?: boolean;
   /** 'panel' on the show page: styled like the page's tables (see Column). */
   variant?: 'column' | 'panel';
 }) {
@@ -64,7 +70,7 @@ export default function TapesColumn({
             (showPath &&
               href('/[artistSlug]/[year]/[month]/[day]', showPath, sourceQuery(source.id)));
           const reviewsHref =
-            showPath && showDate && source.numReviews > 0
+            reviewsLink && showPath && showDate && source.numReviews > 0
               ? `${href(
                   '/artists/[artistSlug]/shows/[showDate]',
                   { artistSlug: showPath.artistSlug, showDate },

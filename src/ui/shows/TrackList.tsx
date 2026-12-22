@@ -15,6 +15,7 @@ import { activeTape, sortSources, type SortableSource } from '@/lib/sortSources'
 import { useAdminTools } from '@/hooks/useAdminTools';
 import { Link } from '@timber-js/app/client';
 import ShowHeader from './ShowHeader';
+import { recordingKind } from '@/lib/recordingNotes';
 
 const getSetTime = (set: SongsSet): string =>
   durationToHHMMSS(
@@ -154,6 +155,22 @@ const TrackList = ({
           // A collection's show has no page stacking its tapes; there, plain text below lg.
           sourcesHref={showPageHref && !showHrefFor ? `${showPageHref}#sources` : undefined}
           venueForAllArtists={!!showHrefFor}
+          tapes={
+            showHrefFor
+              ? sourcesData.map((source) => ({
+                  href: showHrefFor(source),
+                  // "SBD · Charlie Miller · 2:45:39", as the tape strip reads.
+                  label: [
+                    recordingKind(source.recordingType, source) ?? '?',
+                    source.taper || source.transferrer,
+                    source.duration ? durationToHHMMSS(source.duration) : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                  current: source.id === activeSourceObj.id,
+                }))
+              : undefined
+          }
         />
       )}
       {activeSourceObj &&

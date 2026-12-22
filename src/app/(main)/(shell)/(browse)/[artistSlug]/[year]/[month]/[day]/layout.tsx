@@ -15,6 +15,7 @@ import TrackList from '@/player/PlayingTrackList';
 import { songsProjection, tapesProjection } from '@/lib/showProjection';
 import { createShowDate } from '@/lib/utils';
 import { getSegmentParams, type LayoutOptions } from '@timber-js/app/server';
+import { findArtistBySlug } from '@/data/artists';
 import { ReactNode } from 'react';
 import { SEGMENT_PATH } from './$segment';
 
@@ -58,6 +59,8 @@ export default async function ShowLayout({ children }: { children: ReactNode }) 
             artistSlug={performer.slug}
             {...date}
             show={tapesProjection(show)}
+            // Its reviews are on the performer's show page, which a search-only one lacks.
+            reviewsLink={!!(await findArtistBySlug(performer.slug))}
             hrefFor={(source) =>
               href(
                 '/[artistSlug]/[year]/[month]/[day]',
