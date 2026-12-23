@@ -84,6 +84,7 @@ export function playShow({
 export function playSongRows({
   items,
   label,
+  href,
   playlistId,
   playlist,
   crossfade,
@@ -92,6 +93,8 @@ export function playSongRows({
 }: {
   items: QueueItem[];
   label: string;
+  /** The page they're on (QueueContext.href). */
+  href?: string;
   /** The playlist (`playlist_…`, own or public) the rows are: its edits reach the queue. */
   playlist?: string;
   /** The public playlist the rows are (QueueContext.playlistId). */
@@ -109,6 +112,7 @@ export function playSongRows({
   const ctx = {
     label,
     items,
+    ...(href && { href }),
     ...(playlistId && { playlistId }),
     ...(crossfade !== undefined && { crossfade }),
     // A playlist's rows: which playlist, and the entries it had, for refreshPlaylist.
@@ -262,8 +266,10 @@ export async function playPlaylist(playlist: string): Promise<'played' | 'failed
     });
     if (superseded()) return 'superseded';
     if (!res.ok) return 'failed';
-    const ctx = (await res.json()) as QueueContext;
+    const loaded = (await res.json()) as QueueContext;
     if (superseded()) return 'superseded';
+    // The table's code or id: its page, for the player to link back to.
+    const ctx: QueueContext = { ...loaded, href: href('/playlists/[playlist]', { playlist }) };
     const start = ctx.items[0];
     if (!start) return 'failed';
     playerActor.send({ type: 'PLAY_CONTEXT', ctx, startKey: start.key });

@@ -12,6 +12,7 @@ export default async function PlaylistDetail({
   publicPlaylistId,
   crumb,
   editable = false,
+  href,
 }: {
   playlist: PlaylistContent;
   /** The byline's leading items ("By alice", a link back, "Published"). */
@@ -23,6 +24,8 @@ export default async function PlaylistDetail({
   crumb?: PlaylistCrumb;
   /** The owner's own, unarchived: a pencil on each block of text opens the editor there. */
   editable?: boolean;
+  /** Its page for the player to link back to (the public page's share code); its id by default. */
+  href?: string;
 }) {
   const view = await loadPlaylistView(playlist);
   return (
@@ -32,6 +35,7 @@ export default async function PlaylistDetail({
       actions={actions}
       publicPlaylistId={publicPlaylistId}
       crumb={crumb}
+      href={href}
       editHref={editable ? (focus) => editPlaylistHref(playlist.playlistId, focus) : undefined}
     />
   );

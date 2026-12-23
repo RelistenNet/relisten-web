@@ -20,6 +20,8 @@ export default async function PublicPlaylist({ publicCode }: { publicCode: strin
     <PlaylistDetail
       playlist={playlist}
       publicPlaylistId={playlist.playlistId}
+      // Listeners other than its creator reach it by its share code.
+      href={href('/playlists/[playlist]', { playlist: publicCode })}
       crumb={PUBLIC_PLAYLISTS_CRUMB}
       byline={[`By ${playlist.creator}`]}
       actions={

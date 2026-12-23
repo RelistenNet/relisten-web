@@ -4,7 +4,7 @@ import { Link } from '@timber-js/app/client';
 import React, { Suspense, use, useRef, useState } from 'react';
 import { browser } from 'react-dom';
 
-import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
+import { FastForwardIcon, ListMusicIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
@@ -12,12 +12,14 @@ import WaitingIcon from './WaitingIcon';
 import {
   useCurrentItem,
   useIsPlaying,
+  useQueue,
   useWaitingForAudio,
   usePlayback,
   usePlaybackFrame,
   usePlaybackTransition,
 } from './hooks';
 import type { PlaybackState } from './playback';
+import { playingFromContext } from './queue/model';
 import QueueButton from './QueuePanel';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import Flex from '@/ui/base/Flex';
@@ -137,6 +139,12 @@ function PlayerInner() {
   // The playing show's page, on the playing tape.
   const showHref = queuedShowHref(activeTrack);
   const artistName = activeTrack?.artistName;
+  // The playlist it's playing from, while it's one of the playlist's own entries
+  // (not one queued with Play Next). A string, so the bar renders only when it changes.
+  const fromHref = useQueue((q) =>
+    playingFromContext(q) && q.context?.playlist ? (q.context.href ?? null) : null
+  );
+  const fromLabel = useQueue((q) => q.context?.label ?? '');
 
   const updateVolume = (e: React.PointerEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -205,11 +213,29 @@ function PlayerInner() {
               </div>
 
               <Link
-                href={showHref}
+                // A playlist's entry goes back to the playlist; anything else to its show.
+                href={fromHref ?? showHref}
+                title={fromHref ? `Playing from ${fromLabel}` : undefined}
                 className="band-title justify-center text-center text-[0.8em] text-text-muted"
               >
+                {/* Where the link goes: the playlist, not the show. */}
+                {fromHref && (
+                  <ListMusicIcon
+                    className="mr-1 inline size-3 align-[-1px]"
+                    aria-label={`Playing from ${fromLabel}.`}
+                  />
+                )}
                 {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
                 <ClipRange start={activeTrack.start} end={activeTrack.end} />
+                {/* The playlist's name after the show; the icon alone on phones. */}
+                {fromHref && (
+                  <span className="max-sm:hidden">
+                    {' · '}
+                    <span className="inline-block max-w-[14rem] truncate align-bottom">
+                      {fromLabel}
+                    </span>
+                  </span>
+                )}
               </Link>
             </Flex>
             <div

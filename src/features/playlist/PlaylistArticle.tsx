@@ -139,6 +139,7 @@ export default function PlaylistArticle({
   publicPlaylistId,
   crumb,
   editHref,
+  href: pageHref,
 }: {
   view: PlaylistView;
   /** The byline's leading items ("By alice", a link back, "Published"). */
@@ -152,6 +153,12 @@ export default function PlaylistArticle({
   crumb?: PlaylistCrumb;
   /** The owner's own (unarchived) read view: a pencil on each block of text. */
   editHref?: EditHref;
+  /**
+   * The playlist's page, for the player to link back to: its id (its creator's,
+   * which goes to the public page while it's published) unless the public page
+   * gives its share code.
+   */
+  href?: string;
 }) {
   const edit = slots ? undefined : editHref;
   // Nothing to put a pencil on: Add Description, quietly, in the byline.
@@ -188,6 +195,7 @@ export default function PlaylistArticle({
       playlistId={publicPlaylistId}
       crossfade={view.crossfade}
       playlist={view.playlistId}
+      href={pageHref ?? href('/playlists/[playlist]', { playlist: view.playlistId })}
     >
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>

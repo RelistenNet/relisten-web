@@ -13,6 +13,8 @@ type SongQueue = {
   crossfade?: number;
   /** A playlist's rows: the playlist (`playlist_…`), whose edits reach the queue (QueueContext.playlist). */
   playlist?: string;
+  /** A playlist's page (QueueContext.href), which the player and queue link back to. */
+  href?: string;
 };
 
 const SongQueueContext = createContext<SongQueue | null>(null);

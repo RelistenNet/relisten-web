@@ -56,6 +56,12 @@ export type QueueItem = {
 export type QueueContext = {
   /** e.g. "Grateful Dead · 1977-05-08" */
   label: string;
+  /**
+   * A playlist's page (by its share code, or for its creator its id): the
+   * player and queue link back to it. Other contexts link to the browse view.
+   * Absent in queues saved before it existed.
+   */
+  href?: string;
   items: QueueItem[];
   /**
    * The public playlist the context was played from (its `playlist_…` id): its
@@ -111,6 +117,17 @@ export function playlistCredit(state: QueueState, key: string): string | undefin
   if (current?.key !== key) return undefined;
   if (isNextUpKey(key)) return current.item.playlistId;
   return current.from === 'context' ? context?.playlistId : undefined;
+}
+
+/**
+ * Whether the current entry is its context's own: playing from the context and
+ * not one the listener added (Play Next, Add to Queue keep a Next up key even
+ * once appended). What the player shows as playing from a playlist, by the same
+ * rule as playlistCredit.
+ */
+export function playingFromContext(state: QueueState): boolean {
+  const { current } = state;
+  return !!current && current.from === 'context' && !isNextUpKey(current.key);
 }
 
 /**

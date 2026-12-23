@@ -9,6 +9,7 @@ import {
   playContext,
   playNext,
   playlistCredit,
+  playingFromContext,
   remove,
   queueView,
   refreshPlaylist,
@@ -326,6 +327,28 @@ describe('playlistCredit', () => {
   it('stops crediting once another context replaces the playlist', () => {
     const s = playContext(fromPlaylist(), ctx(2, 'd'), 'd1');
     expect(playlistCredit(s, 'd1')).toBeUndefined();
+  });
+});
+
+describe('playingFromContext', () => {
+  const fromPlaylist = () => playContext(emptyQueue, ctx(3), 'c1');
+
+  it("is true for the context's own entries", () => {
+    expect(playingFromContext(fromPlaylist())).toBe(true);
+    expect(playingFromContext(advanceTo(fromPlaylist(), 'c2'))).toBe(true);
+  });
+
+  it('is false for an entry the listener added, even once Add to Queue appends it', () => {
+    const added = { ...item('x'), key: nextUpKey('x', '1') };
+    const appended = advanceTo(addToQueue(fromPlaylist(), [added]), added.key);
+    expect(appended.current).toMatchObject({ from: 'context' });
+    expect(playingFromContext(appended)).toBe(false);
+    const next = { ...item('y'), key: nextUpKey('y', '2') };
+    expect(playingFromContext(advanceTo(playNext(fromPlaylist(), [next]), next.key))).toBe(false);
+  });
+
+  it('is false with nothing playing', () => {
+    expect(playingFromContext(emptyQueue)).toBe(false);
   });
 });
 
