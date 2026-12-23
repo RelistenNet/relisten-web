@@ -177,8 +177,27 @@ function QueueContents() {
     );
   };
 
+  // Where the queue came from, linked: a playlist's page.
+  const from = queue.context?.playlist && queue.context.href ? queue.context : null;
+
   return (
     <>
+      {from?.href && (
+        <Link
+          href={from.href}
+          className="
+            flex shrink-0 items-center gap-1.5 border-b border-hairline px-3 py-2 text-sm
+            text-text-secondary hover:bg-surface-hover hover:text-text-primary
+          "
+        >
+          <ListMusicIcon className="size-4 shrink-0 text-text-muted" aria-hidden />
+          <span className="shrink-0 text-text-muted">Playing from</span>
+          <span className="min-w-0 truncate font-medium text-text-primary">{from.label}</span>
+          <span aria-hidden className="shrink-0">
+            ›
+          </span>
+        </Link>
+      )}
       <div
         className="
           flex shrink-0 items-center gap-3 border-b-2 border-hairline bg-column-subheader px-3

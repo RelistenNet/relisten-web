@@ -84,6 +84,7 @@ export function playShow({
 export function playSongRows({
   items,
   label,
+  href,
   playlistId,
   playlist,
   crossfade,
@@ -92,6 +93,8 @@ export function playSongRows({
 }: {
   items: QueueItem[];
   label: string;
+  /** The page they're on (QueueContext.href). */
+  href?: string;
   /** The playlist (`playlist_…`, own or public) the rows are: its edits reach the queue. */
   playlist?: string;
   /** The public playlist the rows are (QueueContext.playlistId). */
@@ -109,6 +112,7 @@ export function playSongRows({
   const ctx = {
     label,
     items,
+    ...(href && { href }),
     ...(playlistId && { playlistId }),
     ...(crossfade !== undefined && { crossfade }),
     // A playlist's rows: which playlist, and the entries it had, for refreshPlaylist.

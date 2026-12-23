@@ -56,6 +56,12 @@ export type QueueItem = {
 export type QueueContext = {
   /** e.g. "Grateful Dead · 1977-05-08" */
   label: string;
+  /**
+   * The page it was played from (a playlist's, by its share code or, for its
+   * creator, its id): the player and queue link back to it. Absent in queues
+   * saved before it existed.
+   */
+  href?: string;
   items: QueueItem[];
   /**
    * The public playlist the context was played from (its `playlist_…` id): its

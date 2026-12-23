@@ -267,6 +267,7 @@ export function ShowQueueActions({
     playlistId,
     crossfade,
     playlist: playlistKey,
+    href: queueHref,
   } = useSongQueue() ?? {};
   // The player's store reads the same on the server and in the first client
   // render (nothing restored yet), so this hydrates as the idle button; when the
@@ -296,6 +297,7 @@ export function ShowQueueActions({
           : playSongRows({
               items,
               label: queueLabel,
+              href: queueHref,
               playlistId,
               crossfade,
               playlist: playlistKey,

@@ -44,6 +44,7 @@ function usePlayTrack(row: SongRowSource, track: PlayableTrack) {
     playSongRows({
       items,
       label: queue?.label ?? track.title ?? '',
+      href: fromQueue ? queue.href : undefined,
       playlistId: fromQueue ? queue.playlistId : undefined,
       crossfade: fromQueue ? queue.crossfade : undefined,
       playlist: fromQueue ? queue.playlist : undefined,

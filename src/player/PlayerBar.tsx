@@ -4,7 +4,7 @@ import { Link } from '@timber-js/app/client';
 import React, { Suspense, use, useRef, useState } from 'react';
 import { browser } from 'react-dom';
 
-import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
+import { FastForwardIcon, ListMusicIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
@@ -12,6 +12,7 @@ import WaitingIcon from './WaitingIcon';
 import {
   useCurrentItem,
   useIsPlaying,
+  useQueue,
   useWaitingForAudio,
   usePlayback,
   usePlaybackFrame,
@@ -137,6 +138,12 @@ function PlayerInner() {
   // The playing show's page, on the playing tape.
   const showHref = queuedShowHref(activeTrack);
   const artistName = activeTrack?.artistName;
+  // The playlist it's playing from, while it's one of the playlist's own entries
+  // (not one queued with Play Next). Strings, so the bar renders only when they change.
+  const fromHref = useQueue((q) =>
+    q.current?.from === 'context' && q.context?.playlist ? (q.context.href ?? null) : null
+  );
+  const fromLabel = useQueue((q) => q.context?.label ?? '');
 
   const updateVolume = (e: React.PointerEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -204,13 +211,24 @@ function PlayerInner() {
                 {activeTrack.title}
               </div>
 
-              <Link
-                href={showHref}
-                className="band-title justify-center text-center text-[0.8em] text-text-muted"
-              >
-                {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
-                <ClipRange start={activeTrack.start} end={activeTrack.end} />
-              </Link>
+              <div className="flex min-w-0 items-baseline justify-center gap-1.5 text-[0.8em] text-text-muted">
+                <Link href={showHref} className="band-title min-w-0 truncate">
+                  {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
+                  <ClipRange start={activeTrack.start} end={activeTrack.end} />
+                </Link>
+                {fromHref && (
+                  <Link
+                    href={fromHref}
+                    title={`Playing from ${fromLabel}`}
+                    aria-label={`Playing from ${fromLabel}`}
+                    className="flex min-w-0 shrink items-center gap-1 hover:text-text-primary"
+                  >
+                    <span aria-hidden>·</span>
+                    <ListMusicIcon className="size-3 shrink-0 self-center" aria-hidden />
+                    <span className="max-w-[12rem] truncate max-sm:hidden">{fromLabel}</span>
+                  </Link>
+                )}
+              </div>
             </Flex>
             <div
               className="
