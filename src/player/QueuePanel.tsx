@@ -1,6 +1,13 @@
 'use client';
 
-import { CheckIcon, CircleAlertIcon, GripVerticalIcon, ListMusicIcon, XIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  GripVerticalIcon,
+  ListMusicIcon,
+  ListOrderedIcon,
+  XIcon,
+} from 'lucide-react';
 import driver from '@switz/driver';
 import { Link } from '@timber-js/app/client';
 import { useEffect, useRef, useState } from 'react';
@@ -46,7 +53,8 @@ export default function QueueButton() {
           focus-visible:outline-accent aria-expanded:text-text-primary lg:w-10
         "
       >
-        <ListMusicIcon size={22} className="shrink-0" aria-hidden />
+        {/* A numbered list, the queue's tracks in play order: ♫ (ListMusic) is a playlist's. */}
+        <ListOrderedIcon size={22} className="shrink-0" aria-hidden />
         {count > 0 && (
           <span
             aria-hidden
