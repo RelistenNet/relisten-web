@@ -227,6 +227,15 @@ function PlayerInner() {
                 )}
                 {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
                 <ClipRange start={activeTrack.start} end={activeTrack.end} />
+                {/* The playlist's name after the show; the icon alone on phones. */}
+                {fromHref && (
+                  <span className="max-sm:hidden">
+                    {' · '}
+                    <span className="inline-block max-w-[14rem] truncate align-bottom">
+                      {fromLabel}
+                    </span>
+                  </span>
+                )}
               </Link>
             </Flex>
             <div
