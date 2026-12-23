@@ -51,19 +51,6 @@ function Remaining({ fallback, end }: { fallback?: number; end?: number }) {
   );
 }
 
-/** A trimmed entry's range after its show: " · 0:00–3:34", so the bar reads as part of the track. */
-function ClipRange({ start, end }: { start?: number; end?: number }) {
-  if (start === undefined && end === undefined) return null;
-  const time = (s: number) => durationToHHMMSS(Math.round(s));
-  return (
-    // Hidden on phones, where the line has no room: the hatched bar still says it.
-    <span className="tabular-nums max-sm:hidden">
-      {' · '}
-      {time(start ?? 0)}–{end === undefined ? 'end' : time(end)}
-    </span>
-  );
-}
-
 function Progress({ fallback, start, end }: { fallback?: number; start?: number; end?: number }) {
   // A trimmed entry's bar is thicker, so the parts that don't play show.
   const trimmed = start !== undefined || end !== undefined;
@@ -218,23 +205,20 @@ function PlayerInner() {
                 title={fromHref ? `Playing from ${fromLabel}` : undefined}
                 className="band-title justify-center text-center text-[0.8em] text-text-muted"
               >
-                {/* Where the link goes: the playlist, not the show. */}
-                {fromHref && (
-                  <ListMusicIcon
-                    className="mr-1 inline size-3 align-[-1px]"
-                    aria-label={`Playing from ${fromLabel}.`}
-                  />
-                )}
                 {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
-                <ClipRange start={activeTrack.start} end={activeTrack.end} />
-                {/* The playlist's name after the show; the icon alone on phones. */}
+                {/* The playlist it's playing from, where the link goes: its icon and
+                    name after the show (the icon alone on phones). */}
                 {fromHref && (
-                  <span className="max-sm:hidden">
+                  <>
                     {' · '}
-                    <span className="inline-block max-w-[14rem] truncate align-bottom">
+                    <ListMusicIcon
+                      className="mr-1 inline size-3 align-[-1px]"
+                      aria-label={`Playing from ${fromLabel}.`}
+                    />
+                    <span className="inline-block max-w-[14rem] truncate align-bottom max-sm:hidden">
                       {fromLabel}
                     </span>
-                  </span>
+                  </>
                 )}
               </Link>
             </Flex>

@@ -187,7 +187,8 @@ function QueueContents() {
           href={from.href}
           className="
             flex shrink-0 items-center gap-1.5 border-b border-hairline px-3 py-2 text-sm
-            text-text-secondary hover:bg-surface-hover hover:text-text-primary
+            text-text-secondary no-underline hover:bg-surface-hover hover:text-text-primary
+            hover:no-underline
           "
         >
           <ListMusicIcon className="size-4 shrink-0 text-text-muted" aria-hidden />
