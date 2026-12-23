@@ -201,7 +201,8 @@ function PlayerInner() {
               </div>
 
               <div className="flex items-center justify-center gap-1.5 text-[0.8em] text-text-muted">
-                <Link href={showHref} className="band-title">
+                {/* Their own color: the player sits in .content, whose links are the accent. */}
+                <Link href={showHref} className="band-title text-text-muted">
                   {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
                 </Link>
                 {/* The playlist it's playing from: an icon that names it on hover and
@@ -212,7 +213,7 @@ function PlayerInner() {
                       href={fromHref}
                       aria-label={`Playing from ${fromLabel}`}
                       className="
-                        relative flex items-center after:absolute
+                        relative flex items-center text-text-muted after:absolute
                         after:-inset-2 after:content-[''] hover:text-text-primary
                       "
                     >
