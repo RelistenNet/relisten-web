@@ -1,6 +1,9 @@
 import BrowseColumn from '@/features/browse/BrowseColumn';
 import { loadBrowseSubject, loadCollectionShow, loadShow } from '@/features/browse/load';
-import { collectionShowSearchParams } from '@/lib/searchParams/collectionShowSearchParam';
+import {
+  collectionShowSearchParams,
+  fromShowParam,
+} from '@/lib/searchParams/collectionShowSearchParam';
 import { METADATA_BASE } from '@/lib/constants';
 import { createShowDate } from '@/lib/utils';
 import { getSegmentParams } from '@timber-js/app/server';
@@ -26,7 +29,7 @@ export const metadata = async () => {
       ? await loadCollectionShow(
           artistSlug,
           date,
-          (await collectionShowSearchParams.get()).show
+          fromShowParam((await collectionShowSearchParams.get()).show)
         ).then(({ show, performer }) => ({ show, name: performer.name }))
       : { show: await loadShow(artistSlug, date), name: subject.artist.name };
 

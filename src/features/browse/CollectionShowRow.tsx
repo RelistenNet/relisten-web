@@ -2,7 +2,10 @@
 
 import { useSegmentParams } from '@timber-js/app/client';
 import type { ReactNode } from 'react';
-import { collectionShowSearchParams } from '@/lib/searchParams/collectionShowSearchParam';
+import {
+  collectionShowSearchParams,
+  fromShowParam,
+} from '@/lib/searchParams/collectionShowSearchParam';
 import Row from '@/ui/base/Row';
 
 /**
@@ -29,7 +32,8 @@ export default function CollectionShowRow({
   children: ReactNode;
 }) {
   const open = useSegmentParams('/(main)/(shell)/(browse)/[artistSlug]/[year]/[month]/[day]');
-  const [{ show }] = collectionShowSearchParams.useQueryStates();
+  const [{ show: param }] = collectionShowSearchParams.useQueryStates();
+  const show = fromShowParam(param);
   // The routes accept unpadded dates (/x/2017/1/21).
   const onDate = Number(open.month) === Number(month) && Number(open.day) === Number(day);
   const active = onDate && (!shared || (show ? show === showId : firstOnDate));
