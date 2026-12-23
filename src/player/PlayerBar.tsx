@@ -24,6 +24,7 @@ import QueueButton from './QueuePanel';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import Flex from '@/ui/base/Flex';
 import { queuedShowHref } from '@/ui/shows/trackHref';
+import Tooltip from '@/ui/base/Tooltip';
 
 /** The playing track's length: the file's once known, else the item's. */
 const lengthOf = (p: PlaybackState, fallback: number | undefined) =>
@@ -48,19 +49,6 @@ function Remaining({ fallback, end }: { fallback?: number; end?: number }) {
     <div onClick={() => setShowRemaining((r) => !r)} className="cursor-pointer">
       {showRemaining ? remaining : total}
     </div>
-  );
-}
-
-/** A trimmed entry's range after its show: " · 0:00–3:34", so the bar reads as part of the track. */
-function ClipRange({ start, end }: { start?: number; end?: number }) {
-  if (start === undefined && end === undefined) return null;
-  const time = (s: number) => durationToHHMMSS(Math.round(s));
-  return (
-    // Hidden on phones, where the line has no room: the hatched bar still says it.
-    <span className="tabular-nums max-sm:hidden">
-      {' · '}
-      {time(start ?? 0)}–{end === undefined ? 'end' : time(end)}
-    </span>
   );
 }
 
@@ -212,31 +200,28 @@ function PlayerInner() {
                 {activeTrack.title}
               </div>
 
-              <Link
-                // A playlist's entry goes back to the playlist; anything else to its show.
-                href={fromHref ?? showHref}
-                title={fromHref ? `Playing from ${fromLabel}` : undefined}
-                className="band-title justify-center text-center text-[0.8em] text-text-muted"
-              >
-                {/* Where the link goes: the playlist, not the show. */}
+              <div className="flex items-center justify-center gap-1.5 text-[0.8em] text-text-muted">
+                {/* Their own color: the player sits in .content, whose links are the accent. */}
+                <Link href={showHref} className="band-title text-text-muted">
+                  {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
+                </Link>
+                {/* The playlist it's playing from: an icon that names it on hover and
+                    opens it. The date still opens the show's browse view. */}
                 {fromHref && (
-                  <ListMusicIcon
-                    className="mr-1 inline size-3 align-[-1px]"
-                    aria-label={`Playing from ${fromLabel}.`}
-                  />
+                  <Tooltip content={`Playing from ${fromLabel}`} align="bottom" className="flex">
+                    <Link
+                      href={fromHref}
+                      aria-label={`Playing from ${fromLabel}`}
+                      className="
+                        relative flex items-center text-text-muted after:absolute
+                        after:-inset-2 after:content-[''] hover:text-text-primary
+                      "
+                    >
+                      <ListMusicIcon className="size-3.5" aria-hidden />
+                    </Link>
+                  </Tooltip>
                 )}
-                {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
-                <ClipRange start={activeTrack.start} end={activeTrack.end} />
-                {/* The playlist's name after the show; the icon alone on phones. */}
-                {fromHref && (
-                  <span className="max-sm:hidden">
-                    {' · '}
-                    <span className="inline-block max-w-[14rem] truncate align-bottom">
-                      {fromLabel}
-                    </span>
-                  </span>
-                )}
-              </Link>
+              </div>
             </Flex>
             <div
               className="
