@@ -56,6 +56,7 @@ const sortable = (s: Source): SortableSource => ({
   source: s.source,
   upstreamIdentifier: s.upstreamIdentifier,
   avgRatingWeighted: s.avgRatingWeighted,
+  duration: s.duration,
 });
 
 const songsTrack = (t: Track): SongsTrack => ({
