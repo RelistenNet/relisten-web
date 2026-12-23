@@ -4,7 +4,7 @@ import { Link } from '@timber-js/app/client';
 import React, { Suspense, use, useRef, useState } from 'react';
 import { browser } from 'react-dom';
 
-import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
+import { FastForwardIcon, ListMusicIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react';
 import BufferedRanges from './BufferedRanges';
 import OutsideRange, { RangeBand } from './OutsideRange';
 import { next, previous, seek, setVolume as setPlayerVolume, togglePlayPause } from './commands';
@@ -144,6 +144,7 @@ function PlayerInner() {
   const fromHref = useQueue((q) =>
     playingFromContext(q) && q.context?.playlist ? (q.context.href ?? null) : null
   );
+  const fromLabel = useQueue((q) => q.context?.label ?? '');
 
   const updateVolume = (e: React.PointerEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -214,8 +215,16 @@ function PlayerInner() {
               <Link
                 // A playlist's entry goes back to the playlist; anything else to its show.
                 href={fromHref ?? showHref}
+                title={fromHref ? `Playing from ${fromLabel}` : undefined}
                 className="band-title justify-center text-center text-[0.8em] text-text-muted"
               >
+                {/* Where the link goes: the playlist, not the show. */}
+                {fromHref && (
+                  <ListMusicIcon
+                    className="mr-1 inline size-3 align-[-1px]"
+                    aria-label={`Playing from ${fromLabel}.`}
+                  />
+                )}
                 {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
                 <ClipRange start={activeTrack.start} end={activeTrack.end} />
               </Link>
