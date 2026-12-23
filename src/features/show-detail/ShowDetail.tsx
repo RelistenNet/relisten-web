@@ -114,8 +114,9 @@ export default async function ShowDetail({
               controls={false}
             />
             {/* On lg, size-contained so the row takes the tracks' height alone: the tapes stretch to
-            it at most, sticky under the 50px nav bar and the page's margin, and scroll past it. */}
-            <div className="lg:contain-[size]">
+            it at most, sticky under the 50px nav bar and the page's margin, and scroll past it.
+            At least 20rem, so a short show (one track) still shows a few tapes. */}
+            <div className="lg:min-h-80 lg:contain-[size]">
               <div
                 className="
               flex flex-col overflow-hidden rounded-xl border border-hairline
