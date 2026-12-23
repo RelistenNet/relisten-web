@@ -24,6 +24,7 @@ import QueueButton from './QueuePanel';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
 import Flex from '@/ui/base/Flex';
 import { queuedShowHref } from '@/ui/shows/trackHref';
+import Tooltip from '@/ui/base/Tooltip';
 
 /** The playing track's length: the file's once known, else the item's. */
 const lengthOf = (p: PlaybackState, fallback: number | undefined) =>
@@ -199,28 +200,27 @@ function PlayerInner() {
                 {activeTrack.title}
               </div>
 
-              <Link
-                // A playlist's entry goes back to the playlist; anything else to its show.
-                href={fromHref ?? showHref}
-                title={fromHref ? `Playing from ${fromLabel}` : undefined}
-                className="band-title justify-center text-center text-[0.8em] text-text-muted"
-              >
-                {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
-                {/* The playlist it's playing from, where the link goes: its icon and
-                    name after the show (the icon alone on phones). */}
+              <div className="flex items-center justify-center gap-1.5 text-[0.8em] text-text-muted">
+                <Link href={showHref} className="band-title">
+                  {artistName} – {removeLeadingZero(month)}/{removeLeadingZero(day)}/{year.slice(2)}
+                </Link>
+                {/* The playlist it's playing from: an icon that names it on hover and
+                    opens it. The date still opens the show's browse view. */}
                 {fromHref && (
-                  <>
-                    {' · '}
-                    <ListMusicIcon
-                      className="mr-1 inline size-3 align-[-1px]"
-                      aria-label={`Playing from ${fromLabel}.`}
-                    />
-                    <span className="inline-block max-w-[14rem] truncate align-bottom max-sm:hidden">
-                      {fromLabel}
-                    </span>
-                  </>
+                  <Tooltip content={`Playing from ${fromLabel}`} align="bottom" className="flex">
+                    <Link
+                      href={fromHref}
+                      aria-label={`Playing from ${fromLabel}`}
+                      className="
+                        relative flex items-center after:absolute
+                        after:-inset-2 after:content-[''] hover:text-text-primary
+                      "
+                    >
+                      <ListMusicIcon className="size-3.5" aria-hidden />
+                    </Link>
+                  </Tooltip>
                 )}
-              </Link>
+              </div>
             </Flex>
             <div
               className="
