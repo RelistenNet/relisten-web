@@ -138,7 +138,7 @@ function ArtistList({ artists, linked }: { artists: PlaylistListArtist[]; linked
           {linked ? (
             <Link
               href={href('/artists/[artistSlug]/playlists', { artistSlug: a.slug })}
-              className="hover:underline"
+              className="text-text-secondary hover:underline"
             >
               {a.name}
             </Link>
@@ -172,6 +172,7 @@ const columns: Column<PlaylistListRow>[] = [
       return (
         <span className="flex min-w-0 items-center gap-3">
           <PlaylistCover artist={p.artists?.[0]} size="sm" />
+          {/* The details smaller and closer than the name, so a row's lines read as one block. */}
           <span className="flex min-w-0 flex-col">
             <span className="flex min-w-0 items-center gap-1.5">
               <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
@@ -186,7 +187,7 @@ const columns: Column<PlaylistListRow>[] = [
               )}
             </span>
             {!!p.artists?.length && (
-              <span className="truncate text-sm text-text-secondary">
+              <span className="truncate text-sm/4.5 text-text-secondary sm:text-xs/4">
                 {/* Linked on wider screens; on phones the row's own link is the tap target. */}
                 <span className="max-sm:hidden">
                   <ArtistList artists={p.artists} linked />
@@ -197,7 +198,7 @@ const columns: Column<PlaylistListRow>[] = [
               </span>
             )}
             {(p.creator || p.summary) && (
-              <span className="truncate text-sm text-text-muted">
+              <span className="truncate text-sm/4.5 text-text-muted sm:text-xs/4">
                 {/* The author column is hidden on phones: name them here instead. */}
                 {p.creator && (
                   <span className="sm:hidden">
