@@ -11366,6 +11366,29 @@
         ],
         "type": "string"
       },
+      "VenueNamePeriodResource": {
+        "required": [
+          "name",
+          "valid_from",
+          "valid_to"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_to": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "VenueNameResource": {
         "required": [
           "name",
@@ -11404,7 +11427,8 @@
           "latitude",
           "longitude",
           "coordinate_precision",
-          "names"
+          "names",
+          "name_periods"
         ],
         "type": "object",
         "properties": {
@@ -11469,6 +11493,13 @@
               "$ref": "#/components/schemas/VenueNameResource"
             },
             "nullable": true
+          },
+          "name_periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueNamePeriodResource"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -11488,7 +11519,8 @@
           "latitude",
           "longitude",
           "coordinate_precision",
-          "names"
+          "names",
+          "name_periods"
         ],
         "type": "object",
         "properties": {
@@ -11558,6 +11590,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VenueNameResource"
+            },
+            "nullable": true
+          },
+          "name_periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueNamePeriodResource"
             },
             "nullable": true
           }

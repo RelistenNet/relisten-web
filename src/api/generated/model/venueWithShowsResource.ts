@@ -6,6 +6,7 @@
  */
 import type { ShowSummaryResource } from './showSummaryResource';
 import type { VenueKind } from './venueKind';
+import type { VenueNamePeriodResource } from './venueNamePeriodResource';
 import type { VenueNameResource } from './venueNameResource';
 import type { VenueWithShowsResourceCoordinatePrecision } from './venueWithShowsResourceCoordinatePrecision';
 
@@ -39,4 +40,6 @@ export interface VenueWithShowsResource {
   coordinate_precision: VenueWithShowsResourceCoordinatePrecision;
   /** @nullable */
   names: VenueNameResource[] | null;
+  /** @nullable */
+  name_periods: VenueNamePeriodResource[] | null;
 }

@@ -5,6 +5,7 @@
 // instead, so nulls become `undefined` here.
 
 import { ArtistFeature, type ArtistFeatureName } from '@/api/generated/artistFeatures';
+import { showDateRange } from '@/lib/showDate';
 import { decodeEntities } from '@/lib/htmlEntities';
 import type {
   ArtistResource,
@@ -126,17 +127,35 @@ export const venueLocation = (v: VenueResource) =>
  */
 export const IMPORTED_VENUE_PREFIX = 'imported_venue_';
 
+// One name must cover every possible concert date. valid_to is exclusive.
+export function showVenueName(
+  venue: Partial<Pick<VenueResource, 'name' | 'name_periods'>>,
+  date: string | null | undefined
+) {
+  if (!date || !venue.name_periods?.length) return venue.name;
+  const range = showDateRange(date);
+  if (!range) return venue.name;
+
+  const period = venue.name_periods.find(
+    ({ valid_from, valid_to }) =>
+      (!valid_from || valid_from <= range.first) && (!valid_to || range.last < valid_to)
+  );
+  return period?.name ?? venue.name;
+}
+
 /**
  * The show's venue. Prefers the canonical venue (artist_venue); falls back to
  * the imported one. `slug` is the venue page's slug (an imported venue's id when it has no canonical one).
  */
-export const showVenue = (s: Pick<ShowSummaryResource, 'artist_venue' | 'imported_venue'>) => {
+export const showVenue = (
+  s: Pick<ShowSummaryResource, 'display_date' | 'artist_venue' | 'imported_venue'>
+) => {
   const normalized = s.artist_venue?.venue;
   const imported = s.imported_venue;
   const id = normalized?.id ?? imported?.id;
   if (!id) return undefined;
   return {
-    name: opt(normalized?.name ?? imported?.name),
+    name: opt((normalized && showVenueName(normalized, s.display_date)) ?? imported?.name),
     location: normalized ? venueLocation(normalized) : opt(imported?.location),
     slug: normalized?.slug ?? imported?.id,
   };

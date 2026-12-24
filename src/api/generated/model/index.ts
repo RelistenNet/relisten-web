@@ -186,6 +186,7 @@ export * from './upstreamProvider';
 export * from './venueCoordinatePrecision';
 export * from './venueEntryKind';
 export * from './venueKind';
+export * from './venueNamePeriodResource';
 export * from './venueNameResource';
 export * from './venueNameResourceKind';
 export * from './venueResource';
