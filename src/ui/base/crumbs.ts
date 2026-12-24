@@ -5,11 +5,11 @@ export type Crumb = { label: string; href?: string };
 
 type ArtistRef = { slug: string; name: string };
 
-/**
- * The artist, the first step on every artist page. A label, not a link: the
- * artist's page is its Shows tab, which is either this page or the next step.
- */
-export const artistCrumb = (artist: ArtistRef): Crumb => ({ label: artist.name });
+/** The artist, the first step on every artist page: a link to its Shows tab. */
+export const artistCrumb = (artist: ArtistRef): Crumb => ({
+  label: artist.name,
+  href: href('/artists/[artistSlug]', { artistSlug: artist.slug }),
+});
 
 /** The trail to one of an artist's lists: "Grateful Dead › Songs". */
 export function artistListCrumbs(artist: ArtistRef, list: 'shows' | 'songs' | 'venues'): Crumb[] {
