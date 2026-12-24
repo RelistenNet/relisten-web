@@ -7,7 +7,6 @@ import { artistIdForSlug, getArtistDirectory } from '@/data/artists';
 import { showByDate } from '@/data/shows';
 import type { Source } from '@/domain/types';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
-import { sortSources } from '@/lib/sortSources';
 import { splitShowDate } from '@/lib/utils';
 import { showRow, type ShowRow } from '@/ui/shows/rows';
 import type { ShowTrackRow } from './spec';
@@ -20,7 +19,7 @@ export const loadShowDetail = cache(async (artistSlug: string, date: string) => 
   ]);
   const row = showRow(show, directory.byId);
   if (!row) deny(404);
-  return { show, row, sources: sortSources(show.sources) };
+  return { show, row, sources: show.sources };
 });
 
 /** A tape's tracks as rows, in play order. Each links to its track (or show) page on the browse view. */

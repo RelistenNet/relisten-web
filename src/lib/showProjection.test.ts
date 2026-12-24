@@ -4,7 +4,7 @@ import { toShowDetail } from '@/data/summaries';
 import { showContext, showTrackItem } from '@/player/queue/items';
 import { songsProjection, tapesProjection, tapeWithTrack } from './showProjection';
 import { toSourceParam } from './sourceParam';
-import { activeTape, sortSources } from './sortSources';
+import { activeTape } from './tapes';
 
 const show = toShowDetail(gd770508);
 const songs = songsProjection(show);
@@ -59,17 +59,17 @@ describe('tapesProjection', () => {
   });
 });
 
-it('both columns order tapes as the full show does', () => {
+it("both columns keep the show's order of tapes (the API's)", () => {
   const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
-  const expected = ids(sortSources(show.sources));
-  expect(ids(sortSources(songs.sources))).toEqual(expected);
-  expect(ids(sortSources(tapes.sources))).toEqual(expected);
+  const expected = ids(show.sources);
+  expect(ids(songs.sources)).toEqual(expected);
+  expect(ids(tapes.sources)).toEqual(expected);
 });
 
 describe('activeTape', () => {
-  it('picks the tape ?source= names, in either form, and the top-sorted one otherwise', () => {
-    const top = sortSources(songs.sources)[0];
-    const other = sortSources(songs.sources).at(-1);
+  it("picks the tape ?source= names, in either form, and the API's first otherwise", () => {
+    const top = songs.sources[0];
+    const other = songs.sources.at(-1);
     if (!other) throw new Error('fixture has no tapes');
     expect(other.id).not.toBe(top?.id);
     expect(activeTape(songs.sources, toSourceParam(other.id))).toBe(other);
@@ -81,7 +81,7 @@ describe('activeTape', () => {
 });
 
 describe('tapeWithTrack', () => {
-  const [top, other] = sortSources(songs.sources);
+  const [top, other] = songs.sources;
   const slugOf = (tape: typeof top) => tape?.sets[0]?.tracks[0]?.slug ?? '';
   // A tape the active one doesn't have, cut down from another tape.
   const onlyOther = {

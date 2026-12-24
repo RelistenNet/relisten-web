@@ -11,7 +11,6 @@ import {
 } from '@/lib/recordingNotes';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
 import type { TapesShow, TapesSource } from '@/lib/showProjection';
-import { sortSources } from '@/lib/sortSources';
 import { createShowDate, durationToHHMMSS, simplePluralize } from '@/lib/utils';
 import Column from '@/ui/base/Column';
 import Tag from '@/ui/base/Tag';
@@ -58,7 +57,8 @@ export default function TapesColumn({
   const { artistSlug, year, month, day } = date;
   const showPath = artistSlug && year && month && day ? { artistSlug, year, month, day } : null;
   const showDate = showPath && createShowDate(year, month, day);
-  const sources = sortSources(show?.sources ?? []);
+  // In the API's order, best first.
+  const sources = show?.sources ?? [];
 
   return (
     // `#sources`: the show header's "Tape 1 of 5" (on phones, the column is further down).

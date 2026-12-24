@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import type { ShowDetail, Source, SourceSet, Track } from '@/domain/types';
-import { sortSources, type SortableSource } from './sortSources';
+import type { TapeFields } from './tapes';
 
 // A show page's songs and sources columns are separate slots, each serialized
 // to the client on its own (twice the show, with the client segment cache).
@@ -21,7 +21,7 @@ export type SongsTrack = Pick<
 export type SongsSet = Pick<SourceSet, 'id' | 'name'> & { tracks: SongsTrack[] };
 
 /** Every tape keeps its tracks: the active one is picked on the client, from `?source=`. */
-export type SongsSource = SortableSource &
+export type SongsSource = TapeFields &
   Pick<Source, 'duration' | 'links' | 'recordingType' | 'avgRating'> & { sets: SongsSet[] };
 
 /** The header (art, venue, popularity) and the queue item's show (id, date, venue). */
@@ -31,7 +31,7 @@ export type SongsShow = Pick<ShowDetail, 'id' | 'date' | 'venue' | 'popularity' 
 
 // ---- Sources column (TapesColumn): each tape's summary, no tracks ----
 
-export type TapesSource = SortableSource &
+export type TapesSource = TapeFields &
   Pick<
     Source,
     | 'duration'
@@ -48,7 +48,7 @@ export type TapesSource = SortableSource &
 
 export type TapesShow = { sources: TapesSource[] };
 
-const sortable = (s: Source): SortableSource => ({
+const sortable = (s: Source): TapeFields => ({
   id: s.id,
   isSoundboard: s.isSoundboard,
   taper: s.taper,
@@ -89,7 +89,7 @@ export const tapeWithTrack = (
 ) =>
   active && hasTrack(active, trackSlug)
     ? active
-    : sortSources(sources).find((tape) => hasTrack(tape, trackSlug));
+    : sources.find((tape) => hasTrack(tape, trackSlug));
 
 const projectSongs = (show: ShowDetail): SongsShow => ({
   id: show.id,

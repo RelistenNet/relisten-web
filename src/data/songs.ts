@@ -68,7 +68,7 @@ export const slimSongBySlug = (
 
 /**
  * A song by slug, with each show's matching files from its best tape
- * (`include_tracks=top`, ranked like sortSources). Merged slugs return the
+ * (`include_tracks=top`, ranked as the show's tapes are, by CatalogSourceRanking). Merged slugs return the
  * surviving song; the page redirects when the returned slug differs.
  */
 const songBySlug = defineResource({

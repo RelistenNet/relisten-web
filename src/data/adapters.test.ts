@@ -169,7 +169,7 @@ describe('toShowDetail', () => {
     ]);
   });
 
-  it('sorts tapes for display and tracks for play', () => {
+  it("keeps the API's tape order (it ranks them) and sorts tracks for play", () => {
     const [a, b] = must(show.sources);
     const reversed = toShowDetail({
       ...show,
@@ -181,8 +181,8 @@ describe('toShowDetail', () => {
         },
       ],
     });
-    expect(reversed.sources.map((s) => s.id)).toEqual(detail.sources.map((s) => s.id));
-    expect(reversed.sources[0].sets[0].tracks.map((t) => t.position)).toEqual([1, 2]);
+    expect(reversed.sources.map((s) => s.id)).toEqual([b.id, a.id]);
+    expect(reversed.sources[1].sets[0].tracks.map((t) => t.position)).toEqual([1, 2]);
   });
 
   it('handles missing pieces', () => {
