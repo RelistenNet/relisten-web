@@ -14,7 +14,7 @@ import { denyIfMissing } from '@/data/resource';
 import { artistOnDate, randomShow, showByDate, showById, yearShows } from '@/data/shows';
 import type { ShowDetail, ShowSummary, YearSummary } from '@/domain/types';
 import { songsProjection, tapeWithTrack } from '@/lib/showProjection';
-import { activeTape } from '@/lib/sortSources';
+import { activeTape } from '@/lib/tapes';
 import type { SearchParamsDefinition } from '@timber-js/app/search-params';
 import { toSourceParam } from '@/lib/sourceParam';
 import { createShowDate } from '@/lib/utils';

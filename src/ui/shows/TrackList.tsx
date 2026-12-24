@@ -11,7 +11,7 @@ import Column from '@/ui/base/Column';
 import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
 import Tag from '@/ui/base/Tag';
-import { activeTape, sortSources, type SortableSource } from '@/lib/sortSources';
+import { activeTape, type TapeFields } from '@/lib/tapes';
 import { useAdminTools } from '@/hooks/useAdminTools';
 import { Link } from '@timber-js/app/client';
 import ShowHeader from './ShowHeader';
@@ -57,7 +57,7 @@ interface SourceData<S> {
 }
 
 /** A column's tapes in display order, and the one `?source=` picks. Each column passes its own slimmed tapes. */
-export const useSourceData = <S extends SortableSource>({
+export const useSourceData = <S extends TapeFields>({
   year,
   month,
   day,
@@ -66,7 +66,8 @@ export const useSourceData = <S extends SortableSource>({
 }: ShowDateProps & { show?: { sources: S[] }; source: string }): SourceData<S> => {
   const displayDate = year && month && day ? [year, month, day].join('-') : undefined;
 
-  const sourcesData = sortSources(show?.sources ?? []);
+  // In the API's order, best first.
+  const sourcesData = show?.sources ?? [];
   const activeSourceObj = activeTape(sourcesData, source);
 
   return {
