@@ -5,6 +5,7 @@
 // instead, so nulls become `undefined` here.
 
 import { ArtistFeature, type ArtistFeatureName } from '@/api/generated/artistFeatures';
+import { showDateRange } from '@/lib/showDate';
 import { decodeEntities } from '@/lib/htmlEntities';
 import type {
   ArtistResource,
@@ -126,18 +127,18 @@ export const venueLocation = (v: VenueResource) =>
  */
 export const IMPORTED_VENUE_PREFIX = 'imported_venue_';
 
-// Periods are half-open calendar ranges. Never invent a day for partial dates.
+// One name must cover every possible concert date. valid_to is exclusive.
 export function showVenueName(
   venue: Partial<Pick<VenueResource, 'name' | 'name_periods'>>,
   date: string | null | undefined
 ) {
-  if (!date || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) {
-    return venue.name;
-  }
+  if (!date || !venue.name_periods?.length) return venue.name;
+  const range = showDateRange(date);
+  if (!range) return venue.name;
 
-  const period = venue.name_periods?.find(
+  const period = venue.name_periods.find(
     ({ valid_from, valid_to }) =>
-      (!valid_from || valid_from <= date) && (!valid_to || date < valid_to)
+      (!valid_from || valid_from <= range.first) && (!valid_to || range.last < valid_to)
   );
   return period?.name ?? venue.name;
 }
