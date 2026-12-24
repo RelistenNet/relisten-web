@@ -8,7 +8,7 @@ import { EditLink } from './EditLinks';
 import { editPlaylistHref } from './editFocus';
 import { OwnPlaylistMenu } from './PlaylistMoreMenu';
 import PublishControl from './PublishControl';
-import { OWN_PLAYLISTS_CRUMB } from './PlaylistArticle';
+import { OWN_PLAYLISTS_CRUMBS } from './PlaylistArticle';
 import PlaylistDetail from './PlaylistDetail';
 
 /**
@@ -40,7 +40,7 @@ export default async function OwnPlaylist({
   return (
     <PlaylistDetail
       playlist={playlist}
-      crumb={OWN_PLAYLISTS_CRUMB}
+      crumbs={OWN_PLAYLISTS_CRUMBS}
       // Archived, it can't be edited: no pencils.
       editable={!archived}
       byline={[

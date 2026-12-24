@@ -6,7 +6,7 @@ import { denyIfUnavailable, getPlaylistLibrary, getPublicPlaylist } from '@/data
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import FollowPlaylist from './FollowPlaylist';
 import { PLAYLIST_CARD_SIZE } from './PlaylistCard';
-import { PUBLIC_PLAYLISTS_CRUMB } from './PlaylistArticle';
+import { PUBLIC_PLAYLISTS_CRUMBS } from './PlaylistArticle';
 import PlaylistDetail from './PlaylistDetail';
 import { PublicPlaylistMenu } from './PlaylistMoreMenu';
 
@@ -22,7 +22,7 @@ export default async function PublicPlaylist({ publicCode }: { publicCode: strin
       publicPlaylistId={playlist.playlistId}
       // Listeners other than its creator reach it by its share code.
       href={href('/playlists/[playlist]', { playlist: publicCode })}
-      crumb={PUBLIC_PLAYLISTS_CRUMB}
+      crumbs={PUBLIC_PLAYLISTS_CRUMBS}
       byline={[`By ${playlist.creator}`]}
       actions={
         <>

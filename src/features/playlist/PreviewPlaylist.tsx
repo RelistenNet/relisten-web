@@ -4,7 +4,7 @@ import { deny, redirect } from '@timber-js/app/server';
 import { denyIfUnavailable, getOwnPlaylist } from '@/data/playlists';
 import { denyIfSessionUnavailable, getCurrentUser } from '@/data/session';
 import { signInHref } from '@/lib/searchParams/sessionSearchParams';
-import { PUBLIC_PLAYLISTS_CRUMB } from './PlaylistArticle';
+import { PUBLIC_PLAYLISTS_CRUMBS } from './PlaylistArticle';
 import PlaylistDetail from './PlaylistDetail';
 
 /**
@@ -23,7 +23,7 @@ export default async function PreviewPlaylist({ playlistId }: { playlistId: stri
     <PlaylistDetail
       playlist={result.playlist}
       // As the public page will read.
-      crumb={PUBLIC_PLAYLISTS_CRUMB}
+      crumbs={PUBLIC_PLAYLISTS_CRUMBS}
       byline={[`By ${me?.username ?? 'you'}`, 'Preview of the public page']}
       actions={
         <Link

@@ -88,10 +88,13 @@ export default function EntryProgress({
   const [typing, setTyping] = useState<End | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
   usePlaybackFrame((p) => {
-    if (!fillRef.current || !duration) return;
+    if (!duration) return;
     const now = dragging ?? (isCurrent ? p.currentTime : 0);
-    fillRef.current.style.width = `${Math.min(1, now / duration) * 100}%`;
+    const percent = `${Math.min(1, now / duration) * 100}%`;
+    if (fillRef.current) fillRef.current.style.width = percent;
+    if (playheadRef.current) playheadRef.current.style.left = percent;
   });
   if (!duration) return null;
 
@@ -286,7 +289,8 @@ export default function EntryProgress({
             // A 16px hit area; the bar itself is 6px (8px on hover), thick enough to
             // tell a trimmed entry's range from the parts that don't play.
             className={`
-              group/seek flex h-4 min-w-0 flex-1 touch-none items-center rounded-full outline-none
+              group/seek relative flex h-4 min-w-0 flex-1 touch-none items-center rounded-full
+              outline-none
               focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
               ${playable ? 'cursor-pointer' : ''}
             `}
@@ -317,6 +321,15 @@ export default function EntryProgress({
               )}
               {ranged && <OutsideRange duration={duration} start={shownFirst} end={shownLast} />}
             </div>
+            {/* The playhead, as the player bar's: beside the bar, which clips what's in it. */}
+            {(isCurrent || dragging !== null) && (
+              <div
+                ref={playheadRef}
+                className="
+                  pointer-events-none absolute top-1/2 h-3 w-[3px] -translate-1/2 bg-text-primary
+                "
+              />
+            )}
           </div>
           {onTrim && handle('start')}
           {onTrim && handle('end')}

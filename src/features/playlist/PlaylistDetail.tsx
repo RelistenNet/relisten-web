@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import type { PlaylistContent } from '@/domain/playlists';
 import { loadPlaylistView } from './load';
 import { editPlaylistHref } from './editFocus';
-import PlaylistArticle, { type PlaylistCrumb } from './PlaylistArticle';
+import type { Crumb } from '@/ui/base/crumbs';
+import PlaylistArticle from './PlaylistArticle';
 
 /** A playlist's page (published, or a listener's own): its article, built on the server. */
 export default async function PlaylistDetail({
@@ -10,7 +11,7 @@ export default async function PlaylistDetail({
   byline = [],
   actions,
   publicPlaylistId,
-  crumb,
+  crumbs,
   editable = false,
   href,
 }: {
@@ -21,7 +22,7 @@ export default async function PlaylistDetail({
   actions?: ReactNode;
   /** The public page's: plays started there are credited to the playlist. */
   publicPlaylistId?: string;
-  crumb?: PlaylistCrumb;
+  crumbs?: Crumb[];
   /** The owner's own, unarchived: a pencil on each block of text opens the editor there. */
   editable?: boolean;
   /** Its page for the player to link back to (the public page's share code); its id by default. */
@@ -34,7 +35,7 @@ export default async function PlaylistDetail({
       byline={byline}
       actions={actions}
       publicPlaylistId={publicPlaylistId}
-      crumb={crumb}
+      crumbs={crumbs}
       href={href}
       editHref={editable ? (focus) => editPlaylistHref(playlist.playlistId, focus) : undefined}
     />

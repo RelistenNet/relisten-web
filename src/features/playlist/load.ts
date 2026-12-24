@@ -46,6 +46,7 @@ export function resolvePlaylist(
     if (!row) continue;
     tracks[trackId] = {
       ...row,
+      artistId: show.artistId,
       // The show page, on this track's tape.
       href: href(
         '/artists/[artistSlug]/shows/[showDate]',
