@@ -33,13 +33,15 @@ export type Artist = {
   popularity?: Popularity | null;
 };
 
+type ShowVenue = Pick<Venue, 'name' | 'location'>;
+
 export type Day = {
   id: number;
   artist?: Artist;
   artist_id?: number;
   artist_uuid?: string;
   venue_id?: number;
-  venue?: Venue;
+  venue?: ShowVenue;
   venue_uuid?: string;
   tour_id?: null;
   tour_uuid?: null;
@@ -152,7 +154,7 @@ export type Show = {
   artist_id?: number;
   artist_uuid?: string;
   venue_id?: number;
-  venue?: Venue;
+  venue?: ShowVenue;
   venue_uuid?: string | null;
   tour_id?: number | null;
   tour_uuid?: string | null;
@@ -340,7 +342,7 @@ export type Tape = {
   artist_id?: number;
   artist_uuid?: string;
   venue_id?: number;
-  venue?: Venue;
+  venue?: ShowVenue;
   venue_uuid?: string;
   tour_id?: number;
   tour_uuid?: string;

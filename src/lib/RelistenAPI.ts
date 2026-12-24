@@ -4,6 +4,7 @@ import ky, { HTTPError } from 'ky';
 import { deny } from '@timber-js/app/server';
 import { cache } from 'react';
 import { cache as timberCache } from '@timber-js/app/cache';
+import { applyShowVenueNames, showVenueNames } from './showVenues';
 import { SERVER_API_DOMAIN } from './constants';
 import { toMonthDay, type ApiLiveSummary, type MonthDay } from './live';
 import { sortSources, sortTracksInSources } from './sortSources';
@@ -64,7 +65,20 @@ const cachedLiveFetch = timberCache.data((endpoint: string) => liveFetch<unknown
 // The summary's window advances once a minute (the API aligns it to whole minutes and
 // caches each window), so refetching more often than every 30s buys nothing.
 const cachedLiveSummaryFetch = timberCache.data(
-  (endpoint: string) => liveFetch<ApiLiveSummary>(endpoint),
+  async (endpoint: string) => {
+    const summary = await liveFetch<ApiLiveSummary>(endpoint);
+    const shows = summary.artists.flatMap(({ top_show }) =>
+      top_show?.source?.show ? [top_show.source.show] : []
+    );
+    const names = await showVenueNames(shows);
+    for (const { top_show } of summary.artists) {
+      const uuid = top_show?.source?.show?.uuid;
+      if (uuid && top_show) {
+        top_show.venueName = names.get(uuid);
+      }
+    }
+    return summary;
+  },
   {
     ttl: 30,
     key: (endpoint: string) => `live-summary:${endpoint}`,
@@ -78,10 +92,27 @@ const cachedApiFetch = timberCache.data(apiFetch, {
   staleWhileRevalidate: true,
 });
 
+// Enrich only the concerts in each response. Venue lists and the owner of a
+// venue's show collection retain the original name, slug and identity.
+async function fetchShowList<T extends Show[] | Day[] | { shows?: Show[] }>(
+  endpoint: string
+): Promise<T> {
+  const result = await apiFetch<T>(endpoint);
+  await applyShowVenueNames(Array.isArray(result) ? result : (result.shows ?? []));
+  return result;
+}
+
+const cachedShowList = timberCache.data(fetchShowList, {
+  ttl: 60 * 5,
+  key: (endpoint: string) => `shows:${endpoint}`,
+  staleWhileRevalidate: true,
+});
+
 // Shows are sorted once before entering the cache. Cached values are shared
 // across requests, so callers must never mutate them.
 async function fetchSortedShow(endpoint: string): Promise<Tape> {
   const show = await apiFetch<Tape>(endpoint);
+  await applyShowVenueNames([show]);
 
   if (show?.sources?.length) {
     show.sources = sortSources(show.sources);
@@ -142,16 +173,7 @@ export class RelistenAPI {
         return deny(404);
       }
 
-      const show = await apiFetch<Partial<Tape>>(
-        safeApiPath`/api/v2/artists/${artistSlug}/shows/random`
-      );
-
-      if (show?.sources?.length) {
-        show.sources = sortSources(show.sources);
-        sortTracksInSources(show.sources);
-      }
-
-      return show;
+      return fetchSortedShow(safeApiPath`/api/v2/artists/${artistSlug}/shows/random`);
     }
   );
 
@@ -167,7 +189,7 @@ export class RelistenAPI {
     async (artistUuid?: string, yearUuid?: string): Promise<ArtistShows | undefined> => {
       if (!artistUuid || !yearUuid) return undefined;
 
-      return cachedApiFetch<ArtistShows>(
+      return cachedShowList<ArtistShows>(
         safeApiPath`/api/v3/artists/${artistUuid}/years/${yearUuid}`
       );
     }
@@ -182,7 +204,7 @@ export class RelistenAPI {
     ): Promise<Show[]> => {
       if (!artistSlug) return [];
 
-      return cachedApiFetch<Show[]>(
+      return cachedShowList<Show[]>(
         safeApiPath`/api/v2/artists/${artistSlug}/shows/on-date?month=${month}&day=${day}`
       );
     }
@@ -190,7 +212,7 @@ export class RelistenAPI {
 
   static fetchTodayShows = cache(
     async (month: number | string, day: number | string): Promise<Day[]> => {
-      return cachedApiFetch<Day[]>(safeApiPath`/api/v2/shows/today?month=${month}&day=${day}`);
+      return cachedShowList<Day[]>(safeApiPath`/api/v2/shows/today?month=${month}&day=${day}`);
     }
   );
 
@@ -198,14 +220,14 @@ export class RelistenAPI {
   static fetchTopShows = cache(async (artistSlug?: string): Promise<Show[]> => {
     if (!artistSlug) return [];
 
-    return cachedApiFetch<Show[]>(safeApiPath`/api/v2/artists/${artistSlug}/shows/top`);
+    return cachedShowList<Show[]>(safeApiPath`/api/v2/artists/${artistSlug}/shows/top`);
   });
 
   // Recently Added Shows API
   static fetchRecentlyAdded = cache(async (artistSlug?: string): Promise<Show[]> => {
     if (!artistSlug) return [];
 
-    return cachedApiFetch<Show[]>(safeApiPath`/api/v2/artists/${artistSlug}/shows/recently-added`);
+    return cachedShowList<Show[]>(safeApiPath`/api/v2/artists/${artistSlug}/shows/recently-added`);
   });
 
   // Venues API
@@ -231,19 +253,19 @@ export class RelistenAPI {
 
   // Detail endpoints — v3, slug-based
   static fetchVenueShows = cache(async (artistSlug: string, venueSlug: string) => {
-    return cachedApiFetch<VenueWithShows>(
+    return cachedShowList<VenueWithShows>(
       safeApiPath`/api/v3/artists/${artistSlug}/venues/${venueSlug}`
     );
   });
 
   static fetchSongShows = cache(async (artistSlug: string, songSlug: string) => {
-    return cachedApiFetch<SongWithShows>(
+    return cachedShowList<SongWithShows>(
       safeApiPath`/api/v3/artists/${artistSlug}/songs/${songSlug}`
     );
   });
 
   static fetchTourShows = cache(async (artistSlug: string, tourSlug: string) => {
-    return cachedApiFetch<TourWithShows>(
+    return cachedShowList<TourWithShows>(
       safeApiPath`/api/v3/artists/${artistSlug}/tours/${tourSlug}`
     );
   });

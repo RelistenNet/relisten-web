@@ -10,6 +10,7 @@ import { numberFormat, removeLeadingZero, splitShowDate } from './utils';
 
 /** The fields of the v3 live summary this page reads; the response has many more. */
 type ApiLiveSummaryShow = {
+  venueName?: string;
   listened_seconds: number;
   source: TrackSource & { uuid?: string };
 };
@@ -88,7 +89,7 @@ export function slimSummary(api: ApiLiveSummary | null, today: MonthDay): LiveSu
           ? {
               listeners: toListeners(a.top_show?.listened_seconds ?? 0, api.window_minutes),
               displayDate: source.display_date,
-              venueName: getVenue(source)?.name,
+              venueName: a.top_show?.venueName ?? getVenue(source)?.name,
               sourceUuid: source.uuid,
               isOnThisDay: source.display_date.slice(5) === monthDay,
             }
