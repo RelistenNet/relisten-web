@@ -190,12 +190,14 @@ function QueueContents() {
 
   return (
     <>
+      {/* The header's colour, as the popover's arrow is (QueueButton): it's the top
+          row while a playlist plays, so a hover changes only its text. */}
       {from?.href && (
         <Link
           href={from.href}
           className="
-            flex shrink-0 items-center gap-1.5 border-b border-hairline px-3 py-2 text-sm
-            text-text-secondary no-underline hover:bg-surface-hover hover:text-text-primary
+            flex shrink-0 items-center gap-1.5 border-b border-hairline bg-column-subheader px-3
+            py-2 text-sm text-text-secondary no-underline hover:text-text-primary
             hover:no-underline
           "
         >
