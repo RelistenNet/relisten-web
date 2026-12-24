@@ -39,6 +39,23 @@ describe('performanceHref', () => {
 });
 
 describe('toSearchResults', () => {
+  it('distinguishes a concert from the venue itself in the same search', () => {
+    const venue = {
+      name: 'MVP Arena',
+      slug: 'mvp-arena',
+      name_periods: [{ name: 'Pepsi Arena', valid_to: '2006-01-01' }],
+    };
+    const show = { display_date: '2003-12-01', artist_venue: { venue } };
+    const results = [
+      { kind: 'show', key: 'show:1', artist: { slug: 'phish' }, show },
+      { kind: 'venue', key: 'venue:1', venue },
+    ];
+    expect(toSearchResults({ ...merged, results }, 'all').results).toMatchObject([
+      { detail: ['Pepsi Arena'] },
+      { title: 'MVP Arena' },
+    ]);
+  });
+
   // Trimmed from accounts.relisten.net/v1/search?q=grateful+dead.
   const merged = {
     availability: { catalog: 'full', playlists: 'full' },

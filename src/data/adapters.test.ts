@@ -40,6 +40,27 @@ describe('venueLocation', () => {
 });
 
 describe('showVenue', () => {
+  it.each([
+    ['1996-12-31', 'Knickerbocker Arena'],
+    ['1997-01-01', 'Pepsi Arena'],
+    ['2006-01-01', 'MVP Arena'],
+    ['1996-XX-XX', 'MVP Arena'],
+  ])('labels the concert on %s without changing the venue link', (display_date, name) => {
+    const arena = venue({
+      name: 'MVP Arena',
+      slug: 'mvp-arena',
+      name_periods: [
+        { name: 'Knickerbocker Arena', valid_from: null, valid_to: '1997-01-01' },
+        { name: 'Pepsi Arena', valid_from: '1997-01-01', valid_to: '2006-01-01' },
+      ],
+    });
+    const artist_venue = { ...must(show.artist_venue), venue: arena };
+    expect(showVenue({ ...show, display_date, artist_venue })).toMatchObject({
+      name,
+      slug: arena.slug,
+    });
+  });
+
   it('prefers the canonical venue', () => {
     expect(showVenue(show)).toEqual({
       name: 'Barton Hall',
@@ -49,15 +70,17 @@ describe('showVenue', () => {
   });
 
   it('falls back to the imported venue, linked by its id (not its slug)', () => {
-    expect(showVenue({ artist_venue: null, imported_venue: show.imported_venue })).toEqual({
-      name: 'Barton Hall, Cornell University',
-      location: 'Ithaca, NY, USA',
-      slug: 'imported_venue_19z7vw041a93fmvx8370hnc6g9',
-    });
+    expect(showVenue({ ...show, artist_venue: null, imported_venue: show.imported_venue })).toEqual(
+      {
+        name: 'Barton Hall, Cornell University',
+        location: 'Ithaca, NY, USA',
+        slug: 'imported_venue_19z7vw041a93fmvx8370hnc6g9',
+      }
+    );
   });
 
   it('is undefined with no venue at all', () => {
-    expect(showVenue({ artist_venue: null, imported_venue: null })).toBeUndefined();
+    expect(showVenue({ ...show, artist_venue: null, imported_venue: null })).toBeUndefined();
   });
 });
 

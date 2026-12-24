@@ -25,6 +25,7 @@ import { numberFormat, splitShowDate } from '@/lib/utils';
 import { formatShowDate } from '@/ui/shows/stats';
 import { trackHref } from '@/ui/shows/trackHref';
 import { cache as requestCache } from 'react';
+import { showVenueName } from './adapters';
 import { defineResource, MINUTES } from './resource';
 import { publicUserServiceFetch, userServiceFetch } from './session';
 
@@ -50,6 +51,15 @@ const venueSchema = z.object({
   name: text,
   city: text,
   region: text,
+  name_periods: z
+    .array(
+      z.object({
+        name: z.string().nullable().default(null),
+        valid_from: z.string().nullable().default(null),
+        valid_to: z.string().nullable().default(null),
+      })
+    )
+    .nullish(),
 });
 
 const showSchema = z.object({
@@ -176,7 +186,7 @@ const place = (v: Venue | null | undefined) =>
 /** A show's venue and city: the canonical venue, else the artist's imported one. */
 function showPlace(show: Result['show']): string[] {
   const venue = show?.artist_venue?.venue;
-  if (venue) return compact([venue.name, place(venue)]);
+  if (venue) return compact([showVenueName(venue, show.display_date), place(venue)]);
   return compact([show?.imported_venue?.name, show?.imported_venue?.location]);
 }
 
