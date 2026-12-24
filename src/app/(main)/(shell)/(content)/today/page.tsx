@@ -10,7 +10,6 @@ import PageHeader from '@/ui/base/PageHeader';
 import YearChart from '@/ui/base/YearChart';
 import { showStats } from '@/ui/shows/stats';
 import TodayDateNav from '@/ui/base/TodayDateNav';
-import { ALL_ARTISTS_CRUMB } from '@/ui/base/crumbs';
 import { showColumns, showFilters, showSearchText } from '@/ui/shows/columns';
 import type { ShowRow } from '@/ui/shows/rows';
 import DataTable from '@/ui/table/DataTable';
@@ -101,7 +100,6 @@ export default async function Page() {
   return (
     <div className="detail-page flex flex-col gap-6">
       <PageHeader
-        crumbs={[ALL_ARTISTS_CRUMB]}
         title="Today in History"
         aside={<TodayDateNav month={month} day={day} pathname={href('/today')} />}
         stats={[

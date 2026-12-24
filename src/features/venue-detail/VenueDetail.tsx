@@ -5,7 +5,7 @@ import { showColumns, showFilters, showSearchText, showSorts } from '@/ui/shows/
 import { playShowColumn, queueShowColumn } from '@/player/showColumns';
 import ArtistCover from '@/ui/base/ArtistCover';
 import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
-import { ALL_ARTISTS_CRUMB, artistListCrumbs } from '@/ui/base/crumbs';
+import { artistListCrumbs } from '@/ui/base/crumbs';
 import YearChart from '@/ui/base/YearChart';
 import { tableHref, tableSearchParams, toTableState, type TableParams } from '@/ui/table/params';
 import { queryTable, type TableSpec } from '@/ui/table/query';
@@ -88,7 +88,7 @@ export default async function VenueDetail({
         crumbs={
           artist
             ? artistListCrumbs(artist, 'venues')
-            : [ALL_ARTISTS_CRUMB, { label: 'Venues', href: href('/venues') }]
+            : [{ label: 'All Venues', href: href('/venues') }]
         }
         cover={artist && <ArtistCover artist={artist} />}
         title={venue.name}

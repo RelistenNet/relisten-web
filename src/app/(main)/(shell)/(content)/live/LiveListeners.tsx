@@ -14,7 +14,6 @@ import {
 } from '@/lib/live';
 import Tag from '@/ui/base/Tag';
 import PageHeader from '@/ui/base/PageHeader';
-import { ALL_ARTISTS_CRUMB } from '@/ui/base/crumbs';
 import { usePollingState } from '@/lib/usePolling';
 import { numberFormat, simplePluralize, splitShowDate } from '@/lib/utils';
 
@@ -56,7 +55,6 @@ export default function LiveListeners({ initialSummary, today, feed }: Props) {
   return (
     <div className="detail-page flex flex-col gap-6">
       <PageHeader
-        crumbs={[ALL_ARTISTS_CRUMB]}
         title="Live"
         meta={['Estimated from recently played tracks and their durations']}
         stats={[

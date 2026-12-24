@@ -9,7 +9,8 @@ import type { Crumb } from './crumbs';
 // and, optionally, a chart. One layout everywhere, so pages differ only in
 // what they fill in. Titles name the page's own thing ("Drums"); the trail
 // names what it belongs to ("Grateful Dead › Songs"). Every artist page has
-// one, its own tab's included, so switching tabs never moves the header.
+// one, its own tab's included, so switching tabs never moves the header. A page
+// under no other (Playlists, Venues, Live) has none, and keeps the trail's room.
 
 export type StatItem = {
   label: string;
@@ -57,7 +58,7 @@ export default function PageHeader({
 
   return (
     <header className="flex flex-col gap-5">
-      {crumbs && crumbs.length > 0 && (
+      {crumbs && crumbs.length > 0 ? (
         <nav aria-label="Breadcrumb" className="-mb-4 text-sm">
           <ol role="list" className="m-0 flex list-none flex-wrap items-center p-0">
             {crumbs.map((c, i) => (
@@ -83,6 +84,9 @@ export default function PageHeader({
             ))}
           </ol>
         </nav>
+      ) : (
+        // The trail's height, so the title sits where it does on the pages with one.
+        <div aria-hidden className="-mb-4 h-7" />
       )}
       {/* Title on the left, stats on the right; the stats wrap under the title when the row is
           too narrow. Everything is top-aligned, at least the cover's height: the title sits in the

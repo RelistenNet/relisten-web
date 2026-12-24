@@ -52,6 +52,8 @@ export type PlaylistView = {
   /** The playlist's description, sanitized. */
   description?: GuideBlock[];
   rows: PlaylistRow[];
+  /** The artist with the most tracks (the first of them, on a tie): its cover. */
+  mainArtist?: { id: string; name: string };
   /** Playable tracks. */
   trackCount: number;
   /** Seconds, over the tracks the catalog has: what each plays (its range). */
@@ -212,11 +214,29 @@ export function playlistView(content: PlaylistContent, resolved: PlaylistResolve
     name: content.name,
     description: proseFor(resolved, PLAYLIST_PROSE, content.description, ranges),
     rows,
+    mainArtist: mainArtist(rows),
     trackCount: rows.filter((r) => r.kind === 'track').length,
     duration,
     crossfade: (content.crossfadeMs ?? DEFAULT_CROSSFADE_MS) / 1000,
     unresolved: pending,
   };
+}
+
+function mainArtist(rows: PlaylistRow[]): PlaylistView['mainArtist'] {
+  const counts = new Map<string, { id: string; name: string; tracks: number }>();
+  for (const row of rows) {
+    if (row.kind !== 'track') continue;
+    const artist = counts.get(row.artistId) ?? {
+      id: row.artistId,
+      name: row.artistName,
+      tracks: 0,
+    };
+    artist.tracks++;
+    counts.set(row.artistId, artist);
+  }
+  // Stable: a tie keeps the playlist's order.
+  const main = [...counts.values()].sort((a, b) => b.tracks - a.tracks)[0];
+  return main && { id: main.id, name: main.name };
 }
 
 /** An entry's range in seconds, as a row holds it: absent ends left out. */

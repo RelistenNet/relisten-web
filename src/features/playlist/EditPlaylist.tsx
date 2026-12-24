@@ -5,7 +5,7 @@ import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { PencilIcon } from 'lucide-react';
 import { focusIn, playlistEditSearchParams } from './editFocus';
 import { loadPlaylistResolved } from './load';
-import { OWN_PLAYLISTS_CRUMB } from './PlaylistArticle';
+import { OWN_PLAYLISTS_CRUMBS } from './PlaylistArticle';
 import PlaylistEditor from './PlaylistEditor';
 
 /**
@@ -44,7 +44,7 @@ export default async function EditPlaylist({ playlistId }: { playlistId: string 
       // A pencil's: the field it opens on, if the playlist still has it.
       initialFocus={focusIn(result.playlist, focus) ?? undefined}
       // The page's, so opening the editor moves nothing.
-      crumb={OWN_PLAYLISTS_CRUMB}
+      crumbs={OWN_PLAYLISTS_CRUMBS}
       // In the read view's byline slot ("Published"), so opening the editor shifts nothing.
       byline={[
         <span key="editing" className="font-medium text-amber-600 dark:text-amber-400">

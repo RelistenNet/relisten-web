@@ -6,13 +6,6 @@ export type Crumb = { label: string; href?: string };
 type ArtistRef = { slug: string; name: string };
 
 /**
- * The first step on the site's own pages (Playlists, Today in History, Live,
- * Venues): the artist bar's "All artists" group, as an artist's pages start
- * with the artist.
- */
-export const ALL_ARTISTS_CRUMB: Crumb = { label: 'All artists' };
-
-/**
  * The artist, the first step on every artist page. A label, not a link: the
  * artist's page is its Shows tab, which is either this page or the next step.
  */

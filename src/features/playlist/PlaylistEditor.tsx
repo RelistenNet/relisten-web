@@ -83,13 +83,13 @@ import AddTracks from './AddTracks';
 import PublishControl from './PublishControl';
 import { type DragSource, dropOps } from './dragOps';
 import MarkdownField, { type FieldAction } from './MarkdownField';
+import type { Crumb } from '@/ui/base/crumbs';
 import PlaylistArticle, {
   ComposerFrame,
   MAX_ANIMATED_ROWS,
   MOVE,
   TOUCH_SELECTED_BOX,
   type ArticleSlots,
-  type PlaylistCrumb,
 } from './PlaylistArticle';
 import { type ProseOwner, type Seam, seamInto, seamLabel } from './flow';
 import { type EditFocus, focusParam } from './editFocus';
@@ -204,7 +204,7 @@ export default function PlaylistEditor({
   publicCode,
   takenDown,
   byline,
-  crumb,
+  crumbs,
   initialFocus,
 }: {
   initial: PlaylistContent;
@@ -217,7 +217,7 @@ export default function PlaylistEditor({
   publicCode?: string;
   takenDown: boolean;
   byline: ReactNode[];
-  crumb?: PlaylistCrumb;
+  crumbs?: Crumb[];
   /** A pencil's (`?focus=`, checked against the playlist): the field it opens with. */
   initialFocus?: EditFocus;
 }) {
@@ -889,7 +889,7 @@ export default function PlaylistEditor({
         <PlaylistArticle
           view={view}
           byline={byline}
-          crumb={crumb}
+          crumbs={crumbs}
           slots={slots}
           actions={
             <>

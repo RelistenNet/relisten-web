@@ -1,7 +1,7 @@
 import { Link } from '@timber-js/app/client';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
 import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
-import { ALL_ARTISTS_CRUMB, type Crumb } from '@/ui/base/crumbs';
+import type { Crumb } from '@/ui/base/crumbs';
 import { href } from '@timber-js/app/routes';
 import {
   Fragment,
@@ -33,6 +33,7 @@ import {
   type RailCell,
   type Seam,
 } from './flow';
+import PlaylistCover from './PlaylistCover';
 import type { PlaylistView } from './rows';
 import SeekLink from './SeekLink';
 import TrackCardPlayer from './TrackCardPlayer';
@@ -118,18 +119,15 @@ export function readableDuration(seconds: number) {
   return `${hours} hr${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
 }
 
-export type PlaylistCrumb = Crumb;
-
-/** The public list every published playlist is in. */
-export const PUBLIC_PLAYLISTS_CRUMB: PlaylistCrumb = {
-  label: 'Playlists',
-  href: href('/playlists'),
-};
-/** The creator's own list: the playlists listing, filtered to them. */
-export const OWN_PLAYLISTS_CRUMB: PlaylistCrumb = {
-  label: 'My Playlists',
-  href: myPlaylistsHref(),
-};
+/** The trail to a published playlist: the list they're all in. */
+export const PUBLIC_PLAYLISTS_CRUMBS: Crumb[] = [
+  { label: 'All Playlists', href: href('/playlists') },
+];
+/** The trail to the creator's own: through the playlists listing, filtered to them. */
+export const OWN_PLAYLISTS_CRUMBS: Crumb[] = [
+  ...PUBLIC_PLAYLISTS_CRUMBS,
+  { label: 'My Playlists', href: myPlaylistsHref() },
+];
 
 export default function PlaylistArticle({
   view,
@@ -137,7 +135,7 @@ export default function PlaylistArticle({
   actions,
   slots,
   publicPlaylistId,
-  crumb,
+  crumbs,
   editHref,
   href: pageHref,
 }: {
@@ -149,8 +147,8 @@ export default function PlaylistArticle({
   slots?: ArticleSlots;
   /** Set on the public page only: plays started here are credited to the playlist. */
   publicPlaylistId?: string;
-  /** Above the title: the list the playlist is in ("Playlists ›", "Your Playlists ›"). */
-  crumb?: PlaylistCrumb;
+  /** Above the title: the lists the playlist is in ("All Playlists › My Playlists ›"). */
+  crumbs?: Crumb[];
   /** The owner's own (unarchived) read view: a pencil on each block of text. */
   editHref?: EditHref;
   /**
@@ -199,11 +197,13 @@ export default function PlaylistArticle({
     >
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>
-        {/* One column, centered on the page: the header's stats end where the cards do. */}
-        <article className="detail-page mx-auto flex w-full max-w-2xl flex-col gap-6">
+        {/* The detail pages' full width, so nothing moves sideways between the listing and a
+            playlist; the writing keeps its own measure. */}
+        <article className="detail-page flex flex-col gap-6">
           <div>
             <PageHeader
-              crumbs={crumb && [ALL_ARTISTS_CRUMB, crumb]}
+              crumbs={crumbs}
+              cover={<PlaylistCover artist={view.mainArtist} />}
               title={
                 slots?.title ??
                 (edit ? (
@@ -213,7 +213,8 @@ export default function PlaylistArticle({
                       href={edit({ kind: 'title' })}
                       focus={focusParam({ kind: 'title' })}
                       label="Edit Title"
-                      className={HEADER_PENCIL}
+                      // In the gap between the cover and the title.
+                      className="w-5"
                     />
                     {view.name}
                   </span>
@@ -246,7 +247,7 @@ export default function PlaylistArticle({
                 blocks={view.description}
                 slots={slots}
                 editHref={edit}
-                pencil={HEADER_PENCIL}
+                pencil={DESCRIPTION_PENCIL}
                 className="-mt-1 max-w-measure text-text-secondary"
               />
             </PageHeader>
@@ -753,12 +754,12 @@ const PENCIL_LABEL: Record<ProseOwner['kind'], string> = {
 };
 
 /**
- * The header's pencils (title, description) in the page's gutter: from md up the
+ * The description's pencil in the page's gutter: from md up the
  * margin is wide; below it (a narrow window; touch screens have no pencils) it's
  * 16px, so the pencil's target reaches over the text's first letters a little
  * (its icon stays in the gutter).
  */
-const HEADER_PENCIL = 'mr-1.5 max-md:-mr-2 max-md:justify-start';
+const DESCRIPTION_PENCIL = 'mr-1.5 max-md:-mr-2 max-md:justify-start';
 
 /** The text's box, with its pencil hanging off it; just the text without one. */
 function EditBox({

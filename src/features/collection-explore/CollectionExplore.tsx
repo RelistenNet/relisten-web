@@ -13,7 +13,6 @@ import type { Artist, CollectionArtist } from '@/domain/types';
 import type { Column } from '@/ui/table/types';
 import { playShowColumn, queueShowColumn } from '@/player/showColumns';
 import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
-import { ALL_ARTISTS_CRUMB } from '@/ui/base/crumbs';
 import { showColumns, showFilters, showSearchText, showSorts } from '@/ui/shows/columns';
 import { collectionShowRows, type ShowRow } from '@/ui/shows/rows';
 import DataTable from '@/ui/table/DataTable';
@@ -117,7 +116,6 @@ export default async function CollectionExplore({
   return (
     <div className="detail-page flex flex-col gap-6">
       <PageHeader
-        crumbs={[ALL_ARTISTS_CRUMB]}
         title={`${collection.name} Collection`}
         meta={collection.links.map((link) => (
           <a

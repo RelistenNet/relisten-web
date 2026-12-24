@@ -31,6 +31,8 @@ type EntryFields = {
 export type PlaylistTrackRow = ShowRow &
   EntryFields & {
     kind: 'track';
+    /** With the row's artistName, whose cover the playlist may take (PlaylistView.mainArtist). */
+    artistId: string;
     /** The entry id again: a playlist can repeat a track, so entries are queued by entry. */
     queueKey: string;
     track: NonNullable<ShowRow['track']>;

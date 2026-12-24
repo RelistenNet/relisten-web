@@ -35,13 +35,13 @@ import { signInHref } from '@/lib/searchParams/sessionSearchParams';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { numberFormat } from '@/lib/utils';
 import { PlayPlaylistButton } from '@/player/QueueButtons';
-import ArtistCover from '@/ui/base/ArtistCover';
 import PageHeader from '@/ui/base/PageHeader';
-import { ALL_ARTISTS_CRUMB, artistCrumb } from '@/ui/base/crumbs';
+import { artistCrumb } from '@/ui/base/crumbs';
 import DataTable from '@/ui/table/DataTable';
 import type { TableResult, TableSpec } from '@/ui/table/query';
 import type { Column } from '@/ui/table/types';
-import { readableDuration } from './PlaylistArticle';
+import { PUBLIC_PLAYLISTS_CRUMBS, readableDuration } from './PlaylistArticle';
+import PlaylistCover from './PlaylistCover';
 import PlaylistScopeTabs from './PlaylistScopeTabs';
 
 // The playlists listing, one table for every view: every published playlist
@@ -120,20 +120,6 @@ const updated = (iso: string) => {
   );
 };
 
-/** The main artist's cover, or a plain one while it names no artists. */
-function PlaylistCover({ artists }: { artists?: PlaylistListArtist[] }) {
-  const main = artists?.[0];
-  if (main) return <ArtistCover artist={main} size="sm" />;
-  return (
-    <div
-      aria-hidden
-      className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-hover text-text-muted"
-    >
-      <ListMusicIcon className="size-4" />
-    </div>
-  );
-}
-
 /** How many artists a row names before "+N". */
 const SHOWN_ARTISTS = 2;
 
@@ -185,7 +171,7 @@ const columns: Column<PlaylistListRow>[] = [
     cell: (p) => {
       return (
         <span className="flex min-w-0 items-center gap-3">
-          <PlaylistCover artists={p.artists} />
+          <PlaylistCover artist={p.artists?.[0]} size="sm" />
           <span className="flex min-w-0 flex-col">
             <span className="flex min-w-0 items-center gap-1.5">
               <Link href={playlistHref(p)} className="truncate font-medium hover:underline">
@@ -328,7 +314,7 @@ function sortLibrary(rows: PlaylistListRow[], sort: string): PlaylistListRow[] {
   return rows.toSorted((a, b) => key(b) - key(a));
 }
 
-const META = { all: 'Shared by listeners', mine: 'Your Playlists', following: 'Following' };
+const TITLES = { all: 'Playlists', mine: 'My Playlists', following: 'Following' };
 
 type View = {
   rows: PlaylistListRow[];
@@ -412,13 +398,16 @@ export default async function PublicPlaylistsIndex({ artistSlug }: { artistSlug?
   return (
     <div className="detail-page flex flex-col gap-6">
       <PageHeader
-        crumbs={[artist ? artistCrumb(artist) : ALL_ARTISTS_CRUMB]}
-        cover={artist && <ArtistCover artist={artist} />}
-        title="Playlists"
-        meta={[artist ? undefined : META[scope]]}
-        aside={!artistSlug && signedIn ? <PlaylistScopeTabs scope={scope} /> : undefined}
+        crumbs={
+          artist ? [artistCrumb(artist)] : scope === 'all' ? undefined : PUBLIC_PLAYLISTS_CRUMBS
+        }
+        cover={<PlaylistCover artist={artist} />}
+        title={TITLES[scope]}
+        meta={[!artist && scope === 'all' && 'Shared by listeners']}
         actions={
           <>
+            {/* Here, not under the title, so the table starts at the same place as an artist's. */}
+            {!artistSlug && signedIn && <PlaylistScopeTabs scope={scope} />}
             {/* An artist's listing links out to every artist's. */}
             {artistSlug && (
               <Link href={href('/playlists')} className="header-action">
