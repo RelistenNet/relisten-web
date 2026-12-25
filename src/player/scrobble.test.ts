@@ -13,7 +13,17 @@ describe('scrobblePlay', () => {
 
   it('sends the playlist a play started from', () => {
     stub();
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', {
+      documentElement: { dataset: { relistenClientKey: 'browser-test' } },
+    });
     scrobblePlay('track_1', 'playlist_2xxbrj4z66fx0a0mk8paz6em6v');
+    const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(url).toBe('https://api.relisten.net/api/v4/live/play');
+    expect(init).toMatchObject({ method: 'POST', keepalive: true, redirect: 'error' });
+    const headers = new Headers(init?.headers);
+    expect(headers.get('X-Relisten-Client-Key')).toBe('browser-test');
+    expect(headers.get('Content-Type')).toBe('application/json');
     expect(sent()).toEqual({
       track_id: 'track_1',
       app_type: 'web',

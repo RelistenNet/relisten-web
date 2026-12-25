@@ -25,7 +25,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const theme = themeCookie.get();
   const dataTheme = theme === 'light' || theme === 'dark' ? theme : undefined;
   return (
-    <html lang="en" className={roboto.className} data-theme={dataTheme}>
+    <html
+      lang="en"
+      className={roboto.className}
+      data-theme={dataTheme}
+      data-relisten-client-key={process.env.RELISTEN_BROWSER_CLIENT_KEY}
+    >
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="apple-itunes-app" content="app-id=715886886" />
