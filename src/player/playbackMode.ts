@@ -9,8 +9,8 @@ type PlaybackMethod = NonNullable<GaplessOptions['playbackMethod']>;
  * How the player plays. `auto`: gapless (its STREAMING method: MP3s decode onto Web
  * Audio as they download), preloading the next track. `preload-2`: the same,
  * preloading 2. `no-gapless`: HTML5 only, nothing preloaded. Phones use HTML5
- * either way (their browsers suspend Web Audio in the background) unless
- * `forceGaplessOnMobile`. A saved `streaming` (the setting before STREAMING was
+ * either way (their browsers suspend Web Audio in the background), preloading as
+ * the mode says, unless `forceGaplessOnMobile`. A saved `streaming` (the setting before STREAMING was
  * gapless's default) reads as `auto`.
  */
 const PlaybackSettingsSchema = z.object({
