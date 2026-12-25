@@ -96,6 +96,19 @@ def render(metadata):
                 # Trusted gateway path for this PR; the gateway fixes the session relay.
                 "RELISTEN_USER_SERVICE_URL": session_upstream(pr),
             }.items()
+        ]
+        + [
+            # Branch code can read these values. Use only the preview pair.
+            {
+                "name": key,
+                "valueFrom": {
+                    "secretKeyRef": {
+                        "name": "relisten-web-preview-client-keys",
+                        "key": key,
+                    }
+                },
+            }
+            for key in ("RELISTEN_SERVER_CLIENT_KEY", "RELISTEN_BROWSER_CLIENT_KEY")
         ],
         "resources": {
             "requests": {"cpu": "250m", "memory": "512Mi"},

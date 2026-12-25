@@ -1,10 +1,10 @@
 {
-  "infrastructureCommit": "b3c8eec3c18fdfa9f46139ed275a0fa32083bf38",
+  "infrastructureCommit": "361b680d62fa6088f5b221312b92284602587b1e",
   "files": {
     "automation/README.md": "946a90492a21e59c1cd8641bd2faf457d9dafbe8e7ce58af0cda5d7dbe1fd52f",
-    "render.py": "dfc82ee1c7814f1a9e66e9bc761d089af63cda7331fc072565131718aca329e9",
+    "render.py": "4dc68d57b69b9e7258ecf1ebd4850e1f2eefdd2652b7e6cd8e025d903060a8ea",
     "gateway/identity.py": "e0a5cd82a81454cc8efb107853f594adfbffbef849349d83ea682d994a2f1013",
-    "gateway/gateway.py": "9fd413e13c0e56f310ce236b6de735241d50e63c362fc4b1baa3218c17b093c2",
+    "gateway/gateway.py": "e6e3887a49b0df6a79c3339762e0e9c13011fb5b9709d611c8c1711d77292aba",
     "pilot/control.py": "ae7506a41235bb3064069b0c0068ae3b6219ec9f607103b2c34395ba93b11763",
     "automation/build.py": "3bb5c8d5b96c481ce891c2a54752a8f55378cb5b1b2eb3248ca8b1b5052ad7b1",
     "automation/controller.py": "e791e7b89f7067f53a87be4a4e7cae318b3b27637e94e9c48eb570ad38ece984",

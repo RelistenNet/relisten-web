@@ -34,6 +34,10 @@ AUTH_PATHS = (
     ("=", "/v1/me"),
     ("=", "/v1/library"),
     ("^~", "/v1/library/"),
+    ("=", "/v1/playlists"),
+    ("^~", "/v1/playlists/"),
+    ("=", "/v1/public-playlists"),
+    ("^~", "/v1/public-playlists/"),
 )
 SYNTHETIC_UPSTREAM = "relisten-preview-synthetic.web-previews.svc.cluster.local:8080"
 
