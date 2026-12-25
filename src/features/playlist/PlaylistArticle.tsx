@@ -871,7 +871,7 @@ function Card({
   );
 }
 
-/** A track's note, under its show line. */
+/** A track's note, under its show line: as wide as the writing between cards. */
 function Note({
   id,
   blocks,
@@ -889,7 +889,7 @@ function Note({
       blocks={blocks}
       slots={slots}
       editHref={editHref}
-      className="mt-1"
+      className="mt-1 max-w-measure"
     />
   );
 }
