@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { fromArtistRow, groupArtists, isPrimaryArtist, toArtistRow } from './artistRows';
+import {
+  fromArtistRow,
+  groupArtists,
+  isPrimaryArtist,
+  toArtistRow,
+  withoutPrimary,
+} from './artistRows';
 import type { Artist } from '@/domain/types';
 
 const artist: Artist = {
@@ -80,5 +86,12 @@ describe('artist rows', () => {
       ['Archive Artists', ['x', 'y']],
     ]);
     expect(groupArtists([a('p', 0)]).map((g) => g.key)).toEqual(['primary']);
+  });
+
+  it('lists an artist in both the primary and a stale archive list once', () => {
+    const archive = [{ slug: 'medeski-martin-wood' }, { slug: 'john-medeski' }];
+    expect(withoutPrimary(archive, [{ slug: 'medeski-martin-wood' }])).toEqual([
+      { slug: 'john-medeski' },
+    ]);
   });
 });

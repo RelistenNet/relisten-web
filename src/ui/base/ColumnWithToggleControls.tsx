@@ -1,10 +1,8 @@
 'use client';
 
 import cn from '@/lib/cn';
-import { ArrowUp, ArrowDown } from 'lucide-react';
-import React, { useRef } from 'react';
+import React from 'react';
 import Flex from './Flex';
-import Scroller from './Scroller';
 import { columnHeading } from './Column';
 import { simplePluralize } from '@/lib/utils';
 
@@ -29,7 +27,6 @@ type ColumnWithToggleControlsProps = {
   onClearFilters?: () => void;
   subHeader?: React.ReactNode;
   scrollContainerRef?: React.Ref<HTMLDivElement>;
-  height?: number;
 };
 
 const ColumnWithToggleControls = ({
@@ -42,10 +39,7 @@ const ColumnWithToggleControls = ({
   onClearFilters,
   subHeader,
   scrollContainerRef,
-  height,
 }: ColumnWithToggleControlsProps) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-
   const hiddenRows =
     typeof totalCount === 'number' && typeof filteredCount === 'number'
       ? totalCount - filteredCount
@@ -53,24 +47,25 @@ const ColumnWithToggleControls = ({
 
   return (
     <Flex
-      ref={ref}
       className={cn('relisten-column relative flex-1 bg-surface break-words', className)}
       column
     >
-      <Scroller containerRef={ref} />
       {heading && (
-        // The title is centered in the space beside the toggles, and truncated
-        // when it doesn't fit there.
+        // The title is centered on the column: equal side tracks, the toggles at
+        // the end of the right one. The right track never shrinks below the
+        // toggles, so a long title gives way (and truncates) instead of
+        // running under them.
         <div
           className="
-          grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2
+          grid min-h-[44px] w-full grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-2
           border-b border-hairline bg-column-header px-3 text-base font-medium
           text-column-header-text capitalize lg:min-h-[32px] lg:px-2 lg:text-sm
         "
         >
+          <span />
           <span className="truncate text-center">{columnHeading(heading)}</span>
 
-          <Flex className="gap-1 whitespace-nowrap">
+          <Flex className="gap-1 justify-self-end whitespace-nowrap">
             {toggles.map((toggle, index) => (
               <button
                 key={index}
@@ -93,15 +88,7 @@ const ColumnWithToggleControls = ({
                 )}
                 title={toggle.title}
               >
-                {toggle.icon ? (
-                  toggle.icon
-                ) : toggle.type === 'sort' ? (
-                  toggle.isActive ? (
-                    <ArrowUp className="h-3 w-3" />
-                  ) : !toggle.label ? (
-                    <ArrowDown className="h-3 w-3" />
-                  ) : null
-                ) : null}
+                {toggle.icon}
                 {toggle.label && <span>{toggle.label}</span>}
               </button>
             ))}
@@ -111,7 +98,7 @@ const ColumnWithToggleControls = ({
       {subHeader}
       <Flex ref={scrollContainerRef} column className="flex-1 overflow-x-hidden overflow-y-auto">
         {filteredCount !== undefined && totalCount !== undefined && filteredCount < totalCount && (
-          <div className="mx-2 my-2 flex items-center justify-between rounded bg-accent/10 px-3 py-1.5 text-xs text-accent">
+          <div className="m-2 flex items-center justify-between rounded bg-accent/10 px-3 py-1.5 text-xs text-accent">
             <span>
               {filteredCount === 0
                 ? `All ${simplePluralize('row', hiddenRows)} hidden`
@@ -125,7 +112,7 @@ const ColumnWithToggleControls = ({
             </button>
           </div>
         )}
-        <div style={{ minHeight: height }}>{children}</div>
+        <div>{children}</div>
       </Flex>
     </Flex>
   );

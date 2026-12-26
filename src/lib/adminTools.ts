@@ -1,4 +1,4 @@
-export const ADMIN_TOOLS_STORAGE_KEY = 'adminTools';
+const ADMIN_TOOLS_STORAGE_KEY = 'adminTools';
 export const ADMIN_TOOLS_CHANGE_EVENT = 'adminTools:change';
 
 export function isAdminToolsEnabled(): boolean {

@@ -1,34 +1,36 @@
 'use client';
 
-import { href } from '@timber-js/app/routes';
 import type { YearSummary } from '@/domain/types';
-import { PropsWithChildren, useMemo } from 'react';
-import { Link, useSegmentParams } from '@timber-js/app/client';
 import { useFilterState } from '@/hooks/useFilterState';
-import { ArrowUp, ArrowDown } from 'lucide-react';
-import sortActiveBands from '@/lib/sortActiveBands';
-import Count from '@/ui/base/Count';
 import ColumnWithToggleControls from '@/ui/base/ColumnWithToggleControls';
+import Count from '@/ui/base/Count';
 import PopularityBadge from '@/ui/base/PopularityBadge';
-import Row, { unwrapSegment } from '@/ui/base/Row';
+import Row from '@/ui/base/Row';
+import { Link, useSegmentParams } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { PropsWithChildren } from 'react';
 
 type YearsColumnWithControlsProps = {
   artistSlug?: string;
   artistName?: string;
   artistYears: YearSummary[];
+  /** The year to mark when the URL names none. */
+  activeYear?: string;
 } & PropsWithChildren;
 
 const YearsColumnWithControls = ({
   artistSlug,
   artistName,
   artistYears,
+  activeYear,
   children,
 }: YearsColumnWithControlsProps) => {
   const { alphaAsc, sortBy, setSortBy, clearFilters } = useFilterState(artistSlug, 'alpha');
-  const params = useSegmentParams() as Record<string, string | string[] | undefined>;
-  const currentYear = unwrapSegment(params.year);
+  const params = useSegmentParams('/(main)/(shell)/(browse)/[artistSlug]/[year]');
+  const currentYear = params.year ?? activeYear;
 
-  const dirIcon = alphaAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
   const toggles = [
     {
@@ -55,27 +57,17 @@ const YearsColumnWithControls = ({
     },
   ];
 
-  const processedYears = useMemo(() => {
-    let years = [...artistYears];
-
-    if (sortBy === 'popularity') {
-      const dir = alphaAsc ? -1 : 1;
-      years.sort((a, b) => {
-        const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
-        const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
-        return dir * (bp - ap);
-      });
-    } else {
-      if (artistSlug) {
-        years = sortActiveBands(artistSlug, years);
-      }
-      if (!alphaAsc) {
-        years.reverse();
-      }
-    }
-
-    return years;
-  }, [artistYears, artistSlug, alphaAsc, sortBy]);
+  const processedYears = [...artistYears];
+  if (sortBy === 'popularity') {
+    const dir = alphaAsc ? -1 : 1;
+    processedYears.sort((a, b) => {
+      const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
+      const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
+      return dir * (bp - ap);
+    });
+  } else if (!alphaAsc) {
+    processedYears.reverse();
+  }
 
   return (
     <ColumnWithToggleControls
@@ -104,7 +96,7 @@ const YearsColumnWithControls = ({
           >
             <div>
               <div>{yearObj.year}</div>
-              <PopularityBadge popularity={yearObj.popularity} />
+              <PopularityBadge popularity={yearObj.popularity} align="left" />
             </div>
             <div className="min-w-[20%] text-right text-xxs">
               <Count unit="show" value={yearObj.showCount} />

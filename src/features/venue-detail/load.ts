@@ -7,7 +7,7 @@ import { venueDetail } from '@/data/venues';
 import { showRows } from '@/ui/shows/rows';
 
 /** A venue's page: its details, and a table row per show there (all artists). */
-export const loadVenue = cache(async (venue: string) => {
+const loadVenue = cache(async (venue: string) => {
   const [detail, directory] = await Promise.all([venueDetail(venue), getArtistDirectory()]);
   const rows = showRows(detail.shows, directory.byId);
   return {

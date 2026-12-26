@@ -13,7 +13,7 @@ export const layoutOptions = { key: { cookies: [sessionCookie] } } satisfies Lay
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   return (
-    <Flex column className="lg:h-[calc(100dvh-var(--preview-banner-height,0px))]">
+    <Flex column className="lg:h-dvh">
       <NavBar />
       {children}
     </Flex>

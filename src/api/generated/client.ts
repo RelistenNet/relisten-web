@@ -10,10 +10,16 @@ import type {
   ArtistSongEntryResource,
   ArtistVenueEntryResource,
   ArtistVenueWithShowsResource,
+  CatalogPerformancePage,
   CatalogResolveRequest,
   CatalogResolveResource,
-  CatalogSearchResource,
+  CatalogReviewHit,
+  CollectionArtist,
+  CollectionYear,
+  CuratedCollectionSummary,
   EraResource,
+  GetApiV4ArtistsArtistIdPerformancesParams,
+  GetApiV4ArtistsArtistIdReviewsSearchParams,
   GetApiV4ArtistsArtistIdShowsOnDateParams,
   GetApiV4ArtistsArtistIdShowsPopularTrendingParams,
   GetApiV4ArtistsArtistIdShowsRecentlyAddedParams,
@@ -23,6 +29,8 @@ import type {
   GetApiV4ArtistsArtistIdShowsTopParams,
   GetApiV4ArtistsArtistIdSongsBySlugSlugParams,
   GetApiV4ArtistsParams,
+  GetApiV4CollectionsIdShowsParams,
+  GetApiV4CollectionsIdYearsYearParams,
   GetApiV4LiveHistoryParams,
   GetApiV4LiveSummaryParams,
   GetApiV4PopularArtistsParams,
@@ -52,6 +60,7 @@ import type {
   RankedArtistResource,
   RankedShowResource,
   RankedYearResource,
+  SearchResponse,
   ShowResource,
   ShowSummaryResource,
   SongWithShowsResource,
@@ -68,6 +77,26 @@ import type {
 } from './model';
 
 import { relistenFetch } from '../fetcher';
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 export type getApiV4ArtistsResponse200 = {
   data: ArtistResource[]
   status: 200
@@ -560,25 +589,11 @@ export const getPostApiV4LivePlayUrl = () => {
 
 export const postApiV4LivePlay = async (playRequest?: PlayRequest, options?: Parameters<typeof relistenFetch>[1]): Promise<postApiV4LivePlayResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return relistenFetch<postApiV4LivePlayResponse>(getPostApiV4LivePlayUrl(),
+  return relistenFetch<postApiV4LivePlayResponse>(getPostApiV4LivePlayUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(playRequest)
   }
 );}
@@ -635,6 +650,104 @@ export const getGetApiV4LiveHistoryUrl = (params?: GetApiV4LiveHistoryParams,) =
 export const getApiV4LiveHistory = async (params?: GetApiV4LiveHistoryParams, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4LiveHistoryResponse> => {
 
   return relistenFetch<getApiV4LiveHistoryResponse>(getGetApiV4LiveHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4ArtistsArtistIdReviewsSearchResponse200 = {
+  data: CatalogReviewHit[]
+  status: 200
+}
+
+export type getApiV4ArtistsArtistIdReviewsSearchResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4ArtistsArtistIdReviewsSearchResponseSuccess = (getApiV4ArtistsArtistIdReviewsSearchResponse200) & {
+  headers: Headers;
+};
+export type getApiV4ArtistsArtistIdReviewsSearchResponseError = (getApiV4ArtistsArtistIdReviewsSearchResponse304) & {
+  headers: Headers;
+};
+
+export type getApiV4ArtistsArtistIdReviewsSearchResponse = (getApiV4ArtistsArtistIdReviewsSearchResponseSuccess | getApiV4ArtistsArtistIdReviewsSearchResponseError)
+
+export const getGetApiV4ArtistsArtistIdReviewsSearchUrl = (artistId: string,
+    params?: GetApiV4ArtistsArtistIdReviewsSearchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v4/artists/${artistId}/reviews/search?${stringifiedParams}` : `/api/v4/artists/${artistId}/reviews/search`
+}
+
+export const getApiV4ArtistsArtistIdReviewsSearch = async (artistId: string,
+    params?: GetApiV4ArtistsArtistIdReviewsSearchParams, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4ArtistsArtistIdReviewsSearchResponse> => {
+
+  return relistenFetch<getApiV4ArtistsArtistIdReviewsSearchResponse>(getGetApiV4ArtistsArtistIdReviewsSearchUrl(artistId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4ArtistsArtistIdPerformancesResponse200 = {
+  data: CatalogPerformancePage
+  status: 200
+}
+
+export type getApiV4ArtistsArtistIdPerformancesResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4ArtistsArtistIdPerformancesResponseSuccess = (getApiV4ArtistsArtistIdPerformancesResponse200) & {
+  headers: Headers;
+};
+export type getApiV4ArtistsArtistIdPerformancesResponseError = (getApiV4ArtistsArtistIdPerformancesResponse304) & {
+  headers: Headers;
+};
+
+export type getApiV4ArtistsArtistIdPerformancesResponse = (getApiV4ArtistsArtistIdPerformancesResponseSuccess | getApiV4ArtistsArtistIdPerformancesResponseError)
+
+export const getGetApiV4ArtistsArtistIdPerformancesUrl = (artistId: string,
+    params?: GetApiV4ArtistsArtistIdPerformancesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v4/artists/${artistId}/performances?${stringifiedParams}` : `/api/v4/artists/${artistId}/performances`
+}
+
+export const getApiV4ArtistsArtistIdPerformances = async (artistId: string,
+    params?: GetApiV4ArtistsArtistIdPerformancesParams, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4ArtistsArtistIdPerformancesResponse> => {
+
+  return relistenFetch<getApiV4ArtistsArtistIdPerformancesResponse>(getGetApiV4ArtistsArtistIdPerformancesUrl(artistId,params),
   {
     ...options,
     method: 'GET'
@@ -1445,25 +1558,11 @@ export const getPostApiV4CatalogResolveUrl = () => {
 
 export const postApiV4CatalogResolve = async (catalogResolveRequest: CatalogResolveRequest, options?: Parameters<typeof relistenFetch>[1]): Promise<postApiV4CatalogResolveResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return relistenFetch<postApiV4CatalogResolveResponse>(getPostApiV4CatalogResolveUrl(),
+  return relistenFetch<postApiV4CatalogResolveResponse>(getPostApiV4CatalogResolveUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(catalogResolveRequest)
   }
 );}
@@ -1471,7 +1570,7 @@ return relistenFetch<postApiV4CatalogResolveResponse>(getPostApiV4CatalogResolve
 
 
 export type getApiV4SearchResponse200 = {
-  data: CatalogSearchResource
+  data: SearchResponse
   status: 200
 }
 
@@ -1485,15 +1584,10 @@ export type getApiV4SearchResponse422 = {
   status: 422
 }
 
-export type getApiV4SearchResponse503 = {
-  data: ProblemDetails
-  status: 503
-}
-
 export type getApiV4SearchResponseSuccess = (getApiV4SearchResponse200) & {
   headers: Headers;
 };
-export type getApiV4SearchResponseError = (getApiV4SearchResponse304 | getApiV4SearchResponse422 | getApiV4SearchResponse503) & {
+export type getApiV4SearchResponseError = (getApiV4SearchResponse304 | getApiV4SearchResponse422) & {
   headers: Headers;
 };
 
@@ -1503,6 +1597,14 @@ export const getGetApiV4SearchUrl = (params?: GetApiV4SearchParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["boost_artist_ids","Ignore"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
@@ -3368,6 +3470,411 @@ export const getGetApiV4ImportedVenuesImportedVenueIdUrl = (importedVenueId: str
 export const getApiV4ImportedVenuesImportedVenueId = async (importedVenueId: string, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4ImportedVenuesImportedVenueIdResponse> => {
 
   return relistenFetch<getApiV4ImportedVenuesImportedVenueIdResponse>(getGetApiV4ImportedVenuesImportedVenueIdUrl(importedVenueId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsResponse200 = {
+  data: CuratedCollectionSummary[]
+  status: 200
+}
+
+export type getApiV4CollectionsResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsResponseSuccess = (getApiV4CollectionsResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsResponseError = (getApiV4CollectionsResponse304 | getApiV4CollectionsResponse404 | getApiV4CollectionsResponse422 | getApiV4CollectionsResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsResponse = (getApiV4CollectionsResponseSuccess | getApiV4CollectionsResponseError)
+
+export const getGetApiV4CollectionsUrl = () => {
+
+
+
+
+  return `/api/v4/collections`
+}
+
+export const getApiV4Collections = async ( options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsResponse> => {
+
+  return relistenFetch<getApiV4CollectionsResponse>(getGetApiV4CollectionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsIdResponse200 = {
+  data: CuratedCollectionSummary
+  status: 200
+}
+
+export type getApiV4CollectionsIdResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsIdResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsIdResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsIdResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsIdResponseSuccess = (getApiV4CollectionsIdResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsIdResponseError = (getApiV4CollectionsIdResponse304 | getApiV4CollectionsIdResponse404 | getApiV4CollectionsIdResponse422 | getApiV4CollectionsIdResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsIdResponse = (getApiV4CollectionsIdResponseSuccess | getApiV4CollectionsIdResponseError)
+
+export const getGetApiV4CollectionsIdUrl = (id: string,) => {
+
+
+
+
+  return `/api/v4/collections/${id}`
+}
+
+export const getApiV4CollectionsId = async (id: string, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsIdResponse> => {
+
+  return relistenFetch<getApiV4CollectionsIdResponse>(getGetApiV4CollectionsIdUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsBySlugSlugResponse200 = {
+  data: CuratedCollectionSummary
+  status: 200
+}
+
+export type getApiV4CollectionsBySlugSlugResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsBySlugSlugResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsBySlugSlugResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsBySlugSlugResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsBySlugSlugResponseSuccess = (getApiV4CollectionsBySlugSlugResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsBySlugSlugResponseError = (getApiV4CollectionsBySlugSlugResponse304 | getApiV4CollectionsBySlugSlugResponse404 | getApiV4CollectionsBySlugSlugResponse422 | getApiV4CollectionsBySlugSlugResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsBySlugSlugResponse = (getApiV4CollectionsBySlugSlugResponseSuccess | getApiV4CollectionsBySlugSlugResponseError)
+
+export const getGetApiV4CollectionsBySlugSlugUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v4/collections/by-slug/${slug}`
+}
+
+export const getApiV4CollectionsBySlugSlug = async (slug: string, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsBySlugSlugResponse> => {
+
+  return relistenFetch<getApiV4CollectionsBySlugSlugResponse>(getGetApiV4CollectionsBySlugSlugUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsIdArtistsResponse200 = {
+  data: CollectionArtist[]
+  status: 200
+}
+
+export type getApiV4CollectionsIdArtistsResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsIdArtistsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsIdArtistsResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsIdArtistsResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsIdArtistsResponseSuccess = (getApiV4CollectionsIdArtistsResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsIdArtistsResponseError = (getApiV4CollectionsIdArtistsResponse304 | getApiV4CollectionsIdArtistsResponse404 | getApiV4CollectionsIdArtistsResponse422 | getApiV4CollectionsIdArtistsResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsIdArtistsResponse = (getApiV4CollectionsIdArtistsResponseSuccess | getApiV4CollectionsIdArtistsResponseError)
+
+export const getGetApiV4CollectionsIdArtistsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v4/collections/${id}/artists`
+}
+
+export const getApiV4CollectionsIdArtists = async (id: string, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsIdArtistsResponse> => {
+
+  return relistenFetch<getApiV4CollectionsIdArtistsResponse>(getGetApiV4CollectionsIdArtistsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsIdYearsResponse200 = {
+  data: CollectionYear[]
+  status: 200
+}
+
+export type getApiV4CollectionsIdYearsResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsIdYearsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsIdYearsResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsIdYearsResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsIdYearsResponseSuccess = (getApiV4CollectionsIdYearsResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsIdYearsResponseError = (getApiV4CollectionsIdYearsResponse304 | getApiV4CollectionsIdYearsResponse404 | getApiV4CollectionsIdYearsResponse422 | getApiV4CollectionsIdYearsResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsIdYearsResponse = (getApiV4CollectionsIdYearsResponseSuccess | getApiV4CollectionsIdYearsResponseError)
+
+export const getGetApiV4CollectionsIdYearsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v4/collections/${id}/years`
+}
+
+export const getApiV4CollectionsIdYears = async (id: string, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsIdYearsResponse> => {
+
+  return relistenFetch<getApiV4CollectionsIdYearsResponse>(getGetApiV4CollectionsIdYearsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsIdShowsResponse200 = {
+  data: ShowSummaryResource[]
+  status: 200
+}
+
+export type getApiV4CollectionsIdShowsResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsIdShowsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsIdShowsResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsIdShowsResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsIdShowsResponseSuccess = (getApiV4CollectionsIdShowsResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsIdShowsResponseError = (getApiV4CollectionsIdShowsResponse304 | getApiV4CollectionsIdShowsResponse404 | getApiV4CollectionsIdShowsResponse422 | getApiV4CollectionsIdShowsResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsIdShowsResponse = (getApiV4CollectionsIdShowsResponseSuccess | getApiV4CollectionsIdShowsResponseError)
+
+export const getGetApiV4CollectionsIdShowsUrl = (id: string,
+    params?: GetApiV4CollectionsIdShowsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v4/collections/${id}/shows?${stringifiedParams}` : `/api/v4/collections/${id}/shows`
+}
+
+export const getApiV4CollectionsIdShows = async (id: string,
+    params?: GetApiV4CollectionsIdShowsParams, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsIdShowsResponse> => {
+
+  return relistenFetch<getApiV4CollectionsIdShowsResponse>(getGetApiV4CollectionsIdShowsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getApiV4CollectionsIdYearsYearResponse200 = {
+  data: ShowSummaryResource[]
+  status: 200
+}
+
+export type getApiV4CollectionsIdYearsYearResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getApiV4CollectionsIdYearsYearResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiV4CollectionsIdYearsYearResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type getApiV4CollectionsIdYearsYearResponse503 = {
+  data: ProblemDetails
+  status: 503
+}
+
+export type getApiV4CollectionsIdYearsYearResponseSuccess = (getApiV4CollectionsIdYearsYearResponse200) & {
+  headers: Headers;
+};
+export type getApiV4CollectionsIdYearsYearResponseError = (getApiV4CollectionsIdYearsYearResponse304 | getApiV4CollectionsIdYearsYearResponse404 | getApiV4CollectionsIdYearsYearResponse422 | getApiV4CollectionsIdYearsYearResponse503) & {
+  headers: Headers;
+};
+
+export type getApiV4CollectionsIdYearsYearResponse = (getApiV4CollectionsIdYearsYearResponseSuccess | getApiV4CollectionsIdYearsYearResponseError)
+
+export const getGetApiV4CollectionsIdYearsYearUrl = (id: string,
+    year: number,
+    params?: GetApiV4CollectionsIdYearsYearParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v4/collections/${id}/years/${year}?${stringifiedParams}` : `/api/v4/collections/${id}/years/${year}`
+}
+
+export const getApiV4CollectionsIdYearsYear = async (id: string,
+    year: number,
+    params?: GetApiV4CollectionsIdYearsYearParams, options?: Parameters<typeof relistenFetch>[1]): Promise<getApiV4CollectionsIdYearsYearResponse> => {
+
+  return relistenFetch<getApiV4CollectionsIdYearsYearResponse>(getGetApiV4CollectionsIdYearsYearUrl(id,year,params),
   {
     ...options,
     method: 'GET'

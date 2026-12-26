@@ -1,15 +1,21 @@
 'use client';
 
-import { CheckIcon, CircleAlertIcon, GripVerticalIcon, ListMusicIcon, XIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  GripVerticalIcon,
+  ListMusicIcon,
+  ListOrderedIcon,
+  XIcon,
+} from 'lucide-react';
 import driver from '@switz/driver';
 import { Link } from '@timber-js/app/client';
-import { href } from '@timber-js/app/routes';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import cn from '@/lib/cn';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
-import { durationToHHMMSS, splitShowDate } from '@/lib/utils';
+import { durationToHHMMSS } from '@/lib/utils';
 import RowHeader from '@/ui/base/RowHeader';
 import Tooltip from '@/ui/base/Tooltip';
+import { queuedShowHref } from '@/ui/shows/trackHref';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/base/shadcn/popover';
 import { jumpTo, moveInQueue, removeFromQueue } from './commands';
 import { useIsPlaying, useQueue, useTrackStatuses } from './hooks';
@@ -47,7 +53,8 @@ export default function QueueButton() {
           focus-visible:outline-accent aria-expanded:text-text-primary lg:w-10
         "
       >
-        <ListMusicIcon size={22} className="shrink-0" aria-hidden />
+        {/* A numbered list, the queue's tracks in play order: ♫ (ListMusic) is a playlist's. */}
+        <ListOrderedIcon size={22} className="shrink-0" aria-hidden />
         {count > 0 && (
           <span
             aria-hidden
@@ -97,13 +104,9 @@ const formatDate = (date: string) => {
 
 function QueueContents() {
   const queue = useQueue((q) => q);
-  const view = useMemo(() => queueView(queue), [queue]);
-  const { played, current, upNext, rest } = view;
+  const { played, current, upNext, rest } = queueView(queue);
   // Every row, in the order listed: one list for dragging, across the sections.
-  const rows = useMemo(
-    () => [...played, ...(current ? [current] : []), ...upNext, ...rest],
-    [played, current, upNext, rest]
-  );
+  const rows = [...played, ...(current ? [current] : []), ...upNext, ...rest];
   const reorder = useReorder(rows);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -122,7 +125,7 @@ function QueueContents() {
   if (!current) {
     return (
       <p className="px-4 py-6 text-center text-sm text-text-muted">
-        Nothing playing. Add tracks with Play next or Add to queue.
+        Nothing playing. Add tracks with Play Next or Add to Queue.
       </p>
     );
   }
@@ -182,8 +185,30 @@ function QueueContents() {
     );
   };
 
+  // Where the queue came from, linked: a playlist's page.
+  const from = queue.context?.playlist && queue.context.href ? queue.context : null;
+
   return (
     <>
+      {/* The header's colour, as the popover's arrow is (QueueButton): it's the top
+          row while a playlist plays, so a hover changes only its text. */}
+      {from?.href && (
+        <Link
+          href={from.href}
+          className="
+            flex shrink-0 items-center gap-1.5 border-b border-hairline bg-column-subheader px-3
+            py-2 text-sm text-text-secondary no-underline hover:text-text-primary
+            hover:no-underline
+          "
+        >
+          <ListMusicIcon className="size-4 shrink-0 text-text-muted" aria-hidden />
+          <span className="shrink-0 text-text-muted">Playing from</span>
+          <span className="min-w-0 truncate font-medium text-text-primary">{from.label}</span>
+          <span aria-hidden className="shrink-0">
+            ›
+          </span>
+        </Link>
+      )}
       <div
         className="
           flex shrink-0 items-center gap-3 border-b-2 border-hairline bg-column-subheader px-3
@@ -295,16 +320,6 @@ function LoadState({ entryKey, hidden }: { entryKey: string; hidden: boolean }) 
   );
 }
 
-/** The show's page on the browse view, on the tape it plays from. */
-const showHref = (item: QueueItem) => {
-  const { year, month, day } = splitShowDate(item.date);
-  return href(
-    '/[artistSlug]/[year]/[month]/[day]',
-    { artistSlug: item.artistSlug, year, month, day },
-    sourceQuery(item.sourceId)
-  );
-};
-
 /**
  * A row: picking it plays it, and its date links to the show's page. Every
  * row has the same columns, so they line up across sections: number (or
@@ -381,7 +396,7 @@ function QueueRow({
           <span className="block truncate text-xxs text-text-muted">
             {item.artistName && `${item.artistName} · `}
             <Link
-              href={showHref(item)}
+              href={queuedShowHref(item)}
               className="
                 relative text-inherit no-underline hover:underline focus-visible:outline-2
                 focus-visible:outline-offset-2 focus-visible:outline-accent

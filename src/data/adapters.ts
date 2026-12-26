@@ -5,31 +5,40 @@
 // instead, so nulls become `undefined` here.
 
 import { ArtistFeature, type ArtistFeatureName } from '@/api/generated/artistFeatures';
+import { showDateRange } from '@/lib/showDate';
+import { decodeEntities } from '@/lib/htmlEntities';
 import type {
   ArtistResource,
+  CollectionArtist as CollectionArtistResource,
+  CollectionYear as CollectionYearResource,
+  CuratedCollectionSummary,
   LinkResource,
   PopularityResource,
   ShowSummaryResource,
   SourceResource,
   SourceReviewResource,
   SourceSetResource,
-  TourResource,
   TrackResource,
   VenueResource,
   YearResource,
 } from '@/api/generated/model';
-import type {
-  Artist,
-  ArtistFeatures,
-  Popularity,
-  Source,
-  SourceLink,
-  SourceReview,
-  SourceSet,
-  TourSummary,
-  Track,
-  TrackSong,
-  YearSummary,
+import {
+  RECORDING_TYPES,
+  type Artist,
+  type ArtistFeatures,
+  type Collection,
+  type CollectionArtist,
+  type CollectionYear,
+  type Popularity,
+  type RecordingDetails,
+  type RecordingType,
+  type Source,
+  type SourceLink,
+  type SourceReview,
+  type SourceSet,
+  type Track,
+  type TrackSong,
+  type YearSummary,
 } from '@/domain/types';
 
 const opt = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
@@ -118,34 +127,39 @@ export const venueLocation = (v: VenueResource) =>
  */
 export const IMPORTED_VENUE_PREFIX = 'imported_venue_';
 
+// One name must cover every possible concert date. valid_to is exclusive.
+export function showVenueName(
+  venue: Partial<Pick<VenueResource, 'name' | 'name_periods'>>,
+  date: string | null | undefined
+) {
+  if (!date || !venue.name_periods?.length) return venue.name;
+  const range = showDateRange(date);
+  if (!range) return venue.name;
+
+  const period = venue.name_periods.find(
+    ({ valid_from, valid_to }) =>
+      (!valid_from || valid_from <= range.first) && (!valid_to || range.last < valid_to)
+  );
+  return period?.name ?? venue.name;
+}
+
 /**
  * The show's venue. Prefers the canonical venue (artist_venue); falls back to
  * the imported one. `slug` is the venue page's slug (an imported venue's id when it has no canonical one).
  */
-export const showVenue = (s: Pick<ShowSummaryResource, 'artist_venue' | 'imported_venue'>) => {
+export const showVenue = (
+  s: Pick<ShowSummaryResource, 'display_date' | 'artist_venue' | 'imported_venue'>
+) => {
   const normalized = s.artist_venue?.venue;
   const imported = s.imported_venue;
   const id = normalized?.id ?? imported?.id;
   if (!id) return undefined;
   return {
-    name: opt(normalized?.name ?? imported?.name),
+    name: opt((normalized && showVenueName(normalized, s.display_date)) ?? imported?.name),
     location: normalized ? venueLocation(normalized) : opt(imported?.location),
     slug: normalized?.slug ?? imported?.id,
   };
 };
-
-/** Null for a tour without a slug: tour pages are addressed by slug. */
-export const toTourSummary = (t: Omit<TourResource, 'shows'>): TourSummary | null =>
-  t.slug
-    ? {
-        id: t.id,
-        slug: t.slug,
-        name: opt(t.name),
-        startDate: opt(t.start_date),
-        endDate: opt(t.end_date),
-        showCount: t.show_count,
-      }
-    : null;
 
 /**
  * The songs a file plays (a segue file holds several), from its normalization.
@@ -189,7 +203,32 @@ const toLink = (l: LinkResource): SourceLink => ({
   label: opt(l.label),
   provider: opt(l.provider),
   ...(l.for_reviews || l.for_ratings ? { forReviews: true as const } : {}),
+  ...(l.for_source ? { forSource: true as const } : {}),
 });
+
+const isRecordingType = (type: string | null): type is RecordingType =>
+  (RECORDING_TYPES as readonly (string | null)[]).includes(type);
+
+/** An unrecognized type is left out, as if the tape weren't classified. */
+const recording = (s: SourceResource): Pick<Source, 'recordingType' | 'recording'> => {
+  const details = s.recording_details;
+  const fields: RecordingDetails = {
+    equipment: opt(details?.equipment),
+    micPosition: opt(details?.mic_position),
+    mix: opt(details?.mix),
+  };
+  const issues = (details?.issues ?? []).flatMap((issue) => {
+    const description = issue.description?.trim();
+    return description ? [{ kind: opt(issue.kind), description }] : [];
+  });
+  if (issues.length) fields.issues = issues;
+  return {
+    ...(isRecordingType(s.recording_type) && { recordingType: s.recording_type }),
+    ...((fields.equipment || fields.micPosition || fields.mix || fields.issues) && {
+      recording: fields,
+    }),
+  };
+};
 
 export const toSource = (s: SourceResource): Source => ({
   id: s.id,
@@ -206,16 +245,14 @@ export const toSource = (s: SourceResource): Source => ({
   source: opt(s.source),
   lineage: opt(s.lineage),
   taperNotes: opt(s.taper_notes),
+  ...recording(s),
   links: (s.links ?? []).map(toLink),
   sets: (s.sets ?? []).map(toSet),
 });
 
-/** Upstream reviews can carry HTML (links, line breaks); the page shows plain text. */
+/** Upstream reviews can carry HTML (links, line breaks, entities); the page shows plain text. */
 const stripTags = (html: string) =>
-  html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .trim();
+  decodeEntities(html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).trim();
 
 /** Reviews with no text are dropped. A rating of 0 is upstream's "no rating". */
 export const toSourceReviews = (reviews: SourceReviewResource[]): SourceReview[] =>
@@ -226,9 +263,33 @@ export const toSourceReviews = (reviews: SourceReviewResource[]): SourceReview[]
       {
         id: r.id,
         rating: r.rating || undefined,
-        title: r.title?.trim() || undefined,
+        title: (r.title && stripTags(r.title)) || undefined,
         body,
-        author: r.author?.trim() || undefined,
+        author: (r.author && stripTags(r.author)) || undefined,
       },
     ];
   });
+
+/** A collection needs its id and slug to be linked; one without isn't shown. */
+export const toCollection = (c: CuratedCollectionSummary): Collection | null =>
+  c.id && c.slug
+    ? {
+        id: c.id,
+        slug: c.slug,
+        name: c.name || c.slug,
+        description: opt(c.description) || undefined,
+        links: (c.links ?? []).flatMap((l) => (l.url ? [{ label: opt(l.label), url: l.url }] : [])),
+        showCount: c.show_count ?? 0,
+        artistCount: c.artist_count ?? 0,
+      }
+    : null;
+
+export const toCollectionYear = (y: CollectionYearResource): CollectionYear | null =>
+  y.year
+    ? { year: String(y.year), showCount: y.show_count ?? 0, artistCount: y.artist_count ?? 0 }
+    : null;
+
+export const toCollectionArtist = (a: CollectionArtistResource): CollectionArtist | null =>
+  a.artist_id
+    ? { artistId: a.artist_id, slug: opt(a.slug), name: opt(a.name), showCount: a.show_count ?? 0 }
+    : null;

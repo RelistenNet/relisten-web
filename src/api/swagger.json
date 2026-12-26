@@ -903,6 +903,265 @@
         }
       }
     },
+    "/api/v4/artists/{artistId}/reviews/search": {
+      "get": {
+        "tags": [
+          "CatalogPerformance"
+        ],
+        "parameters": [
+          {
+            "name": "artistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "song_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "show_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "years",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 25,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogReviewHit"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/artists/{artistId}/performances": {
+      "get": {
+        "tags": [
+          "CatalogPerformance"
+        ],
+        "parameters": [
+          {
+            "name": "artistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "song_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "years",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tour_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "venue_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_minutes",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "max_minutes",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "soundboard_only",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "segued_from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "segued_into",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "date"
+            }
+          },
+          {
+            "name": "seed",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPerformancePage"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v4/popular/artists": {
       "get": {
         "tags": [
@@ -2141,7 +2400,21 @@
         ],
         "parameters": [
           {
-            "name": "q",
+            "name": "Q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Scope",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Mode",
             "in": "query",
             "schema": {
               "type": "string"
@@ -2155,51 +2428,59 @@
             }
           },
           {
-            "name": "artists",
+            "name": "Country",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "string"
             }
           },
           {
-            "name": "shows",
+            "name": "boost_artist_ids",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
-            "name": "songs",
+            "name": "Ignore",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
-            "name": "sources",
+            "name": "Typing",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "boolean"
             }
           },
           {
-            "name": "tours",
+            "name": "Page",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
-            "name": "venues",
+            "name": "request_id",
             "in": "query",
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "string"
+            }
+          },
+          {
+            "name": "reading_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -2225,7 +2506,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogSearchResource"
+                  "$ref": "#/components/schemas/SearchResponse"
                 }
               }
             }
@@ -2243,16 +2524,6 @@
           },
           "422": {
             "description": "Unprocessable Content",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5288,6 +5559,646 @@
           }
         }
       }
+    },
+    "/api/v4/collections": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CuratedCollectionSummary"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuratedCollectionSummary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuratedCollectionSummary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/artists": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionArtist"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/years": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionYear"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/shows": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "performer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowSummaryResource"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/collections/{id}/years/{year}": {
+      "get": {
+        "tags": [
+          "CuratedCollections"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "performer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "date"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowSummaryResource"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5358,6 +6269,7 @@
           "sort_name",
           "musicbrainz_id",
           "featured",
+          "visibility",
           "show_count",
           "source_count",
           "popularity",
@@ -5391,6 +6303,9 @@
           "featured": {
             "type": "integer",
             "format": "int32"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ArtistVisibility"
           },
           "show_count": {
             "type": "integer",
@@ -5813,6 +6728,135 @@
         },
         "additionalProperties": false
       },
+      "ArtistVisibility": {
+        "enum": [
+          "featured",
+          "listed",
+          "search_only"
+        ],
+        "type": "string"
+      },
+      "CatalogPerformance": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "venue": {
+            "type": "string",
+            "nullable": true
+          },
+          "eligible_source_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "has_soundboard_source": {
+            "type": "boolean"
+          },
+          "max_source_rating": {
+            "type": "number",
+            "format": "double"
+          },
+          "eligible_source_review_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "track_ids": {
+            "type": "array",
+            "items": {
+              "pattern": "^track_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "representative": {
+            "$ref": "#/components/schemas/CatalogPerformanceRecording"
+          },
+          "popularity": {
+            "$ref": "#/components/schemas/PopularityResource"
+          },
+          "show_id": {
+            "pattern": "^show_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "song_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "song": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogPerformanceNeighbor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "song": {
+            "type": "string",
+            "nullable": true
+          },
+          "segue": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogPerformancePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPerformance"
+            },
+            "nullable": true
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogPerformanceRecording": {
+        "type": "object",
+        "properties": {
+          "track_id": {
+            "pattern": "^track_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "source_id": {
+            "pattern": "^source_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "file_duration_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "previous": {
+            "$ref": "#/components/schemas/CatalogPerformanceNeighbor"
+          },
+          "next": {
+            "$ref": "#/components/schemas/CatalogPerformanceNeighbor"
+          },
+          "link": {
+            "type": "string",
+            "nullable": true
+          },
+          "popularity": {
+            "$ref": "#/components/schemas/PopularityResource"
+          }
+        },
+        "additionalProperties": false
+      },
       "CatalogReferenceAvailability": {
         "enum": [
           "available",
@@ -6104,58 +7148,135 @@
         },
         "additionalProperties": false
       },
-      "CatalogSearchResource": {
+      "CatalogReviewHit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^source_review_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "show_id": {
+            "pattern": "^show_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "source_id": {
+            "pattern": "^source_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true
+          },
+          "link": {
+            "type": "string",
+            "nullable": true
+          },
+          "track_ids": {
+            "type": "array",
+            "items": {
+              "pattern": "^track_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionArtist": {
         "required": [
-          "artists",
-          "shows",
-          "songs",
-          "sources",
-          "tours",
-          "venues"
+          "slug"
         ],
         "type": "object",
         "properties": {
-          "artists": {
+          "artist_id": {
+            "pattern": "^artist_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "slug": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "show_count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionLink": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionYear": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "show_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist_count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CuratedCollectionSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^collection_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "links": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ArtistResource"
+              "$ref": "#/components/schemas/CollectionLink"
             },
             "nullable": true
           },
-          "shows": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShowSummaryResource"
-            },
-            "nullable": true
+          "show_count": {
+            "type": "integer",
+            "format": "int32"
           },
-          "songs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtistSongEntryResource"
-            },
-            "nullable": true
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceSummaryResource"
-            },
-            "nullable": true
-          },
-          "tours": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TourResource"
-            },
-            "nullable": true
-          },
-          "venues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtistVenueEntryResource"
-            },
-            "nullable": true
+          "artist_count": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -6441,6 +7562,29 @@
           }
         },
         "additionalProperties": false
+      },
+      "JsonElement": {
+        "type": "object",
+        "properties": {
+          "valueKind": {
+            "$ref": "#/components/schemas/JsonValueKind"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JsonValueKind": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "LinkResource": {
         "required": [
@@ -6952,6 +8096,10 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "playlist_id": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7017,6 +8165,9 @@
           },
           "30d": {
             "$ref": "#/components/schemas/PopularityWindowResource"
+          },
+          "1y": {
+            "$ref": "#/components/schemas/PopularityWindowResource"
           }
         },
         "additionalProperties": false
@@ -7057,6 +8208,7 @@
           "sort_name",
           "musicbrainz_id",
           "featured",
+          "visibility",
           "show_count",
           "source_count",
           "popularity",
@@ -7094,6 +8246,9 @@
           "featured": {
             "type": "integer",
             "format": "int32"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ArtistVisibility"
           },
           "show_count": {
             "type": "integer",
@@ -7656,6 +8811,202 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchAvailability": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "type": "string",
+            "nullable": true
+          },
+          "playlists": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchChip": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchCollection": {
+        "required": [
+          "slug"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "slug": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "show_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "artist_count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchReading": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchChip"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchReadings": {
+        "type": "object",
+        "properties": {
+          "applied": {
+            "$ref": "#/components/schemas/SearchReading"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchReading"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "nullable": true
+          },
+          "q": {
+            "type": "string",
+            "nullable": true
+          },
+          "request_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "scope": {
+            "type": "string",
+            "nullable": true
+          },
+          "availability": {
+            "$ref": "#/components/schemas/SearchAvailability"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "readings": {
+            "$ref": "#/components/schemas/SearchReadings"
+          },
+          "next_page": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "more_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchCollection"
+            },
+            "nullable": true
+          },
+          "count_lower_bounds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchResult": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "match": {
+            "$ref": "#/components/schemas/SearchResultMatch"
+          },
+          "popularity": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchResultMatch": {
+        "type": "object",
+        "properties": {
+          "reading": {
+            "type": "string",
+            "nullable": true
+          },
+          "highlights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8632,7 +9983,8 @@
       "SongShowResource": {
         "required": [
           "show",
-          "timings"
+          "timings",
+          "song_popularity"
         ],
         "type": "object",
         "properties": {
@@ -8641,6 +9993,29 @@
           },
           "timings": {
             "$ref": "#/components/schemas/SongShowTimingsResource"
+          },
+          "song_popularity": {
+            "required": [
+              "momentum_score",
+              "trend_ratio",
+              "windows"
+            ],
+            "type": "object",
+            "properties": {
+              "momentum_score": {
+                "type": "number",
+                "format": "double"
+              },
+              "trend_ratio": {
+                "type": "number",
+                "format": "double"
+              },
+              "windows": {
+                "$ref": "#/components/schemas/PopularityWindowsResource"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
           },
           "tracks": {
             "type": "array",
@@ -8919,6 +10294,31 @@
         },
         "additionalProperties": false
       },
+      "SourceDetails": {
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "type": "string",
+            "nullable": true
+          },
+          "mic_position": {
+            "type": "string",
+            "nullable": true
+          },
+          "mix": {
+            "type": "string",
+            "nullable": true
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceIssueSummary"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceFlacType": {
         "enum": [
           "NoFlac",
@@ -8929,6 +10329,20 @@
         ],
         "type": "string"
       },
+      "SourceIssueSummary": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceResource": {
         "required": [
           "sets",
@@ -8938,6 +10352,7 @@
           "show_id",
           "display_date",
           "is_soundboard",
+          "recording_type",
           "is_remaster",
           "has_jamcharts",
           "avg_rating",
@@ -8992,6 +10407,13 @@
           },
           "is_soundboard": {
             "type": "boolean"
+          },
+          "recording_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "recording_details": {
+            "$ref": "#/components/schemas/SourceDetails"
           },
           "is_remaster": {
             "type": "boolean"
@@ -9328,6 +10750,7 @@
           "show_id",
           "display_date",
           "is_soundboard",
+          "recording_type",
           "is_remaster",
           "has_jamcharts",
           "avg_rating",
@@ -9368,6 +10791,13 @@
           },
           "is_soundboard": {
             "type": "boolean"
+          },
+          "recording_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "recording_details": {
+            "$ref": "#/components/schemas/SourceDetails"
           },
           "is_remaster": {
             "type": "boolean"
@@ -9797,6 +11227,9 @@
       },
       "TrackResource": {
         "required": [
+          "short_id",
+          "upstream_slug",
+          "normalized_slug",
           "id",
           "source_id",
           "source_set_id",
@@ -9806,6 +11239,7 @@
           "duration",
           "title",
           "slug",
+          "playable",
           "mp3_url",
           "mp3_md5",
           "flac_url",
@@ -9816,6 +11250,18 @@
         ],
         "type": "object",
         "properties": {
+          "short_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "upstream_slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "normalized_slug": {
+            "type": "string",
+            "nullable": true
+          },
           "id": {
             "pattern": "^track_[0-7][0-9a-hjkmnp-tv-z]{25}$",
             "type": "string"
@@ -9852,6 +11298,9 @@
           "slug": {
             "type": "string",
             "nullable": true
+          },
+          "playable": {
+            "type": "boolean"
           },
           "mp3_url": {
             "type": "string",
@@ -9917,6 +11366,29 @@
         ],
         "type": "string"
       },
+      "VenueNamePeriodResource": {
+        "required": [
+          "name",
+          "valid_from",
+          "valid_to"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_to": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "VenueNameResource": {
         "required": [
           "name",
@@ -9955,7 +11427,8 @@
           "latitude",
           "longitude",
           "coordinate_precision",
-          "names"
+          "names",
+          "name_periods"
         ],
         "type": "object",
         "properties": {
@@ -10020,6 +11493,13 @@
               "$ref": "#/components/schemas/VenueNameResource"
             },
             "nullable": true
+          },
+          "name_periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueNamePeriodResource"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10039,7 +11519,8 @@
           "latitude",
           "longitude",
           "coordinate_precision",
-          "names"
+          "names",
+          "name_periods"
         ],
         "type": "object",
         "properties": {
@@ -10109,6 +11590,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VenueNameResource"
+            },
+            "nullable": true
+          },
+          "name_periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VenueNamePeriodResource"
             },
             "nullable": true
           }
@@ -10309,6 +11797,9 @@
       "name": "CatalogLive"
     },
     {
+      "name": "CatalogPerformance"
+    },
+    {
       "name": "CatalogRanking"
     },
     {
@@ -10331,6 +11822,9 @@
     },
     {
       "name": "CatalogVenues"
+    },
+    {
+      "name": "CuratedCollections"
     }
   ]
 }

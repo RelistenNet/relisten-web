@@ -1,0 +1,169 @@
+---
+title: Introducing Relisten v7
+subtitle: expanded catalogue, playlists, and more
+date: '2026-12-26'
+authors:
+  - Daniel Saewitz
+  - Alec Gorge
+description: Introducing the Relisten blog, with some short history of Relisten's roots
+tags:
+  - announcement
+---
+
+A few days from now marks the 14th year of Relisten. 14 years.
+
+And though past releases have often been huge rewrites of our codebases – today we present a much _deeper_ release. Perhaps the biggest release in Relisten history.
+
+Today we're launching:
+
+- [An Expanded Catalogue](#expanded-catalogue)
+- [Relisten Playlists](#relisten-playlists)
+- [Mobile and Playback Upgrades](#mobile-and-playback)
+- [Normalization & Rich Data](#normalization-and-rich-data)
+- [Relisten Search](#relisten-search)
+- [Library, Accounts, and Sync](#library-accounts-and-sync)
+
+With all of these new features, Relisten continues to be completely free, ad-free, and open source software run by two volunteers and a handful of contributors in our free time.
+
+## Expanded Catalogue
+
+In the past year, the [Live Music Archive](https://en.wikipedia.org/wiki/Live_Music_Archive) has been hard at work expanding their database via ["Tapers Section"](https://archive.org/details/taperssection?tab=about) and the ["Aadam Jacobs Collection"](https://archive.org/details/aadamjacobs?tab=about). Integrating these into Relisten was possible, but not as trivial as one might think.
+
+Now, Relisten has full support for Tapers Section as well as the Aadam Jacobs Collection. Beginning today there are 4,723 _new_ artists available for streaming, bringing about 9,100 total artists who have shows on Relisten.
+
+Tapers Section represents many of the bands that are taper friendly, but have historically not been accessible online. That means you can now stream:
+
+- [Jerry Garcia Band](/jerry-garcia-band)<Footnote content={<>Plus <a href="/legion-of-mary">Legion of Mary</a>, <a href="/old-and-in-the-way">Old and in the Way</a> and <a href="/merl-saunders-jerry-garcia">Merl Saunders & Jerry Garcia</a></>} />
+- [Allman Brothers Band](/allman-brothers-band)
+- [Medeski Martin & Wood](/medeski-martin-wood)
+- [Gov't Mule](/govt-mule)
+- [Dave Matthews Band](/dave-matthews-band)
+- [Wilco](/wilco)
+- [Pavement](/pavement)
+- [Pearl Jam](/pearl-jam)
+
+The Aadam Jacobs Collection is an archival masterpiece documenting the Chicago live music for the past three decades. It's worth reading the full story in the [Chicago Sun-Times](https://chicago.suntimes.com/2023/9/8/23863678/melomaniac-aadam-jacobs-chicago-concert-tapes-documentary-cuff-underground-film-festival).
+
+What you'll find is a [plethora of bands' shows](/collections/aadam-jacobs/artists) dating back to 1984. Enough music to get lost in for weeks and months. And an archival collection with few comparable counterparts. All now streamable directly from Relisten.
+
+You can [browse the Aadam Jacobs Collection here](/collections/aadam-jacobs).
+
+## Relisten Playlists
+
+In each of our self-directed journey's unpack the history and music of our favorite bands, who among us hasn't spent countless hours digging through blog posts, forums, phish.net, youtube compilations, heady version, and other sites to discover jams and shows.
+
+And though that process comes with its own delight, we wanted to unify that experience into a place where you can both build playlists, compilations, _and_ share your stories right along-side the music.
+
+Perhaps it's [a guide to one of your favorite tours](/playlists/08d1bbd222e7b1afbca090e7409a2dfe), a breakdown of [your favorite jams](/playlists/7e86bc10ba36ef27286ee5f8806f0c7e), or some absurd analysis of every band's cover of St. Stephen.
+
+import fall13 from './a-guide-to-fall-13.json';
+
+<PlaylistPreview
+  playlist="08d1bbd222e7b1afbca090e7409a2dfe"
+  author="switz"
+  view={fall13}
+  tracks={2}
+/>
+
+Relisten playlists are more than just a flat collection of songs. You can build jam compilations trimmed down to your favorite segements and cross-fade them into each other. You can bring your own narrative, or provide them without comment. And you can build playlists across eras, shows, and even bands.
+
+We can't wait to see what you make, and we hope this becomes just one additional way to make our favorite bands' jams and history accessible to all listeners, new and old alike.
+
+Please share with everyone your knowledge, history, and stories. [Create your own Relisten playlists, guides, and compilations here.](/playlists)
+
+## Mobile and Playback
+
+## Normalization & Rich Data
+
+Perhaps the biggest gap between "how Relisten should work" and "how it does work", comes down to one thing: uploaded tapes share no consistency. Some tracks are merged, "Scarlet Begonias > Fire on the Mountain", or labeled as aliases like just "Scarlet", and a littany of other quirks.
+
+So if you were to ask, how do I see "all of the Scarlet Begonias" - there wasn't really a great way to unify them. But through a lot of effort, we have cracked the code for >99% of tracks. Now you can explore the new ["Scarlet Begonias"](/artists/grateful-dead/songs/scarlet-begonias) detail page, where you can sort, filter, and break down all songs.
+
+<TrackTitles
+  titles={[
+    ['Scarlet Begonias >', 1487],
+    ['scarlet begonias>', 14],
+    ['Scarclet Begonias', 4],
+    ['12 Scarlet Beginias', 2],
+    ['Sc/arlet Begonias >', 2],
+    ['Scarlett Begoinias >', 1],
+    ['gd84-04-13s2t01 Scarlet Fire', 1],
+  ]}
+  more="+ 89 other quirks"
+  song="Scarlet Begonias"
+  href="/artists/grateful-dead/songs/scarlet-begonias"
+  caption="96 unique titles across 333 shows"
+/>
+
+It's not "perfect", so it's not worth treating this as an encyclopedic catalogue to the likes of Phish.net, but it is _pretty good_. And in doing so, it unlocks a dozen other features that you see unfurled throughout this blog post.
+
+We now do the same for venues as well, giving us [global venue pages](/venues) across all artists, like: [Madison Square Garden](/venues/madison-square-garden) or [Deer Creek](/venues/deer-creek).
+
+<TrackTitles
+  titles={[
+    ['Deer Creek', 36],
+    ['Deer Creek Music Center', 17],
+    ['Verizon Wireless Music Center', 3],
+    ['Deer Creek Amphitheater', 2],
+    ['Ruoff Home Mortgage Music Center', 2],
+    ['Ruoff Music Center', 1],
+    ['ruoff music center', 1],
+    ['Deer Creek (Ruoff Music Center) Noblesville, IN', 1],
+  ]}
+  song="Ruoff Music Center"
+  href="/venues/deer-creek"
+  caption="8 names across 63 shows since 1989"
+/>
+
+In fact, there are now detail pages for bands' [shows](/artists/grateful-dead), [songs](/artists/grateful-dead/songs), [playlists](/artists/grateful-dead), and more accessible through the second sub-nav at the top of your screen.
+
+On top of this work, we now parse out complex taper notes for much more detailed metadata of tapes. And will unlock future functionality, like giving tapers more due credit across their many recordings.
+
+<TapePreview
+  artistSlug="grateful-dead"
+  showDate="1984-05-08"
+  title="Grateful Dead, May 8, 1984"
+  venue="Silva Hall, Hult Center · Eugene, OR"
+  source={{
+    id: 'source_41mbmhxm0xe9623ssabm2m6hft',
+    isSoundboard: false,
+    isRemaster: false,
+    duration: 10111,
+    avgRating: 10,
+    avgRatingWeighted: 6.114068508148193,
+    numRatings: null,
+    numReviews: 2,
+    upstreamIdentifier: 'gd1984-05-08.134627.mtx.seamons.ht109.flac16',
+    taper: 'Andrew F.',
+    transferrer: 'Hunter Seamons',
+    source:
+      'Matrix by Hunter Seamons using Final Cut Pro (FLAC > AIFF > Final Cut > Soundtrack > AIFF CD tracking via Audacity > FLAC16 via xACT w/meta-tagging)',
+    lineage: 'CD -> Samplitude Professional v10.1 -> FLAC',
+    taperNotes:
+      'Notes:\n\nSomething happened with the SBD tape, beginning with Terrapin Station, where the speed fluctuated much more heavily and frequently, making the project about three times as difficult and requiring much smaller increments to work with. Also, the weird "mid-80\'s" static in the mix during the second set affected the speed/position slightly at times. I had not worked on a matrix as difficult as this since 9/9/72 (Vol. 64). All this being the case, the second half of the matrix is not quite as stable as the first half, but still pretty good overall. \n\nSoundtrack Pro was used to remove several digital anomalies.',
+    recordingType: 'Matrix',
+    recording: {
+      equipment: 'Sony ECM-939LT stereo mic > Marantz PMD-340 cassette deck.',
+      micPosition: 'Mic on 7-foot tent pole, center seat of 30th row (rear orchestra).',
+      mix: 'Matrix',
+      issues: [
+        {
+          kind: 'defect',
+          description:
+            'the weird "mid-80\'s" static in the mix during the second set affected the speed/position slightly at times',
+        },
+      ],
+    },
+    links: [
+      {
+        url: 'https://archive.org/details/gd1984-05-08.134627.mtx.seamons.ht109.flac16',
+        provider: 'archive.org',
+        forSource: true,
+      },
+    ],
+  }}
+/>
+
+## Relisten Search
+
+## Library, Accounts, and Sync

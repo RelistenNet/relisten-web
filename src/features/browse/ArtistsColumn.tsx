@@ -3,6 +3,7 @@
 import { href } from '@timber-js/app/routes';
 import { useSegmentParams } from '@timber-js/app/client';
 import type { ArtistListItem } from '@/lib/artistRows';
+import { DEFAULT_ARTIST_SLUG } from '@/lib/defaultArtist';
 import ArtistsSelectionTab from './ArtistsSelectionTab';
 
 // The browse view's artists column: each row opens the artist's browse view.
@@ -14,7 +15,15 @@ const browseHref = (artist: ArtistListItem) => href('/[artistSlug]', { artistSlu
 
 const ArtistsColumn = () => {
   const { artistSlug } = useSegmentParams('/(main)/(shell)/(browse)/[artistSlug]');
-  return <ArtistsSelectionTab currentSlug={artistSlug} hrefFor={browseHref} />;
+  // The browse route without an artist (/) browses the default one. The slug
+  // can name a collection instead, which marks its row (and no artist's).
+  return (
+    <ArtistsSelectionTab
+      currentSlug={artistSlug ?? DEFAULT_ARTIST_SLUG}
+      hrefFor={browseHref}
+      currentCollection={artistSlug}
+    />
+  );
 };
 
 export default ArtistsColumn;

@@ -3,7 +3,7 @@
 // stay inside src/data.
 //
 /** Plays and listening hours over a recent window. */
-export type PopularityWindow = { plays: number; hours: number; hotScore: number };
+type PopularityWindow = { plays: number; hours: number; hotScore: number };
 
 export type Popularity = {
   momentumScore?: number;
@@ -66,6 +66,34 @@ export type YearSummary = {
   popularity: Popularity | null;
 };
 
+/** A curated collection: shows from several performers (a taper's archive, a band family). */
+export type Collection = {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  links: { label?: string; url: string }[];
+  showCount: number;
+  artistCount: number;
+};
+
+/** A collection's year. */
+export type CollectionYear = {
+  /** "1990" */
+  year: string;
+  showCount: number;
+  artistCount: number;
+};
+
+/** One of a collection's performers. Join `artistId` to the artist directory for its slug. */
+export type CollectionArtist = {
+  artistId: string;
+  /** Search-only performers' too, though their pages don't open yet (RE-117). */
+  slug?: string;
+  name?: string;
+  showCount: number;
+};
+
 /** A show as lists and tables need it. The artist's name and slug are joined per request. */
 export type ShowSummary = {
   id: string;
@@ -108,10 +136,27 @@ export type Source = {
   source?: string;
   lineage?: string;
   taperNotes?: string;
+  /** The published type; absent when the catalog hasn't classified the tape. */
+  recordingType?: RecordingType;
+  /** The published signal chain. */
+  recording?: RecordingDetails;
   links: SourceLink[];
   /** In set order. */
   sets: SourceSet[];
 };
+
+export const RECORDING_TYPES = ['SBD', 'AUD', 'Matrix', 'FM', 'unknown'] as const;
+export type RecordingType = (typeof RECORDING_TYPES)[number];
+
+export type RecordingDetails = {
+  equipment?: string;
+  micPosition?: string;
+  mix?: string;
+  /** Patches, defects and gaps noted for the tape. */
+  issues?: RecordingIssue[];
+};
+
+export type RecordingIssue = { kind?: string; description: string };
 
 export type SourceLink = {
   url?: string;
@@ -120,6 +165,8 @@ export type SourceLink = {
   provider?: string;
   /** Where the tape's reviews (and ratings) were imported from. Set only when true. */
   forReviews?: true;
+  /** The tape's own page upstream (archive.org, phish.in). Set only when true. */
+  forSource?: true;
 };
 
 /** A listener's review of one tape, imported from its upstream archive. */
@@ -152,13 +199,14 @@ export type PlayableTrack = {
   slug?: string;
   /** Seconds. */
   duration?: number;
+  /** 1-based, within the tape. */
+  position?: number;
   mp3Url: string | null;
   flacUrl?: string | null;
 };
 
 /** One file of a tape. */
 export type Track = PlayableTrack & {
-  /** 1-based, within the tape. */
   position: number;
   flacUrl: string | null;
   /** The songs the file plays (a segue file holds several), for links to their pages. */
@@ -196,18 +244,6 @@ export type VenueListItem = {
   otherNames?: string[];
 };
 
-/** A row of an artist's tour list. */
-export type TourSummary = {
-  id: string;
-  slug: string;
-  name?: string;
-  /** ISO */
-  startDate?: string;
-  /** ISO */
-  endDate?: string;
-  showCount: number;
-};
-
 /** One time a song was played: a row on its page. */
 export type SongPerformance = {
   show: ShowSummary;
@@ -238,13 +274,5 @@ export type VenueDetail = {
   location?: string;
   /** Other names the venue has gone by. */
   otherNames: string[];
-  shows: ShowSummary[];
-};
-
-export type TourDetail = {
-  id: string;
-  name: string;
-  startDate?: string;
-  endDate?: string;
   shows: ShowSummary[];
 };

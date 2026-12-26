@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { ShowResource, ShowSummaryResource } from '@/api/generated/model';
 import type { ShowDetail, ShowSummary } from '@/domain/types';
-import { sortSources, sortTracksInSources } from '@/lib/sortSources';
+import { sortTracksInSources } from '@/lib/tapes';
 import { showVenue, toPopularity, toSource } from './adapters';
 
 const summaryOf = (s: ShowSummaryResource, date: string): ShowSummary => ({
@@ -41,7 +41,8 @@ export const toBrowseShowSummaries = (shows: ShowSummaryResource[] | null | unde
  * (Cached values are shared, so this sorts before caching.)
  */
 export function toShowDetail(s: ShowResource): ShowDetail {
-  const sources = sortSources((s.sources ?? []).map(toSource));
+  // The API's order: best first (CatalogSourceRanking).
+  const sources = (s.sources ?? []).map(toSource);
   sortTracksInSources(sources);
   return {
     ...summaryOf(s, s.display_date ?? ''),

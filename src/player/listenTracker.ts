@@ -1,5 +1,5 @@
 /** A track counts as played once this much of it has actually been heard. */
-export const SCROBBLE_AFTER_SECONDS = 5;
+const SCROBBLE_AFTER_SECONDS = 5;
 
 type Progress = { currentTime: number; isPaused: boolean };
 

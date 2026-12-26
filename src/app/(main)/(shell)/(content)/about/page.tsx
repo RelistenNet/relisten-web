@@ -12,7 +12,7 @@ const About = () => (
     </p>
 
     <p>
-      If you're interested in learning more, our{' '}
+      If you&apos;re interested in learning more, our{' '}
       <Link href="/blog/welcome-to-the-relisten-blog">
         first blog post provides some background
       </Link>

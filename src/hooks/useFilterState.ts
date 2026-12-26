@@ -10,22 +10,9 @@ import {
   getFilterCookie,
 } from '@/lib/filterCookies';
 
-export { SORT_DIRECTION } from '@/lib/filterCookies';
-
-export const DEFAULT_FILTERS = {
-  date: SORT_DIRECTION.desc,
-  alpha: SORT_DIRECTION.desc,
-  sbd: undefined,
-};
-
-const getInverse = (key: string, sort?: SORT_DIRECTION) => {
-  if (sort === undefined) return getInverse(key, DEFAULT_FILTERS[key]);
-
-  if (sort === SORT_DIRECTION.asc) return SORT_DIRECTION.desc;
-  if (sort === SORT_DIRECTION.desc) return SORT_DIRECTION.asc;
-
-  return undefined;
-};
+// An unset alpha sort reads as descending, so its first toggle goes ascending.
+const invertAlpha = (sort?: SORT_DIRECTION) =>
+  sort === SORT_DIRECTION.asc ? SORT_DIRECTION.desc : SORT_DIRECTION.asc;
 
 export function useFilterState(filterKey?: string, defaultSortBy: SortByMode = 'popularity') {
   const pathname = usePathname();
@@ -42,32 +29,10 @@ export function useFilterState(filterKey?: string, defaultSortBy: SortByMode = '
     return {} as FilterState;
   }, [cookieValue]);
 
-  const setFilter = useCallback(
-    <K extends keyof FilterState>(filterName: K, value: FilterState[K]) => {
-      const newFilters = { ...filters, [filterName]: value };
-
-      // Remove the filter if it's set to default value
-      if (value === undefined || value === false) {
-        delete newFilters[filterName];
-      }
-
-      setCookieValue(newFilters);
-    },
-    [filters, setCookieValue]
-  );
-
-  const toggleFilter = useCallback(
-    (filterName: keyof FilterState) => {
-      if (filterName === 'sbd') {
-        setFilter('sbd', !filters.sbd);
-      } else if (filterName === 'date' || filterName === 'alpha') {
-        const currentValue = filters[filterName];
-        const newValue = getInverse(filterName, currentValue);
-        setFilter(filterName, newValue);
-      }
-    },
-    [filters, setFilter]
-  );
+  const toggleSbd = useCallback(() => {
+    const { sbd, ...rest } = filters;
+    setCookieValue(sbd ? rest : { ...rest, sbd: true });
+  }, [filters, setCookieValue]);
 
   const clearFilters = useCallback(() => {
     setCookieValue({});
@@ -77,9 +42,7 @@ export function useFilterState(filterKey?: string, defaultSortBy: SortByMode = '
     (mode: SortByMode) => {
       const currentMode = filters.sortBy ?? defaultSortBy;
       if (currentMode === mode) {
-        const currentAlpha = filters.alpha;
-        const newAlpha = getInverse('alpha', currentAlpha);
-        setCookieValue({ ...filters, sortBy: mode, alpha: newAlpha });
+        setCookieValue({ ...filters, sortBy: mode, alpha: invertAlpha(filters.alpha) });
       } else {
         setCookieValue({ ...filters, sortBy: mode });
       }
@@ -88,14 +51,10 @@ export function useFilterState(filterKey?: string, defaultSortBy: SortByMode = '
   );
 
   return {
-    filters,
-    setFilter,
-    toggleFilter,
+    toggleSbd,
     clearFilters,
     setSortBy,
-    // Computed values for easier use
     alphaAsc: filters.alpha === SORT_DIRECTION.asc,
-    dateAsc: filters.date === SORT_DIRECTION.asc,
     sbdOnly: filters.sbd === true,
     sortBy: (filters.sortBy ?? defaultSortBy) as SortByMode,
   };

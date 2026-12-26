@@ -1,13 +1,18 @@
 'use client';
 
-import { useCallback, useMemo, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { usePathname } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
+import { collectionShowQuery } from '@/lib/searchParams/collectionShowSearchParam';
 import type { SongsShow, SongsSource, SongsTrack } from '@/lib/showProjection';
 import TrackList, { type PlayingTrack, type Props } from '@/ui/shows/TrackList';
 import { showPageRoute } from '@/ui/shows/trackHref';
 import { playFromTrackList } from './commands';
 import { useCurrentItem, useTrackStatuses } from './hooks';
-import { showTrackItem, songLinks } from './queue/items';
+import { showLabel, showTrackItem, songLinks } from './queue/items';
+import { ShowQueueActions } from './QueueButtons';
+import ShareButton from './ShareButton';
+import { SongQueueProvider } from './SongQueue';
 import QueueMenu from './QueueMenu';
 
 /**
@@ -23,56 +28,112 @@ import QueueMenu from './QueueMenu';
  */
 export default function PlayingTrackList({
   artistName,
+  inCollection,
   ...props
-}: Props & { show?: SongsShow; artistName: string }) {
+}: Props & {
+  show?: SongsShow;
+  artistName: string;
+  /**
+   * A collection's show (/aadam-jacobs/2017/01/21): its URL doesn't name the
+   * performer, so playback can't follow it to a track page. A click plays and
+   * stays here, and a track's link is this show, on its tape.
+   */
+  inCollection?: { slug: string; showId?: string };
+}) {
   const current = useCurrentItem();
   const statuses = useTrackStatuses();
-  const playing = useMemo<PlayingTrack | null>(
-    () => (current ? { trackId: current.trackId, sourceId: current.sourceId, statuses } : null),
-    [current, statuses]
-  );
+  const playing: PlayingTrack | null = current
+    ? { trackId: current.trackId, sourceId: current.sourceId, statuses }
+    : null;
 
   const { show, artistSlug, trackRoute } = props;
   const pathname = usePathname();
   const canQueue = !!show && !!artistSlug && (trackRoute ?? 'site') === 'site';
-  const trackActions = useCallback(
-    (track: SongsTrack, source: SongsSource) =>
-      canQueue && show && artistSlug ? (
-        <QueueMenu
-          item={showTrackItem({
-            show,
-            track: { ...track, sourceId: source.id },
-            artistSlug,
-            artistName,
-          })}
-          links={songLinks(artistSlug, track.songs)}
-        />
-      ) : null,
-    [canQueue, show, artistSlug, artistName]
-  );
+  const trackActions = (track: SongsTrack, source: SongsSource) =>
+    canQueue && show && artistSlug ? (
+      <QueueMenu
+        item={showTrackItem({
+          show,
+          track: { ...track, sourceId: source.id },
+          artistSlug,
+          artistName,
+        })}
+        links={songLinks(artistSlug, track.songs)}
+      />
+    ) : null;
 
-  const onPlayTrack = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>, track: SongsTrack, source: SongsSource) => {
-      if (!show || !artistSlug || !track.slug) return;
-      playFromTrackList({
-        show,
-        source,
-        artistSlug,
-        artistName,
-        trackSlug: track.slug,
-      });
-      // The same check followPlayback makes, so a click stays here only where
-      // the URL will follow it.
-      if (showPageRoute(pathname, artistSlug, show.date)) event.preventDefault();
-    },
-    [show, artistSlug, artistName, pathname]
-  );
+  // Play Show, Play Next, Add to Queue and Add to Playlist for the tape on screen,
+  // as on the show's page (ShowQueueActions reads its tracks from SongQueueProvider).
+  const headerActions = (source: SongsSource, showPageHref: string | undefined) =>
+    canQueue && show && artistSlug ? (
+      <SongQueueProvider
+        label={showLabel(artistName, show.date)}
+        items={source.sets.flatMap((set) =>
+          set.tracks.flatMap((track) => {
+            // A track without audio can't be queued.
+            const item = showTrackItem({
+              show,
+              track: { ...track, sourceId: source.id },
+              artistSlug,
+              artistName,
+            });
+            return item ? [item] : [];
+          })
+        )}
+      >
+        <ShowQueueActions compact />
+        {showPageHref && (
+          // After the header's listens, at the end of its row.
+          <ShareButton
+            href={showPageHref}
+            title={showLabel(artistName, show.date)}
+            className="order-last"
+          />
+        )}
+      </SongQueueProvider>
+    ) : null;
+
+  const onPlayTrack = (
+    event: MouseEvent<HTMLAnchorElement>,
+    track: SongsTrack,
+    source: SongsSource
+  ) => {
+    if (!show || !artistSlug || !track.slug) return;
+    playFromTrackList({
+      show,
+      source,
+      artistSlug,
+      artistName,
+      trackSlug: track.slug,
+    });
+    // The same check followPlayback makes, so a click stays here only where
+    // the URL will follow it.
+    if (inCollection || showPageRoute(pathname, artistSlug, show.date)) event.preventDefault();
+  };
+
+  const { year, month, day } = props;
+  // A collection's show links to itself, on a tape: its URL names the
+  // collection, and its performer may have no page.
+  const collectionShowHref =
+    inCollection && year && month && day
+      ? (source: SongsSource) =>
+          href(
+            '/[artistSlug]/[year]/[month]/[day]',
+            { artistSlug: inCollection.slug, year, month, day },
+            collectionShowQuery({ show: inCollection.showId, source: source.id })
+          )
+      : undefined;
+  const trackHrefFor =
+    collectionShowHref && ((_track: SongsTrack, source: SongsSource) => collectionShowHref(source));
 
   return (
     <TrackList
       {...props}
+      trackHrefFor={trackHrefFor}
+      showHrefFor={collectionShowHref}
       playing={playing}
       trackActions={canQueue ? trackActions : undefined}
+      headerActions={canQueue ? headerActions : undefined}
       onPlayTrack={onPlayTrack}
     />
   );

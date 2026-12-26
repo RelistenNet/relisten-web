@@ -12,7 +12,7 @@
 //     blocked one and a bad format alike, so it's the weakest signal.
 // ---------------------------------------------------------------------------
 
-export type FailureInput = {
+type FailureInput = {
   /** The file as the API gives it (archive.org, phish.in, …), to name the source. */
   mp3Url: string;
   /** Whether it was fetched through Relisten's audio proxy. */
@@ -24,7 +24,7 @@ export type FailureInput = {
   mediaErrorCode?: number;
 };
 
-export type Failure = { description: string };
+type Failure = { description: string };
 
 const SOURCE_NAMES: Record<string, string> = {
   'archive.org': 'archive.org',
@@ -102,11 +102,43 @@ export function parseGaplessError(error: Error): { key?: string; mediaErrorCode?
   return {};
 }
 
-/** Slow, not failed: playing, but the position hasn't moved. */
-export function diagnoseStall(mp3Url: string, proxied: boolean, online: boolean): Failure {
-  if (!online) return { description: "You're offline. It'll play once you reconnect." };
+/**
+ * Whether the audio from `time` on has loaded: one of the `buffered` ranges
+ * covers it and the next `ahead` seconds (or up to the end).
+ */
+export function hasLoaded(
+  buffered: ReadonlyArray<readonly [number, number]>,
+  time: number,
+  duration: number,
+  ahead = 2
+): boolean {
+  const until = Number.isFinite(duration) ? Math.min(time + ahead, duration) : time + ahead;
+  return buffered.some(([start, end]) => start <= time + 0.05 && end >= until - 0.05);
+}
+
+/**
+ * Playing, but the position hasn't moved. `loaded`: the audio at the position
+ * has arrived (hasLoaded), so the network isn't what's holding it up.
+ */
+export function diagnoseStall(
+  mp3Url: string,
+  proxied: boolean,
+  online: boolean,
+  loaded = false
+): Failure & { stalled: 'loading' | 'stopped' } {
+  if (loaded) {
+    return {
+      stalled: 'stopped',
+      description:
+        'Its audio has loaded, so the connection isn’t the problem. Skip it, or reload the page.',
+    };
+  }
+  if (!online) {
+    return { stalled: 'loading', description: "You're offline. It'll play once you reconnect." };
+  }
   const source = sourceName(mp3Url);
   return {
+    stalled: 'loading',
     description: proxied
       ? `${source} or Relisten's audio server is slow to respond.`
       : `${source} is slow to respond.`,

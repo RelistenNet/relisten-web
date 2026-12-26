@@ -1,21 +1,19 @@
 'use client';
 
-import { href } from '@timber-js/app/routes';
-import { useFilterState } from '@/hooks/useFilterState';
 import type { ShowSummary } from '@/domain/types';
-import { useSegmentParams } from '@timber-js/app/client';
-import { Fragment, useMemo } from 'react';
-import sortActiveBands from '@/lib/sortActiveBands';
-import { ArrowUp, ArrowDown } from 'lucide-react';
+import { useFilterState } from '@/hooks/useFilterState';
 import { durationToHHMMSS, removeLeadingZero, splitShowDate } from '@/lib/utils';
-import { Link } from '@timber-js/app/client';
 import ColumnWithToggleControls from '@/ui/base/ColumnWithToggleControls';
 import Count from '@/ui/base/Count';
 import Flex from '@/ui/base/Flex';
 import PopularityBadge from '@/ui/base/PopularityBadge';
-import Row, { unwrapSegment } from '@/ui/base/Row';
+import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
 import Tag from '@/ui/base/Tag';
+import { useSegmentParams } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Fragment } from 'react';
 
 /** A year's show, cut to what this column reads: the list ships in the page's Flight payload. */
 export type BrowseShow = Pick<
@@ -28,6 +26,8 @@ type ShowsColumnWithControlsProps = {
   year?: string;
   shows: BrowseShow[];
   fullDate?: boolean;
+  /** The show (YYYY-MM-DD) to mark when the URL names none. */
+  activeDate?: string;
 };
 
 const ShowsColumnWithControls = ({
@@ -35,16 +35,18 @@ const ShowsColumnWithControls = ({
   year,
   shows,
   fullDate,
+  activeDate,
 }: ShowsColumnWithControlsProps) => {
-  const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleFilter, clearFilters } = useFilterState(
+  const { alphaAsc, sortBy, setSortBy, sbdOnly, toggleSbd, clearFilters } = useFilterState(
     `${artistSlug}:shows`,
     'alpha'
   );
-  const params = useSegmentParams() as Record<string, string | string[] | undefined>;
-  const currentMonth = unwrapSegment(params.month);
-  const currentDay = unwrapSegment(params.day);
+  const params = useSegmentParams('/(main)/(shell)/(browse)/[artistSlug]/[year]/[month]/[day]');
+  const fallback = activeDate ? splitShowDate(activeDate) : undefined;
+  const currentMonth = params.month ?? fallback?.month;
+  const currentDay = params.day ?? fallback?.day;
 
-  const dirIcon = alphaAsc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
+  const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
   const toggles = [
     {
@@ -76,37 +78,23 @@ const ShowsColumnWithControls = ({
     {
       type: 'filter' as const,
       isActive: !!sbdOnly,
-      onToggle: () => toggleFilter('sbd'),
+      onToggle: toggleSbd,
       title: sbdOnly ? 'All Shows' : 'SBD Only',
       label: 'SBD',
     },
   ];
 
-  const processedShows = useMemo(() => {
-    let processedShows = [...shows];
-
-    if (sbdOnly) {
-      processedShows = processedShows.filter((show) => show.sbd);
-    }
-
-    if (sortBy === 'popularity') {
-      const dir = alphaAsc ? -1 : 1;
-      processedShows.sort((a, b) => {
-        const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
-        const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
-        return dir * (bp - ap);
-      });
-    } else {
-      if (artistSlug) {
-        processedShows = sortActiveBands(artistSlug, processedShows);
-      }
-      if (!alphaAsc) {
-        processedShows.reverse();
-      }
-    }
-
-    return processedShows;
-  }, [shows, artistSlug, alphaAsc, sortBy, sbdOnly]);
+  const processedShows = sbdOnly ? shows.filter((show) => show.sbd) : [...shows];
+  if (sortBy === 'popularity') {
+    const dir = alphaAsc ? -1 : 1;
+    processedShows.sort((a, b) => {
+      const ap = a.popularity?.windows?.['30d']?.plays ?? 0;
+      const bp = b.popularity?.windows?.['30d']?.plays ?? 0;
+      return dir * (bp - ap);
+    });
+  } else if (!alphaAsc) {
+    processedShows.reverse();
+  }
 
   // Each tour's header goes above its first show only.
   const tours: Record<string, true> = {};
@@ -154,7 +142,7 @@ const ShowsColumnWithControls = ({
                     </div>
                   )}
                 </div>
-                <div className="flex min-w-[20%] flex-col self-stretch justify-between text-right text-xxs text-foreground-muted">
+                <div className="flex min-w-[20%] flex-col justify-between self-stretch text-right text-xxs text-foreground-muted">
                   <PopularityBadge popularity={show.popularity} align="right" />
                   <div>{durationToHHMMSS(avgDuration ?? undefined)}</div>
                   <Count unit="tape" value={show.tapes} />

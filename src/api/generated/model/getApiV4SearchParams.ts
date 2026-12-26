@@ -6,12 +6,15 @@
  */
 
 export type GetApiV4SearchParams = {
-  q?: string;
+  Q?: string;
+  Scope?: string;
+  Mode?: string;
   artist_id?: string;
-  artists?: boolean;
-  shows?: boolean;
-  songs?: boolean;
-  sources?: boolean;
-  tours?: boolean;
-  venues?: boolean;
+  Country?: string;
+  boost_artist_ids?: string[];
+  Ignore?: string[];
+  Typing?: boolean;
+  Page?: number;
+  request_id?: string;
+  reading_id?: string;
 };
