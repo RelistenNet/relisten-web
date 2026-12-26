@@ -56,6 +56,8 @@ const RIG_START =
  */
 export function notesFromRig(notes?: string) {
   const lines = plainText(notes ?? '')
+    // Their own "Notes:" heading: the card has one.
+    .replace(/^notes:\s*/i, '')
     .split(/\r?\n/)
     .map((line) => line.trim());
   const start = Math.max(

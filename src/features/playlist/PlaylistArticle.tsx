@@ -364,7 +364,7 @@ export const MOVE = 'playlist-move';
 /** Above this many rows, rows don't animate (measured: 308 rows cost 90–250ms a transition). */
 export const MAX_ANIMATED_ROWS = 150;
 
-function Row({
+export function Row({
   row,
   slots,
   editHref,

@@ -65,6 +65,11 @@ describe('recordingPreview', () => {
 });
 
 describe('notesFromRig', () => {
+  it('drops the notes’ own heading', () => {
+    expect(notesFromRig('Notes:\n\nThe speed fluctuated.')).toBe('The speed fluctuated.');
+    expect(notesFromRig('Patched.\n\nNotes: thanks')).toBe('Patched.\n\nNotes: thanks');
+  });
+
   it('starts where the notes describe the recording and keeps the rest', () => {
     const rig =
       'Source: Schoeps mk41v > MixPre6\nLocation: OTS, DFC\nRecorded and Transferred by phishrabbi';
