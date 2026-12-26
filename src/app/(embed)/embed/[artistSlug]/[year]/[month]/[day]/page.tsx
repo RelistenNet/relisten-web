@@ -1,4 +1,5 @@
 import RelistenAPI from '@/lib/RelistenAPI';
+import { createShowDate } from '@/lib/utils';
 import { deny, getSegmentParams, redirect } from '@timber-js/app/server';
 import { SEGMENT_PATH } from './$segment';
 
@@ -13,7 +14,7 @@ export default async function EmbedShowPage() {
     );
   }
 
-  const displayDate = [year, month, day].join('-');
+  const displayDate = createShowDate(year, month, day);
   const show = await RelistenAPI.fetchShow(artistSlug, year, displayDate);
 
   if (!show) {

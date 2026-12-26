@@ -19,7 +19,7 @@ export const metadata = async () => {
 
   if (!name) return {};
 
-  const show = await RelistenAPI.fetchShow(artistSlug, year, [year, month, day].join('-'));
+  const show = await RelistenAPI.fetchShow(artistSlug, year, createShowDate(year, month, day));
 
   return {
     title: [createShowDate(year, month, day), name].join(' | '),
