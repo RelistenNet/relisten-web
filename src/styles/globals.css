@@ -1203,6 +1203,7 @@
   to {
     height: auto;
     margin-top: 0.25rem;
-    visibility: visible;
+    /* Not `visible`: that would show it in a hidden browse column (phones) too. */
+    visibility: inherit;
   }
 }

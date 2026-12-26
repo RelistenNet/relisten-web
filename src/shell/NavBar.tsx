@@ -93,7 +93,8 @@ export default function NavBar() {
               <SettingsIcon className="size-4" aria-hidden="true" />
             </PopoverTrigger>
             <PopoverContent
-              className="w-[min(24rem,calc(100vw-1rem))] gap-0 p-3"
+              // On phones, from the screen's edge: the menu button sits right of this one.
+              className="w-[min(24rem,calc(100vw-1rem))] gap-0 p-3 max-sm:right-2! max-sm:left-auto!"
               arrowClassName="hidden"
             >
               <SettingsPanel />
