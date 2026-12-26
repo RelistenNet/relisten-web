@@ -4,7 +4,7 @@ import React, { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowUp, ArrowDown, LoaderCircle } from 'lucide-react';
 import Count from '@/ui/base/Count';
-import { artistPlays, groupArtists, type ArtistListItem } from '@/lib/artistRows';
+import { artistPlays, groupArtists, withoutPrimary, type ArtistListItem } from '@/lib/artistRows';
 import { useFilterState } from '@/hooks/useFilterState';
 import cn from '@/lib/cn';
 import ColumnWithToggleControls from '@/ui/base/ColumnWithToggleControls';
@@ -95,7 +95,11 @@ const ArtistsColumnWithControls = ({
 }: ArtistsColumnWithControlsProps) => {
   const { alphaAsc, sortBy, setSortBy } = useFilterState('root');
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
-  const archiveArtists = useArchiveArtists();
+  const archive = useArchiveArtists();
+  const archiveArtists = useMemo(
+    () => archive && withoutPrimary(archive, primaryArtists),
+    [archive, primaryArtists]
+  );
 
   const dirIcon = alphaAsc ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />;
 
