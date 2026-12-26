@@ -39,7 +39,7 @@ export default async function BlogPostPage() {
         </div>
       )}
 
-      <header className="mb-10 text-center">
+      <header className="mb-20 text-center">
         <h1 className="mb-2 text-[2.25rem] leading-[1.1] font-black tracking-tight text-balance sm:text-[2.5rem]">
           {post.title}
         </h1>
@@ -69,7 +69,7 @@ export default async function BlogPostPage() {
           ))}
           <span className="mx-1.5">&middot;</span>
           <time dateTime={post.date} title={format(parseISO(post.date), 'MMMM d, yyyy')}>
-            {post.is_draft ? 'drafted' : 'published'} {format(parseISO(post.date), 'MMMM yyyy')}
+            {format(parseISO(post.date), 'MMM yyyy')}
           </time>
         </p>
       </header>
