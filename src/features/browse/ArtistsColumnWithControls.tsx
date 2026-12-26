@@ -341,7 +341,7 @@ function ArtistList({
               item.artist.name
             )}
           </div>
-          <PopularityBadge popularity={item.artist.popularity} />
+          <PopularityBadge popularity={item.artist.popularity} align="left" />
           {byObject[String(item.artist.slug)] && (
             <div className="text-xxs text-foreground-muted">
               Powered by {byObject[String(item.artist.slug)]}

@@ -96,7 +96,7 @@ const YearsColumnWithControls = ({
           >
             <div>
               <div>{yearObj.year}</div>
-              <PopularityBadge popularity={yearObj.popularity} />
+              <PopularityBadge popularity={yearObj.popularity} align="left" />
             </div>
             <div className="min-w-[20%] text-right text-xxs">
               <Count unit="show" value={yearObj.showCount} />
