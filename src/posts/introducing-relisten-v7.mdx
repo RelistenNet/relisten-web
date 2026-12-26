@@ -29,7 +29,7 @@ With all of these new features, Relisten continues to be completely free, ad-fre
 
 In the past year, the [Live Music Archive](https://en.wikipedia.org/wiki/Live_Music_Archive) has been hard at work expanding their database via ["Tapers Section"](https://archive.org/details/taperssection?tab=about) and the ["Aadam Jacobs Collection"](https://archive.org/details/aadamjacobs?tab=about). Integrating these into Relisten was possible, but not as trivial as one might think.
 
-Now, Relisten has full support for Tapers Section as well as the Aadam Jacobs Collection. Beginning today there are 4,732 _new_ artists available for streaming, bringing about 9,100 total artists who have shows on Relisten.
+Now, Relisten has full support for Tapers Section as well as the Aadam Jacobs Collection. Beginning today there are 4,723 _new_ artists available for streaming, bringing about 9,100 total artists who have shows on Relisten.
 
 Tapers Section represents many of the bands that are taper friendly, but have historically not been accessible online. That means you can now stream:
 
@@ -40,7 +40,6 @@ Tapers Section represents many of the bands that are taper friendly, but have hi
 - [Dave Matthews Band](/dave-matthews-band)
 - [Wilco](/wilco)
 - [Pavement](/pavement)
-- [The Black Crowes](/the-black-crowes)
 - [Pearl Jam](/pearl-jam)
 
 The Aadam Jacobs Collection is an archival masterpiece documenting the Chicago live music for the past three decades. It's worth reading the full story in the [Chicago Sun-Times](https://chicago.suntimes.com/2023/9/8/23863678/melomaniac-aadam-jacobs-chicago-concert-tapes-documentary-cuff-underground-film-festival).
@@ -66,6 +65,34 @@ Please share with everyone your knowledge, history, and stories. [Create your ow
 ## Mobile and Playback
 
 ## Normalization & Rich Data
+
+Perhaps the biggest gap between "how Relisten should work" and "how it does work", comes down to one thing: uploaded tapes share no consistency. Some tracks are merged, "Scarlet Begonias > Fire on the Mountain", or labeled as aliases like just "Scarlet", and a littany of other quirks.
+
+So if you were to ask, how do I see "all of the Scarlet Begonias" - there wasn't really a great way to unify them. But through a lot of effort, we have cracked the code for >99% of tracks. Now you can explore the new ["Scarlet Begonias"](/artists/grateful-dead/songs/scarlet-begonias) detail page, where you can sort, filter, and break down all songs.
+
+<TrackTitles
+  titles={[
+    ['Scarlet Begonias >', 1487],
+    ['scarlet begonias>', 14],
+    ['Scarclet Begonias', 4],
+    ['12 Scarlet Beginias', 2],
+    ['Sc/arlet Begonias >', 2],
+    ['Scarlett Begoinias >', 1],
+    ['gd84-04-13s2t01 Scarlet Fire', 1],
+  ]}
+  more="+ 89 other quirks"
+  song="Scarlet Begonias"
+  href="/artists/grateful-dead/songs/scarlet-begonias"
+  caption="96 unique titles across 333 shows"
+/>
+
+It's not "perfect", so it's not worth treating this as an encyclopedic catalogue to the likes of Phish.net, but it is _pretty good_. And in doing so, it unlocks a dozen other features that you see unfurled throughout this blog post.
+
+We now do the same for venues as well, giving us [global venue pages](/venues) across all artists, like: [Madison Square Garden](/venues/madison-square-garden).
+
+In fact, there are now detail pages for bands' [shows](/artists/grateful-dead), [songs](/artists/grateful-dead/songs), [playlists](/artists/grateful-dead), and more accessible through the second sub-nav at the top of your screen.
+
+On top of this work, we now parse out complex taper notes for much more detailed metadata of tapes.
 
 ## Relisten Search
 

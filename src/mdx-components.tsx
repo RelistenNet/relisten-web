@@ -1,6 +1,7 @@
 import type { MDXComponents } from 'mdx/types';
 import Footnote from '@/features/blog/Footnote';
 import PieChart from '@/features/blog/PieChart';
+import TrackTitles from '@/features/blog/TrackTitles';
 import { METADATA_BASE } from '@/lib/constants';
 import { ExternalLinkIcon } from 'lucide-react';
 import { isValidElement } from 'react';
@@ -54,6 +55,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     Footnote,
     PieChart,
+    TrackTitles,
     Bleed: (props: React.ComponentProps<'div'>) => (
       <div {...props} className={`bleed ${props.className ?? ''}`} />
     ),

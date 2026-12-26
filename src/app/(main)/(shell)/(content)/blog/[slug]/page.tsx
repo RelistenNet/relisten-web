@@ -39,7 +39,7 @@ export default async function BlogPostPage() {
         </div>
       )}
 
-      <header className="mb-20 text-center">
+      <header className="mb-16 text-center">
         <h1 className="mb-2 text-[2.25rem] leading-[1.1] font-black tracking-tight text-balance sm:text-[2.5rem]">
           {post.title}
         </h1>
