@@ -1,6 +1,6 @@
 import { href } from '@timber-js/app/routes';
 import { deny } from '@timber-js/app/server';
-import { METADATA_BASE } from '@/lib/constants';
+import { metadataBase } from '@/lib/deployment/server';
 import { ogImageSearchParams } from '@/lib/searchParams/ogImageSearchParams';
 import { denyIfUnavailable, getPlaylistLibrary, getPublicPlaylist } from '@/data/playlists';
 import { sessionCookie } from '@/lib/session/sessionCookie';
@@ -63,7 +63,7 @@ export async function publicPlaylistMetadata({ publicCode }: { publicCode: strin
         v: playlist.revision,
       }
     ),
-    METADATA_BASE
+    metadataBase()
   );
   return {
     title: `${playlist.name} | A playlist by ${playlist.creator}`,

@@ -17,6 +17,10 @@ COPY . .
 RUN npm install -g corepack && corepack enable && corepack install
 
 ENV NODE_ENV=production
+# `staging` for the soundcheck image, else empty (production, previews). Blog
+# posts are prerendered here, and their link preview URLs name the site.
+ARG RELISTEN_DEPLOYMENT_ENV=
+ENV RELISTEN_DEPLOYMENT_ENV=$RELISTEN_DEPLOYMENT_ENV
 # The server action key (timber salts action IDs with it), mounted for the
 # build only, never stored in a layer. The production build passes it (the
 # runtime reads the same value from the deployment's Secret); previews build

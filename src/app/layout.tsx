@@ -1,11 +1,10 @@
 import dns from 'node:dns';
 import React from 'react';
 import type { LayoutOptions, Metadata } from '@timber-js/app/server';
-import { METADATA_BASE } from '@/lib/constants';
 import Providers from './Providers';
 import PrimaryArtists from '@/shell/PrimaryArtists';
 import PreviewIndicator from '@/shell/PreviewIndicator';
-import { getDeploymentEnvironment } from '@/lib/deployment/server';
+import { getDeploymentEnvironment, metadataBase } from '@/lib/deployment/server';
 import { roboto } from '../fonts';
 import { themeCookie } from '../lib/themeCookie';
 
@@ -47,10 +46,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   );
 }
 
-export const metadata: Metadata = {
-  metadataBase: METADATA_BASE,
+// A function: the deployment is known when it runs, not when the module loads.
+export const metadata = (): Metadata => ({
+  metadataBase: metadataBase(),
   title: {
     template: '%s | Relisten',
     default: 'Relisten',
   },
-};
+});

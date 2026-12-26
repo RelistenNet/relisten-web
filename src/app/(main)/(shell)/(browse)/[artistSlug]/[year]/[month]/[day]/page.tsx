@@ -4,7 +4,6 @@ import {
   collectionShowSearchParams,
   fromShowParam,
 } from '@/lib/searchParams/collectionShowSearchParam';
-import { METADATA_BASE } from '@/lib/constants';
 import { createShowDate } from '@/lib/utils';
 import { getSegmentParams } from '@timber-js/app/server';
 import { SEGMENT_PATH } from './$segment';
@@ -40,7 +39,7 @@ export const metadata = async () => {
       images: show?.id
         ? [
             {
-              url: `${METADATA_BASE.origin}/album-art/${show.id}.png`,
+              url: `/album-art/${show.id}.png`,
               width: 550,
               height: 550,
             },

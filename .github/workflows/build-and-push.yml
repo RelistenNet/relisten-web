@@ -102,6 +102,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          build-args: |
+            RELISTEN_DEPLOYMENT_ENV=${{ inputs.target == 'staging' && 'staging' || '' }}
           secret-files: |
             timber_actions_key=${{ runner.temp }}/timber_actions_key
           tags: |

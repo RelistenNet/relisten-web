@@ -1,6 +1,5 @@
 import BrowseColumn from '@/features/browse/BrowseColumn';
 import { loadArtists, loadShow, loadTrackPage } from '@/features/browse/load';
-import { METADATA_BASE } from '@/lib/constants';
 import PlayerManager from '@/player/PlayerManager';
 import { proxyStreamUrl } from '@/player/proxyStreamUrl';
 import { createShowDate } from '@/lib/utils';
@@ -65,7 +64,7 @@ export const metadata = async () => {
       images: show?.id
         ? [
             {
-              url: `${METADATA_BASE.origin}/album-art/${show.id}.png`,
+              url: `/album-art/${show.id}.png`,
               width: 550,
               height: 550,
             },
