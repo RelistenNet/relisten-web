@@ -22,6 +22,7 @@ Today we're launching:
 - [Normalization & Rich Data](#normalization-and-rich-data)
 - [Relisten Search](#relisten-search)
 - [Library, Accounts, and Sync](#library-accounts-and-sync)
+- [Relisten Rewind 2026](#relisten-rewind-2026)
 
 With all of these new features, Relisten continues to be completely free, ad-free, and open source software run by two volunteers and a handful of contributors in our free time.
 
@@ -50,7 +51,7 @@ You can [browse the Aadam Jacobs Collection here](/collections/aadam-jacobs).
 
 ## Relisten Playlists
 
-In each of our self-directed journey's unpack the history and music of our favorite bands, who among us hasn't spent countless hours digging through blog posts, forums, phish.net, youtube compilations, heady version, and other sites to discover jams and shows.
+In each of our self-directed journey's unpacking the history and music of our favorite bands, who among us hasn't spent countless hours digging through blog posts, forums, phish.net, youtube compilations, heady version, and other sites to discover jams and shows.
 
 And though that process comes with its own delight, we wanted to unify that experience into a place where you can both build playlists, compilations, _and_ share your stories right along-side the music.
 
@@ -65,13 +66,44 @@ import fall13 from './a-guide-to-fall-13.json';
   tracks={2}
 />
 
-Relisten playlists are more than just a flat collection of songs. You can build jam compilations trimmed down to your favorite segements and cross-fade them into each other. You can bring your own narrative, or provide them without comment. And you can build playlists across eras, shows, and even bands.
+Relisten playlists are more than just a flat collection of songs. You can link songs together so they keep segues accurate even when shuffling. You can build jam compilations trimmed down to your favorite segements and cross-fade them into each other. You can bring your own narrative, or provide them without comment. And you can build playlists across eras, shows, and even bands.
 
 We can't wait to see what you make, and we hope this becomes just one additional way to make our favorite bands' jams and history accessible to all listeners, new and old alike.
 
 Please share with everyone your knowledge, history, and stories. [Create your own Relisten playlists, guides, and compilations here.](/playlists)
 
 ## Mobile and Playback
+
+If you put a dozen Scarlet Begonia > Fire on the Mountains on a playlist and hit shuffle, presumably you still want to hear the Fire that went with each Scarlet.
+
+Add the two tracks together on your phone and leave _Link back-to-back tracks_ on. The pairs shuffle, and the segues stay intact. I also use this feature to build long playlists with songs from many shows and group each show together. You can change the groupings at any time when editing the playlist.
+
+You can now play directly to Sonos from Relisten on your phone<Footnote content={<>You need to have a Relisten account so that you can link your Sonos account. This is only available on iOS and Android right now, but we hope to bring it to relisten.net soon.</>} />. Tap _Play On_ in the player, pick a room or group, and control the volume and queue right from your phone.<Footnote content={<>If you prefer to start in the Sonos app, you can now browse Relisten by song, venue and Top Shows there, too. However, playlists only work when starting playback from your phone.</>} />
+
+Sonos playback started from your phone will also respect your groupings while shuffling.
+
+And for those audience tapes where Phil's a little too prominent (if there is such a thing), we've added a parametric equalizer for local playback on iPhone and iPad.
+
+import MobileScreens from '@/features/blog/MobileScreens';
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/sonos.png',
+      width: 1320,
+      height: 2868,
+      alt: 'Playing Scarlet Begonias on the Living Room Sonos speaker.',
+      caption: 'Play Scarlet Begonias on the living room Sonos.',
+    },
+    {
+      src: '/blog/v7/equalizer.png',
+      width: 1206,
+      height: 2622,
+      alt: 'The Tame Boom equalizer preset lowers the bass frequencies.',
+      caption: 'Try Tame Boom on a bass-heavy tape, or Volume Gain on a quiet one.',
+    },
+  ]}
+/>
 
 ## Normalization & Rich Data
 
@@ -166,4 +198,114 @@ On top of this work, we now parse out complex taper notes for much more detailed
 
 ## Relisten Search
 
+You may not remember that Phish played Fukuoka, Japan on June 14, 2000. But you definitely remember the [japan twist](/search?q=japan+twist).
+
+Relisten now has a proper search functionality that lets you search all of Relisten in one place, including the thousands of bands that don't appear in the Artists tab.<Footnote content={<>Now that we support Taper's Section and the Aadam Jacobs Collection there's over 9,000 artist on Relisten—way too many to show on one list.</>} /> Try a song and a city, a venue or a date. We'll even search playlists and reviews.
+
+If you think the results are bad or are missing something obvious, please email us at [team@relisten.net](mailto:team@relisten.net) or [join our Discord](https://discord.gg/mkmuRjk) to let us know what's missing.
+
+### Show Finder
+
+Thanks to the extensive [normalization](#normalization-and-rich-data) that Relisten does, Relisten now lets you find shows with just about any combination of tracks:
+
+- Include songs
+  - Specific sets
+  - Minimum and maximum duration
+  - Times played in the show
+  - Opener/closer
+  - Segues from and segues to
+- Exclude specific songs
+- Only shows with soundboard recordings
+- Any songs exceeding a certain length
+- Year filters
+- Specific venues or locations
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/tweezer-show-filters.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Show filters with Long jams set to two songs of at least 16 minutes each, starting in 1991. 30 shows match.',
+      caption: 'Now add another song of at least 16 minutes that night.',
+    },
+    {
+      src: '/blog/v7/tweezer-song-filters.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Song filters for Tweezer with Set 2 selected and a 20-minute minimum.',
+      caption: 'A second set Tweezer of at least 20 minutes.',
+    },
+  ]}
+/>
+
+Want every second set Tweezer that went at least 20 minutes? On your phone, open Phish > Show Finder. Include Tweezer, pick Set 2 and set a 20-minute minimum. Sort by length, tap _Select tracks_ and make yourself a very, very long playlist.
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/tweezer-search.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Show Finder results for Tweezer, Set 2, 20+ minutes, sorted longest first.',
+      caption: '51 shows. Mud Island tops the list at 50:17.',
+    },
+    {
+      src: '/blog/v7/tweezer-playlist.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Three versions of Tweezer selected in Show Finder with Add 3 to Playlist ready.',
+      caption: 'Memphis, Bozeman and Berkeley. Two hours and 18 minutes of Tweezer.',
+    },
+  ]}
+/>
+
+Under _Explore_ you can see what everyone else is listening to right now, or browse _Deep Cuts_ for rarely played shows getting another listen.
+
 ## Library, Accounts, and Sync
+
+You can always listen, download shows and make playlists on your phone without an account. Over the years, syncing and accounts has been our top request from fans (along with playlists) and now they are finally available.
+
+If you'd like to start a playlist on your phone and finish it on [relisten.net](/playlists), sign in with Apple or Google. You can also follow someone else's playlist or make a private copy to edit.
+
+Choose _Add to account_ when you sign in to bring along your existing favorites. Your favorites and listening history sync between your phone and tablet. The recordings themselves stay where you downloaded them.
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/offline.png',
+      width: 2752,
+      height: 2064,
+      alt: 'Phish in Denver, November 17, 1997, playing in airplane mode on an iPad.',
+      caption:
+        'On iPad you can keep your library on the left and the player on the right while you browse.',
+    },
+  ]}
+/>
+
+## Relisten Rewind 2026
+
+Just in time for the end of the year, you'll find _Relisten Rewind 2026_ under Recent Listening in My Library on iOS and Android. Once you've listened to parts of 20 different shows this year, you can share your year in music, one card at a time.<Footnote content={<>Make sure <em>Track Listening History</em> is on in Settings.</>} />
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/rewind-2026-on-this-day.png',
+      width: 1080,
+      height: 1920,
+      alt: 'On This Day highlights eight shows played on their anniversaries, including the Grateful Dead at Pauley Pavilion 53 years to the day.',
+      caption: 'Anniversary shows: one of the 11 screens in Relisten Rewind.',
+    },
+    {
+      src: '/blog/v7/rewind-2026.png',
+      width: 1080,
+      height: 1920,
+      alt: 'Relisten Rewind 2026 summary for 58 shows, 404 tracks, 63 hours and 7 artists. The Grateful Dead topped the artist list and Phish’s Llama was the most played song.',
+      caption: 'A sample Relisten Rewind 2026.',
+    },
+  ]}
+/>
+
+## Feedback
+
+Thanks for making it all the way to the end. We want to hear from you! Email us (Alec and Daniel) at [team@relisten.net](mailto:team@relisten.net) or [join our Discord](https://discord.gg/mkmuRjk) to let us know what you love and what's missing.
