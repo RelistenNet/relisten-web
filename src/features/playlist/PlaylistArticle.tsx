@@ -896,8 +896,8 @@ function Note({
 
 /**
  * One track: play, title, the show it's from, its note, and its length. A click
- * anywhere plays it (PlayTrackRow); Play next / Add to queue show on hover, and
- * the menu always (the only place for them on touch screens).
+ * down to its scrubber plays it (PlayTrackRow), not one below; Play next / Add to
+ * queue show on hover, and the menu always (the only place for them on touch screens).
  */
 function TrackCell({
   row,
@@ -923,7 +923,7 @@ function TrackCell({
       className={cn(
         box?.tone !== 'section' && 'bg-text-primary/5 ring-1 ring-text-primary/6 ring-inset',
         `
-          group/cell items-start transition-colors
+          group/cell items-start transition-colors [anchor-scope:--entry-bar]
           hover:bg-text-primary/8 has-[[data-current-track]]:bg-accent/10
           pointer-coarse:data-selected:bg-text-primary/8 [&_a,&_button]:relative [&_a,&_button]:z-10
         `

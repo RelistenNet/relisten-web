@@ -15,7 +15,7 @@ type CardEntry = SongRowSource & { queueKey: string; track: PlayableTrack };
 
 /**
  * A track card's player parts, around what the server rendered (`children`: the
- * title, length, show line and note): the click-anywhere area and play button, the
+ * title, length, show line and note): the click-to-play area and play button, the
  * queue buttons and menu, and the progress bar. One client component per card,
  * so the entry crosses to the browser once, not once per part (a long playlist's
  * page would otherwise outgrow its payload).
@@ -39,7 +39,14 @@ export default function TrackCardPlayer({
   const item = songRowItem(entry);
   return (
     <>
-      <PlayTrackRow row={entry} track={entry.track} />
+      {/* Down to the scrubber's bottom (EntryProgress's anchor, whose first 1rem is the
+      bar), and no further: the times and the note under it aren't for playing. The
+      whole card without a scrubber, or in a browser without CSS anchors. */}
+      <PlayTrackRow
+        row={entry}
+        track={entry.track}
+        className="bottom-[calc(anchor(--entry-bar_top,1rem)-1rem)]"
+      />
       {/* The length under the play button, or where playback is while it's the
       current track: it may run wider than the button, centered on it. */}
       <div className="flex w-play-button shrink-0 flex-col items-center">

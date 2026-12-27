@@ -1,6 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import cn from '@/lib/cn';
 import { parseTimestamp } from '@/lib/guideMarkdown/timestamps';
 import { durationToHHMMSS } from '@/lib/utils';
 import BufferedRanges from './BufferedRanges';
@@ -53,7 +54,8 @@ export function trimLanding(t: number, playhead: number | null, duration: number
  *
  * It spans the card: the bar is absolutely placed with only its sides set, so
  * it takes its width from the nearest positioned ancestor (the card) and its
- * height from where it sits, under the titles; a spacer keeps that room.
+ * height from where it sits, under the titles; a spacer keeps that room, and is
+ * the `--entry-bar` anchor a card's click-to-play area ends at (the card scopes it).
  */
 export default function EntryProgress({
   queueKey,
@@ -274,7 +276,7 @@ export default function EntryProgress({
   };
 
   return (
-    <div className={timed ? 'mt-1.5 h-8' : 'mt-1.5 h-4'}>
+    <div className={cn('mt-1.5 [anchor-name:--entry-bar]', timed ? 'h-8' : 'h-4')}>
       {/* Above the card's click-to-play area (z-10), so a press seeks instead. */}
       <div className="absolute inset-x-card-x z-10" data-no-drag={onTrim ? '' : undefined}>
         <div ref={rowRef} className="relative flex h-4 items-center">

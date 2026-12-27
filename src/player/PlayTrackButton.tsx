@@ -2,6 +2,7 @@
 
 import { Pause, Play } from 'lucide-react';
 import type { PlayableTrack } from '@/domain/types';
+import cn from '@/lib/cn';
 import { playSongRows, togglePlayPause } from './commands';
 import { useCurrentItem, useIsPlaying, useQueue, useWaitingForAudio } from './hooks';
 import WaitingIcon from './WaitingIcon';
@@ -102,7 +103,15 @@ export default function PlayTrackButton({ row, track, label }: Props) {
  * or resumes it. A click on the track that's playing leaves it playing. Hidden
  * from keyboards and screen readers: the row's play button does the same.
  */
-export function PlayTrackRow({ row, track }: { row: SongRowSource; track: PlayableTrack }) {
+export function PlayTrackRow({
+  row,
+  track,
+  className,
+}: {
+  row: SongRowSource;
+  track: PlayableTrack;
+  className?: string;
+}) {
   const { isPlaying, play } = usePlayTrack(row, track);
   if (!track.mp3Url) return null;
   return (
@@ -111,7 +120,7 @@ export function PlayTrackRow({ row, track }: { row: SongRowSource; track: Playab
       tabIndex={-1}
       aria-hidden
       onClick={() => !isPlaying && play()}
-      className="absolute! inset-0 z-0! cursor-pointer"
+      className={cn('absolute! inset-0 z-0! cursor-pointer', className)}
     />
   );
 }
