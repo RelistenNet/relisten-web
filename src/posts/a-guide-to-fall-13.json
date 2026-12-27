@@ -17,14 +17,14 @@
       "id": "playlist_segment_01m88h93zzext83ehcp8tfmn4r",
       "position": 1,
       "segmentId": "playlist_segment_01m88h93zzext83ehcp8tfmn4r",
-      "description": "Fall '13 was the only full tour I did. I was 21. It was an easy tour, less than 24 hours of cumulative driving across 7 cities.\n\nI had just dropped out of college and was working remotely... a decade ahead of the rest of the world. A 12-show Northeast-only fall tour through brisk parking lots? A no brainer.\n\nAnd what a tour it would prove to be. Dicks 2012 swirled the improvisational cauldron and the Tahoe Tweezer blew the lid off. Fall 13 would become the first powerhouse tour of 3.0: showcasing relentless, unique, and original jamming. These jams were not drawn-out explorations, searching endlessly. They were precise and surgical – thematic and hose-y.\n\nThe jaded vet sentiment at the time was loud, that the band would never be as good as they were in the 90s.. and that us young fans had missed the boat. And though, in all truth, the band would never be their former selves... they never tried to be – not for a second. Fall 13 was a fully realized band existing in their self actualized present, not the past. A true improvisational gem of a tour.\n\nWhat better way to kick off than 3 nights at The Mothership.",
+      "description": "Fall '13 was my first and only full tour. I was 21. It was an easy tour, less than 24 hours of cumulative driving.\n\nI had dropped out of college and was working remotely, so when Phish announced a 12-show, 7-city Northeast tour through brisk fall parking lots? There was no question – I was in.\n\nAnd what a tour it would prove to be. Dicks '12 swirled Phish's improvisational cauldron and the Tahoe Tweezer blew the lid off. Fall 13 would become the first powerhouse tour of 3.0: showcasing relentless, unique, and original jamming. These jams were not drawn-out explorations, searching endlessly for the occasional peak. They were precise and surgical – thematic and hose-y.\n\nThe jaded vet sentiment at the time was loud, that the band would never be as good as they were in the 90s.. and that us young fans had missed the boat. And in all truth, though the band would never be their former selves... they never tried to be – not for a second. Fall 13 was a fully realized band existing in their self actualized present, not the past. A true improvisational gem of a tour.\n\nOur tour started at a make-shift campground on a Little League Virginia baseball field and ended with hosting 96 people in my parent's house for a whole weekend. Oh to be young and dumb.\n\nWhat better way to kick off than 3 nights at The Mothership.",
       "prose": [
         {
           "type": "paragraph",
           "children": [
             {
               "type": "text",
-              "value": "Fall '13 was the only full tour I did. I was 21. It was an easy tour, less than 24 hours of cumulative driving across 7 cities."
+              "value": "Fall '13 was my first and only full tour. I was 21. It was an easy tour, less than 24 hours of cumulative driving."
             }
           ]
         },
@@ -33,7 +33,7 @@
           "children": [
             {
               "type": "text",
-              "value": "I had just dropped out of college and was working remotely... a decade ahead of the rest of the world. A 12-show Northeast-only fall tour through brisk parking lots? A no brainer."
+              "value": "I had dropped out of college and was working remotely, so when Phish announced a 12-show, 7-city Northeast tour through brisk fall parking lots? There was no question – I was in."
             }
           ]
         },
@@ -42,7 +42,7 @@
           "children": [
             {
               "type": "text",
-              "value": "And what a tour it would prove to be. Dicks 2012 swirled the improvisational cauldron and the Tahoe Tweezer blew the lid off. Fall 13 would become the first powerhouse tour of 3.0: showcasing relentless, unique, and original jamming. These jams were not drawn-out explorations, searching endlessly. They were precise and surgical – thematic and hose-y."
+              "value": "And what a tour it would prove to be. Dicks '12 swirled Phish's improvisational cauldron and the Tahoe Tweezer blew the lid off. Fall 13 would become the first powerhouse tour of 3.0: showcasing relentless, unique, and original jamming. These jams were not drawn-out explorations, searching endlessly for the occasional peak. They were precise and surgical – thematic and hose-y."
             }
           ]
         },
@@ -51,7 +51,16 @@
           "children": [
             {
               "type": "text",
-              "value": "The jaded vet sentiment at the time was loud, that the band would never be as good as they were in the 90s.. and that us young fans had missed the boat. And though, in all truth, the band would never be their former selves... they never tried to be – not for a second. Fall 13 was a fully realized band existing in their self actualized present, not the past. A true improvisational gem of a tour."
+              "value": "The jaded vet sentiment at the time was loud, that the band would never be as good as they were in the 90s.. and that us young fans had missed the boat. And in all truth, though the band would never be their former selves... they never tried to be – not for a second. Fall 13 was a fully realized band existing in their self actualized present, not the past. A true improvisational gem of a tour."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Our tour started at a make-shift campground on a Little League Virginia baseball field and ended with hosting 96 people in my parent's house for a whole weekend. Oh to be young and dumb."
             }
           ]
         },
@@ -69,7 +78,6 @@
       "kind": "text"
     },
     {
-      "id": "playlist_entry_01m88gwnrgewkvvcr55peh1k3f",
       "showId": "show_2h5thesvkmyj6p9g71ragz2tf1",
       "date": "2013-10-18",
       "year": "2013",
@@ -84,8 +92,8 @@
       "rating": 6.86,
       "plays30d": 56,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-18?source=0qsxtr53snaht2m8swqnyv4agp",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-18?source=0qsxtr53snaht2m8swqnyv4agp",
       "track": {
         "id": "track_2s9mbdzqvfrx0bswqtpyt919h6",
         "sourceId": "source_0qsxtr53snaht2m8swqnyv4agp",
@@ -98,16 +106,17 @@
       },
       "trackTitle": "Carini",
       "songDuration": 971,
+      "id": "playlist_entry_01m88gwnrgewkvvcr55peh1k3f",
       "position": 2,
       "segmentId": "playlist_segment_01m88gwnrgex5sv56bxyrmqvk7",
-      "description": "A tepid tour opener until halfway through the second set and the chords to Carini ring out. In a sea of 3.0 bliss-build peaks, even more than a decade later.. this jam remains singular.\n\nThe jam begins [@3:49](#t=3:49) as Trey immediately kicks off some rhythm echo texture and the band follows. [@4:25](#t=4:25) Page takes lead and Mike follows.\n\nThe band settles into a plethora of grooves. But this isn't *just* rhythmic jamming, it's both melodic and dynamic. There's a confident build up to [8:28](#t=8:28), where almost telepathically the jam shifts all at once, Page swirls and at that instant, Mike hits the fight bell. And they're locked in. Pure hose.\n\nThe next 8 minutes never let up, just unadulterated Phish. The only band in the world who can type II like this. Incredible",
+      "description": "Halfway through the second set, the chords to Carini ring out. In a sea of 3.0 bliss-build peaks, even more than a decade later.. this jam remains singular and unique.\n\nThe jam begins [@3:49](#t=3:49) as Trey immediately kicks off some rhythm echo texture and the band follows. [@4:25](#t=4:25) Page takes lead propelling us forward and Mike follows.\n\nThe band settles into a plethora of grooves. But this isn't *just* rhythmic jamming, it's melodic and dynamic. There's a confident build up from  [8:15](#t=8:15) to 8:28, where almost telepathically the jam shifts all at once, Page swirls and at that instant, Mike hits the fight bell. And they're locked in. Pure hose.\n\nThe next 8 minutes never let up, just classic Phish that almost feels more composed than improv. The only band in the world who can type II like this. Doesn't quite ever feel like its in any rush to get anywhere, and no real risk of stopping either. Incredible.",
       "prose": [
         {
           "type": "paragraph",
           "children": [
             {
               "type": "text",
-              "value": "A tepid tour opener until halfway through the second set and the chords to Carini ring out. In a sea of 3.0 bliss-build peaks, even more than a decade later.. this jam remains singular."
+              "value": "Halfway through the second set, the chords to Carini ring out. In a sea of 3.0 bliss-build peaks, even more than a decade later.. this jam remains singular and unique."
             }
           ]
         },
@@ -152,7 +161,7 @@
             },
             {
               "type": "text",
-              "value": " Page takes lead and Mike follows."
+              "value": " Page takes lead propelling us forward and Mike follows."
             }
           ]
         },
@@ -174,7 +183,25 @@
             },
             {
               "type": "text",
-              "value": " rhythmic jamming, it's both melodic and dynamic. There's a confident build up to "
+              "value": " rhythmic jamming, it's melodic and dynamic. There's a confident build up from  "
+            },
+            {
+              "type": "seek",
+              "href": "#t=8:15",
+              "seek": {
+                "entryId": "playlist_entry_01m88gwnrgewkvvcr55peh1k3f",
+                "seconds": 495
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "8:15"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " to "
             },
             {
               "type": "seek",
@@ -201,7 +228,7 @@
           "children": [
             {
               "type": "text",
-              "value": "The next 8 minutes never let up, just unadulterated Phish. The only band in the world who can type II like this. Incredible"
+              "value": "The next 8 minutes never let up, just classic Phish that almost feels more composed than improv. The only band in the world who can type II like this. Doesn't quite ever feel like its in any rush to get anywhere, and no real risk of stopping either. Incredible."
             }
           ]
         }
@@ -213,7 +240,6 @@
       "queueKey": "playlist_entry_01m88gwnrgewkvvcr55peh1k3f"
     },
     {
-      "id": "playlist_entry_01m88gwtt9e2fsmvf3w7qffj4z",
       "showId": "show_1vtgqx86qdze2xhe2netdc8ss6",
       "date": "2013-10-19",
       "year": "2013",
@@ -228,8 +254,8 @@
       "rating": 7.348,
       "plays30d": 79,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-19?source=1m91kk304vfxhgw6bgynwwrr0f",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-19?source=1m91kk304vfxhgw6bgynwwrr0f",
       "track": {
         "id": "track_5fwp4t4gp3x0nzxv6sfbm6121b",
         "sourceId": "source_1m91kk304vfxhgw6bgynwwrr0f",
@@ -242,16 +268,17 @@
       },
       "trackTitle": "Ghost",
       "songDuration": 1042,
+      "id": "playlist_entry_01m88gwtt9e2fsmvf3w7qffj4z",
       "position": 3,
       "segmentId": "playlist_segment_01m88gwtt9fesbt8h5zx07x05r",
-      "description": "Night 2 would prove similar, a relatively quiet night tent-poled by a big jam. And what a jam it would stand to be. The jam modulates major around [@7:45](#t=7:45) and begins a slow bliss-filled launch. Reminiscent of the famous Holy Ghost (12/31/10) - this is less peaky and broader, the band not in a rush to get anywhere.\n\nI don't know why, but someone was hosting a campground at a little league baseball stadium nearby. We went over after the show and drank beers and ran the diamonds under the lights. Still can't really explain how or why. Just one of those weird-fun things.\n\nHuge build-peak [@12:10](#t=12:10), and you can hear the crowd on the auds. Screaming. Yup.",
+      "description": "Night 2 would prove similarly shaped, a relatively quiet night tent-poled by a big jam. And what a jam it would stand to be. The jam modulates major around [@7:45](#t=7:45) and begins a slow bliss-filled launch. Reminiscent of the famous Holy Ghost (12/31/10) - though, this is less peaky and more patient, the band not in a rush to get anywhere.\n\nHuge build-peak [@12:10](#t=12:10), and you can hear the crowd on the auds. Screaming. Yup. This is why it's called The Mothership: the all-GA crowd blasting off.",
       "prose": [
         {
           "type": "paragraph",
           "children": [
             {
               "type": "text",
-              "value": "Night 2 would prove similar, a relatively quiet night tent-poled by a big jam. And what a jam it would stand to be. The jam modulates major around "
+              "value": "Night 2 would prove similarly shaped, a relatively quiet night tent-poled by a big jam. And what a jam it would stand to be. The jam modulates major around "
             },
             {
               "type": "seek",
@@ -269,16 +296,7 @@
             },
             {
               "type": "text",
-              "value": " and begins a slow bliss-filled launch. Reminiscent of the famous Holy Ghost (12/31/10) - this is less peaky and broader, the band not in a rush to get anywhere."
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "children": [
-            {
-              "type": "text",
-              "value": "I don't know why, but someone was hosting a campground at a little league baseball stadium nearby. We went over after the show and drank beers and ran the diamonds under the lights. Still can't really explain how or why. Just one of those weird-fun things."
+              "value": " and begins a slow bliss-filled launch. Reminiscent of the famous Holy Ghost (12/31/10) - though, this is less peaky and more patient, the band not in a rush to get anywhere."
             }
           ]
         },
@@ -305,7 +323,7 @@
             },
             {
               "type": "text",
-              "value": ", and you can hear the crowd on the auds. Screaming. Yup."
+              "value": ", and you can hear the crowd on the auds. Screaming. Yup. This is why it's called The Mothership: the all-GA crowd blasting off."
             }
           ]
         }
@@ -317,7 +335,6 @@
       "queueKey": "playlist_entry_01m88gwtt9e2fsmvf3w7qffj4z"
     },
     {
-      "id": "playlist_entry_01m88gx26ne19amp89c4rep7yb",
       "showId": "show_7433q6p46hnnwk8kr3kxtt1dz1",
       "date": "2013-10-20",
       "year": "2013",
@@ -332,8 +349,8 @@
       "rating": 9.31,
       "plays30d": 68,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "track": {
         "id": "track_1hcwpcdxhycjgh39ja0pc92rf7",
         "sourceId": "source_1me5zjctbzfnk3205zkkswgdpk",
@@ -346,18 +363,19 @@
       },
       "trackTitle": "Tweezer",
       "songDuration": 1426,
+      "id": "playlist_entry_01m88gx26ne19amp89c4rep7yb",
       "position": 4,
       "segmentId": "playlist_segment_01m88gx90deze9496z3062rgcw",
       "segment": {
         "id": "playlist_segment_01m88gx90deze9496z3062rgcw",
-        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours.\n\nAs the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
+        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP.\n\nAs the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
         "prose": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours."
+                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP."
               }
             ]
           },
@@ -366,7 +384,7 @@
             "children": [
               {
                 "type": "text",
-                "value": "As the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
+                "value": "As the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
               }
             ]
           },
@@ -387,7 +405,6 @@
       "queueKey": "playlist_entry_01m88gx26ne19amp89c4rep7yb"
     },
     {
-      "id": "playlist_entry_01m88gx90eea7tkh21h1q5z6y5",
       "showId": "show_7433q6p46hnnwk8kr3kxtt1dz1",
       "date": "2013-10-20",
       "year": "2013",
@@ -402,8 +419,8 @@
       "rating": 9.31,
       "plays30d": 68,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "track": {
         "id": "track_1b0a7c8c6x2h0cj8sjhne7qhhv",
         "sourceId": "source_1me5zjctbzfnk3205zkkswgdpk",
@@ -416,18 +433,19 @@
       },
       "trackTitle": "Golden Age",
       "songDuration": 1030,
+      "id": "playlist_entry_01m88gx90eea7tkh21h1q5z6y5",
       "position": 5,
       "segmentId": "playlist_segment_01m88gx90deze9496z3062rgcw",
       "segment": {
         "id": "playlist_segment_01m88gx90deze9496z3062rgcw",
-        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours.\n\nAs the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
+        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP.\n\nAs the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
         "prose": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours."
+                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP."
               }
             ]
           },
@@ -436,7 +454,7 @@
             "children": [
               {
                 "type": "text",
-                "value": "As the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
+                "value": "As the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
               }
             ]
           },
@@ -452,11 +470,11 @@
         ]
       },
       "start": 283.011,
+      "end": 1011.322,
       "kind": "track",
       "queueKey": "playlist_entry_01m88gx90eea7tkh21h1q5z6y5"
     },
     {
-      "id": "playlist_entry_01m88gxcpdf0wtzzz1v26q23ed",
       "showId": "show_7433q6p46hnnwk8kr3kxtt1dz1",
       "date": "2013-10-20",
       "year": "2013",
@@ -471,8 +489,8 @@
       "rating": 9.31,
       "plays30d": 68,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "track": {
         "id": "track_776b8eahrc9m5fqjakdgz4bbvk",
         "sourceId": "source_1me5zjctbzfnk3205zkkswgdpk",
@@ -485,18 +503,19 @@
       },
       "trackTitle": "Piper",
       "songDuration": 387,
+      "id": "playlist_entry_01m88gxcpdf0wtzzz1v26q23ed",
       "position": 6,
       "segmentId": "playlist_segment_01m88gx90deze9496z3062rgcw",
       "segment": {
         "id": "playlist_segment_01m88gx90deze9496z3062rgcw",
-        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours.\n\nAs the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
+        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP.\n\nAs the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
         "prose": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours."
+                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP."
               }
             ]
           },
@@ -505,7 +524,7 @@
             "children": [
               {
                 "type": "text",
-                "value": "As the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
+                "value": "As the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
               }
             ]
           },
@@ -525,7 +544,6 @@
       "queueKey": "playlist_entry_01m88gxcpdf0wtzzz1v26q23ed"
     },
     {
-      "id": "playlist_entry_01m88h2qqaeadrc91v7m5f538v",
       "showId": "show_7433q6p46hnnwk8kr3kxtt1dz1",
       "date": "2013-10-20",
       "year": "2013",
@@ -540,8 +558,8 @@
       "rating": 9.31,
       "plays30d": 68,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-20?source=1me5zjctbzfnk3205zkkswgdpk",
       "track": {
         "id": "track_3095q8y9b6373nw741gfgqpb9w",
         "sourceId": "source_1me5zjctbzfnk3205zkkswgdpk",
@@ -554,18 +572,19 @@
       },
       "trackTitle": "Takin' Care of Business",
       "songDuration": 354,
+      "id": "playlist_entry_01m88h2qqaeadrc91v7m5f538v",
       "position": 7,
       "segmentId": "playlist_segment_01m88gx90deze9496z3062rgcw",
       "segment": {
         "id": "playlist_segment_01m88gx90deze9496z3062rgcw",
-        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours.\n\nAs the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
+        "description": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP.\n\nAs the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+\n\n\"It's as easy as phishin', you can be a musician\"",
         "prose": [
           {
             "type": "paragraph",
             "children": [
               {
                 "type": "text",
-                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP. You could get lost there for hours."
+                "value": "An incredible sequence, this wrap from Tweezer -> Takin' Care of Business is fantastic. The opening Tweezer is mean, gritty, and DEEP."
               }
             ]
           },
@@ -574,7 +593,7 @@
             "children": [
               {
                 "type": "text",
-                "value": "As the crowd all realized they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
+                "value": "As the crowd collectively realizes they're slinking (-------->) into the one-off debut of TCOB out of Piper, the whole room POPS. A+"
               }
             ]
           },
@@ -593,7 +612,6 @@
       "queueKey": "playlist_entry_01m88h2qqaeadrc91v7m5f538v"
     },
     {
-      "id": "playlist_entry_01m88gxxx3f8vvt6kqv4mh2snv",
       "showId": "show_795w5m3cpjxpnrfz0p7hcts1wx",
       "date": "2013-10-23",
       "year": "2013",
@@ -608,8 +626,8 @@
       "rating": null,
       "plays30d": 84,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-23?source=3494t9d0y54zptwe01xschv5va",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-23?source=3494t9d0y54zptwe01xschv5va",
       "track": {
         "id": "track_1dxsy0t5kz02xaanxzxgb6grtv",
         "sourceId": "source_3494t9d0y54zptwe01xschv5va",
@@ -622,9 +640,10 @@
       },
       "trackTitle": "Twist",
       "songDuration": 855,
+      "id": "playlist_entry_01m88gxxx3f8vvt6kqv4mh2snv",
       "position": 8,
       "segmentId": "playlist_segment_01m88gxxx3fm38apbaxdy579ce",
-      "description": "At 8:42 Trey starts playing with this melodic idea that comes together around 8:58. They just let it ride out for the next few minutes. Though it appears to thin out, at 10:45 he revisits this same idea but now with full force - it's magical and the band gives him the perfect backdrop.",
+      "description": "At 8:42 Trey starts playing with this melodic idea that comes together around 8:58. Though it appears to thin out back into \"Twist\", at 10:45 he revisits this same idea with full force - at just the right time. The band lends him the perfect backdrop. And they ride out together from there.",
       "prose": [
         {
           "type": "paragraph",
@@ -667,7 +686,7 @@
             },
             {
               "type": "text",
-              "value": ". They just let it ride out for the next few minutes. Though it appears to thin out, at "
+              "value": ". Though it appears to thin out back into \"Twist\", at "
             },
             {
               "type": "seek",
@@ -685,7 +704,7 @@
             },
             {
               "type": "text",
-              "value": " he revisits this same idea but now with full force - it's magical and the band gives him the perfect backdrop."
+              "value": " he revisits this same idea with full force - at just the right time. The band lends him the perfect backdrop. And they ride out together from there."
             }
           ]
         }
@@ -697,7 +716,6 @@
       "queueKey": "playlist_entry_01m88gxxx3f8vvt6kqv4mh2snv"
     },
     {
-      "id": "playlist_entry_01m88gy8yyfcxv9jtbwr9s71e5",
       "showId": "show_58pr1mq4pmss7d2chmdk9d1qya",
       "date": "2013-10-26",
       "year": "2013",
@@ -712,8 +730,8 @@
       "rating": 8.678,
       "plays30d": 13,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-26?source=1msta29bk9s03q2en7rrrw5dm8",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-26?source=1msta29bk9s03q2en7rrrw5dm8",
       "track": {
         "id": "track_25wmgfg1rx7505q9eypvngxfan",
         "sourceId": "source_1msta29bk9s03q2en7rrrw5dm8",
@@ -726,16 +744,35 @@
       },
       "trackTitle": "Drowned",
       "songDuration": 1170,
+      "id": "playlist_entry_01m88gy8yyfcxv9jtbwr9s71e5",
       "position": 9,
       "segmentId": "playlist_segment_01m88gy8yyenr8993h2nrdjs86",
-      "description": "A bubbling cauldron that Page in particular directs, and Trey takes his direction and builds everything towards a blissful, soaring, patient jam.",
+      "description": "A bubbling kettle that Page in particular directs, as Trey adopts his direction which builds everything towards a blissful, soaring, patient jam. Just after 15:21, the jam turns and crests above the clouds. I've always felt a kinship with this one.",
       "prose": [
         {
           "type": "paragraph",
           "children": [
             {
               "type": "text",
-              "value": "A bubbling cauldron that Page in particular directs, and Trey takes his direction and builds everything towards a blissful, soaring, patient jam."
+              "value": "A bubbling kettle that Page in particular directs, as Trey adopts his direction which builds everything towards a blissful, soaring, patient jam. Just after "
+            },
+            {
+              "type": "seek",
+              "href": "#t=15:21",
+              "seek": {
+                "entryId": "playlist_entry_01m88gy8yyfcxv9jtbwr9s71e5",
+                "seconds": 921
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "15:21"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": ", the jam turns and crests above the clouds. I've always felt a kinship with this one."
             }
           ]
         }
@@ -746,7 +783,6 @@
       "queueKey": "playlist_entry_01m88gy8yyfcxv9jtbwr9s71e5"
     },
     {
-      "id": "playlist_entry_01m88gyernfqnt9qmabt90ht6s",
       "showId": "show_3nr617rya3nrp74z8e0q95rd83",
       "date": "2013-10-27",
       "year": "2013",
@@ -761,8 +797,8 @@
       "rating": 8.526,
       "plays30d": 33,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-27?source=0a3mep6rf196534vzn2xhthjgn",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-27?source=0a3mep6rf196534vzn2xhthjgn",
       "track": {
         "id": "track_2m8kznq1kh668hd0s76tpq4v66",
         "sourceId": "source_0a3mep6rf196534vzn2xhthjgn",
@@ -775,16 +811,26 @@
       },
       "trackTitle": "Tweezer",
       "songDuration": 1049,
+      "id": "playlist_entry_01m88gyernfqnt9qmabt90ht6s",
       "position": 10,
       "segmentId": "playlist_segment_01m88gyernfr1by7amh4h22519",
-      "description": "It starts out with a wink, chugging along before entering a brooding space – a descending progression (MLBJ? or not?) leads us to the central segment, the whole band calmly connected, a patient build to bliss. Paired with the Hampton, this is the sister Tweezer that together show-case the bulk of Fall 13's jam styles.",
+      "description": "It starts out with a wink, chugging along before entering a brooding space – a descending progression (MLBJ? or not?) leads us to the central segment, the whole band calmly connected, a patient build to bliss.\n\nThe sibling Fall-13 Tweezer to Hampton.",
       "prose": [
         {
           "type": "paragraph",
           "children": [
             {
               "type": "text",
-              "value": "It starts out with a wink, chugging along before entering a brooding space – a descending progression (MLBJ? or not?) leads us to the central segment, the whole band calmly connected, a patient build to bliss. Paired with the Hampton, this is the sister Tweezer that together show-case the bulk of Fall 13's jam styles."
+              "value": "It starts out with a wink, chugging along before entering a brooding space – a descending progression (MLBJ? or not?) leads us to the central segment, the whole band calmly connected, a patient build to bliss."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "The sibling Fall-13 Tweezer to Hampton."
             }
           ]
         }
@@ -795,7 +841,6 @@
       "queueKey": "playlist_entry_01m88gyernfqnt9qmabt90ht6s"
     },
     {
-      "id": "playlist_entry_01m88gym0me6drtjzsmz16vffr",
       "showId": "show_04y8yf53864z4qqppk3nfmfjsx",
       "date": "2013-10-29",
       "year": "2013",
@@ -810,8 +855,8 @@
       "rating": 9.15,
       "plays30d": 51,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-29?source=6vvvs9hd6mg45t9shy19tmk9yc",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-29?source=6vvvs9hd6mg45t9shy19tmk9yc",
       "track": {
         "id": "track_2hbm96vsxw1yfr0yjb5ar1fas2",
         "sourceId": "source_6vvvs9hd6mg45t9shy19tmk9yc",
@@ -824,6 +869,7 @@
       },
       "trackTitle": "Down with Disease",
       "songDuration": 1286,
+      "id": "playlist_entry_01m88gym0me6drtjzsmz16vffr",
       "position": 11,
       "segmentId": "playlist_segment_01m88gym0mf4d80ppcw0j4csyk",
       "description": "The road to Halloween is always painted with speculation – \"what album are they going to cover?\"\n\nAt the time, the leading favorite was \"Eat a Peach\" and those rumors were not put to rest two days prior in Reading. DWD begins with a cute \"Pop Goes the Weasel\" tease. The jam builds into a massive Allman Brothers-esque riff. In a powerhouse tour, many consider this to be the finest jam of them all.\n\nSleeper show in Reading, PA. Heading into AC the tour was already anointed, all that was left was a victory lap.",
@@ -862,7 +908,6 @@
       "queueKey": "playlist_entry_01m88gym0me6drtjzsmz16vffr"
     },
     {
-      "id": "playlist_entry_01m88gysv2f7h9ysgw8mvdb1wp",
       "showId": "show_6j278hdbz962met04n189yyy2p",
       "date": "2013-10-31",
       "year": "2013",
@@ -877,8 +922,8 @@
       "rating": 8.272,
       "plays30d": 95,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-10-31?source=3mpw41khdedyb7763a4vjg2xcq",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-10-31?source=3mpw41khdedyb7763a4vjg2xcq",
       "track": {
         "id": "track_2a23d0x0avajqeq9ajg9tny72j",
         "sourceId": "source_3mpw41khdedyb7763a4vjg2xcq",
@@ -891,6 +936,7 @@
       },
       "trackTitle": "Carini",
       "songDuration": 1158,
+      "id": "playlist_entry_01m88gysv2f7h9ysgw8mvdb1wp",
       "position": 12,
       "segmentId": "playlist_segment_01m88gysv0fvgb1wztqq4424ma",
       "description": "Though this jam follows a classical build-peak structure, the pathway and destination are as good as it gets. The jam goes major quickly and arcs on a large build to the cathartic peak. Like a spigot, pure hose. **Must hear.**",
@@ -920,7 +966,6 @@
       "queueKey": "playlist_entry_01m88gysv2f7h9ysgw8mvdb1wp"
     },
     {
-      "id": "playlist_entry_01m88gyzfrfb29w0j1pby7kaf8",
       "showId": "show_299053aaxdzewecy8kx6c2exya",
       "date": "2013-11-01",
       "year": "2013",
@@ -935,8 +980,8 @@
       "rating": 9.252,
       "plays30d": 76,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-11-01?source=31zry4f16br6b0a3k5gnt8jqkv",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-11-01?source=31zry4f16br6b0a3k5gnt8jqkv",
       "track": {
         "id": "track_4gb5g4x030qhk6ng90ghwhjf5m",
         "sourceId": "source_31zry4f16br6b0a3k5gnt8jqkv",
@@ -949,6 +994,7 @@
       },
       "trackTitle": "Twist",
       "songDuration": 1263,
+      "id": "playlist_entry_01m88gyzfrfb29w0j1pby7kaf8",
       "position": 13,
       "segmentId": "playlist_segment_01m88gyzfqe6jbjzwwpb0kw75w",
       "segment": null,
@@ -957,7 +1003,6 @@
       "queueKey": "playlist_entry_01m88gyzfrfb29w0j1pby7kaf8"
     },
     {
-      "id": "playlist_entry_01m88gz9nhezxvbk25y55bd260",
       "showId": "show_27x6s3f8fvfg8pp8nwxp8q4dzh",
       "date": "2013-11-02",
       "year": "2013",
@@ -972,8 +1017,8 @@
       "rating": 7.742,
       "plays30d": 47,
       "addedAt": "2026-08-19T14:26:52.679597Z",
-      "href": "/artists/phish/shows/2013-11-02?source=10asdp0smt3mc69mczq70v8ybz",
       "artistId": "artist_6aaf982021nrst0m68ew1djerc",
+      "href": "/artists/phish/shows/2013-11-02?source=10asdp0smt3mc69mczq70v8ybz",
       "track": {
         "id": "track_0ry025740pnkgfqc5k05rxaknv",
         "sourceId": "source_10asdp0smt3mc69mczq70v8ybz",
@@ -986,6 +1031,7 @@
       },
       "trackTitle": "Theme From the Bottom",
       "songDuration": 916,
+      "id": "playlist_entry_01m88gz9nhezxvbk25y55bd260",
       "position": 14,
       "segmentId": "playlist_segment_01m88gz9nge43bay7mvjkky7b0",
       "segment": null,
@@ -999,7 +1045,7 @@
     "name": "Phish"
   },
   "trackCount": 13,
-  "duration": 8987.701999999997,
+  "duration": 8969.023999999998,
   "crossfade": 4,
   "unresolved": {
     "prose": [],
