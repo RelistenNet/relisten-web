@@ -1,6 +1,5 @@
 import { deny } from '@timber-js/app/server';
 import { href } from '@timber-js/app/routes';
-import { getArtistDirectory } from '@/data/artists';
 import {
   collectionArtists,
   collectionBySlug,
@@ -26,14 +25,11 @@ export default async function CollectionShowsColumn({
   year: string;
 }) {
   const collection = await collectionBySlug.orDeny(collectionSlug);
-  const [years, shows, directory, performers] = await Promise.all([
+  const [years, shows, performers] = await Promise.all([
     collectionYears.get(collection.id),
     collectionYearShows.get(collection.id, Number(year), ''),
-    getArtistDirectory(),
     collectionArtists.get(collection.id),
   ]);
-  // The directory leaves out search-only artists (Garcia/Grisman), but the
-  // collection's own list names them.
   const performerName = new Map(performers.map((p) => [p.artistId, p.name]));
   // A year the collection has no shows in is missing, not an empty column.
   if (!years.some((y) => y.year === year)) deny(404);
@@ -41,7 +37,6 @@ export default async function CollectionShowsColumn({
   return (
     <Column heading={year}>
       {shows.map((show, index) => {
-        const artist = directory.byId.get(show.artistId);
         const date = splitShowDate(show.date);
         const onDate = shows.filter((s) => s.date === show.date);
         const shared = onDate.length > 1;
@@ -67,7 +62,7 @@ export default async function CollectionShowsColumn({
                   {removeLeadingZero(date.month)}/{date.day}:
                 </span>
                 <span className="truncate">
-                  {artist?.name ?? performerName.get(show.artistId) ?? 'Unknown artist'}
+                  {performerName.get(show.artistId) ?? 'Unknown artist'}
                 </span>
                 {show.sbd && <Tag className="shrink-0">SBD</Tag>}
               </Flex>

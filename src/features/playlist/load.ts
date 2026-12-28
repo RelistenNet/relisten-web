@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { href } from '@timber-js/app/routes';
-import { getArtistDirectory } from '@/data/artists';
+import { artistsById } from '@/data/artists';
 import { getPlaylistCatalog, type PlaylistCatalog } from '@/data/playlists';
 import type { PlaylistContent } from '@/domain/playlists';
 import { sanitizeGuide } from '@/lib/guideMarkdown/sanitize';
@@ -26,11 +26,9 @@ export async function loadPlaylistView(playlist: PlaylistContent): Promise<Playl
 
 /** What the editor lays out its draft from: the playlist's tracks and prose, resolved. */
 export async function loadPlaylistResolved(playlist: PlaylistContent): Promise<PlaylistResolved> {
-  const [catalog, directory] = await Promise.all([
-    getPlaylistCatalog(playlist),
-    getArtistDirectory(),
-  ]);
-  return resolvePlaylist(playlist, catalog, directory.byId);
+  const catalog = await getPlaylistCatalog(playlist);
+  const artists = await artistsById(Object.values(catalog.shows).map((s) => s.artistId));
+  return resolvePlaylist(playlist, catalog, artists);
 }
 
 /** Looks up each track in the catalog and sanitizes every description, for playlistView. */

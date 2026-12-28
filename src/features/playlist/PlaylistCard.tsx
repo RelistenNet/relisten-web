@@ -2,7 +2,7 @@
 import 'server-only';
 
 import { ImageResponse } from 'takumi-js/response';
-import { getArtistDirectory } from '@/data/artists';
+import { artistsById } from '@/data/artists';
 import { getPlaylistCatalog, getPublicPlaylist } from '@/data/playlists';
 import { getArtistColor } from '@/lib/artistColors';
 import { CARD_COLORS as C, RuledLabel, loadCardFonts } from '@/lib/cardStyle';
@@ -28,11 +28,7 @@ function titleSize(title: string) {
 export async function playlistCard(publicCode: string): Promise<Response> {
   const playlist = await getPublicPlaylist(publicCode).catch(() => null);
   if (!playlist) return new Response('Not found', { status: 404 });
-  const [catalog, directory, fonts] = await Promise.all([
-    getPlaylistCatalog(playlist),
-    getArtistDirectory(),
-    loadCardFonts(),
-  ]);
+  const [catalog, fonts] = await Promise.all([getPlaylistCatalog(playlist), loadCardFonts()]);
 
   // Artists by how many of the playlist's tracks they play, most first.
   const counts = new Map<string, number>();
@@ -48,9 +44,10 @@ export async function playlistCard(publicCode: string): Promise<Response> {
       counts.set(show.artistId, (counts.get(show.artistId) ?? 0) + 1);
     }
   }
+  const byId = await artistsById(counts.keys());
   const artists = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([id]) => ({ id, name: directory.byId.get(id)?.name }))
+    .map(([id]) => ({ id, name: byId.get(id)?.name }))
     .filter((a): a is { id: string; name: string } => !!a.name);
   const shown = artists.slice(0, MAX_ARTISTS);
   const more = artists.length - shown.length;

@@ -1,5 +1,5 @@
 import { href } from '@timber-js/app/routes';
-import { loadArtists, loadYearShows } from '@/features/browse/load';
+import { loadArtist, loadYearShows } from '@/features/browse/load';
 import { format } from 'date-fns';
 import type { Metadata } from '@timber-js/app/server';
 import { Link } from '@timber-js/app/client';
@@ -13,8 +13,7 @@ const MonthNumber = z.coerce.number().int().min(1).max(12);
 
 export async function metadata(): Promise<Metadata> {
   const { artistSlug, year, month } = getSegmentParams(SEGMENT_PATH);
-  const artists = await loadArtists();
-  const artist = artists?.find((a) => a.slug === artistSlug);
+  const artist = await loadArtist(artistSlug);
 
   if (!artist) {
     return { title: 'Not Found' };
@@ -45,8 +44,7 @@ export default async function MonthPage() {
   if (!monthNumber.success) deny(404);
 
   // Fetch artist and shows
-  const artists = await loadArtists();
-  const artist = artists?.find((a) => a.slug === artistSlug);
+  const artist = await loadArtist(artistSlug);
   if (!artist) deny(404);
 
   const artistShows = await loadYearShows(artist.id, year);

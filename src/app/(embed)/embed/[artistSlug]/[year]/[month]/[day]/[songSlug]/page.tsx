@@ -1,5 +1,5 @@
 import { href } from '@timber-js/app/routes';
-import { loadArtists, loadShow, loadTrackPage } from '@/features/browse/load';
+import { loadArtist, loadShow, loadTrackPage } from '@/features/browse/load';
 import PlayerManager from '@/player/PlayerManager';
 import TrackList from '@/player/PlayingTrackList';
 import { proxyStreamUrl } from '@/player/proxyStreamUrl';
@@ -48,14 +48,13 @@ export default async function EmbedSongPage() {
 
 export async function metadata() {
   const params = getSegmentParams(SEGMENT_PATH);
-  const artists = await loadArtists();
   const artistSlug = params?.artistSlug as string | undefined;
   const year = params?.year as string | undefined;
   const month = params?.month as string | undefined;
   const day = params?.day as string | undefined;
   const songSlug = params?.songSlug as string | undefined;
 
-  const name = artists?.find((a) => a.slug === artistSlug)?.name;
+  const name = (await loadArtist(artistSlug))?.name;
 
   if (!artistSlug || !name || !year || !month || !day || !songSlug) return {};
 

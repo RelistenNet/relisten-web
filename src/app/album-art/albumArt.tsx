@@ -1,7 +1,7 @@
 /* oxlint-disable react/no-unknown-property */
 import 'server-only';
 
-import { getArtistDirectory } from '@/data/artists';
+import { artistsById } from '@/data/artists';
 import { isMissing } from '@/data/resource';
 import type { ShowDetail } from '@/domain/types';
 import { SpacedText, loadCardFonts } from '@/lib/cardStyle';
@@ -43,22 +43,18 @@ export async function albumArt(
   const size = Number(params.size);
   const debug = params.debug && process.env.NODE_ENV === 'development';
 
-  const [directory, show] = await Promise.all([
-    getArtistDirectory(),
-    // get, not orDeny: deny() in a route handler surfaces as a 500. Only a
-    // missing show is a 404; an API failure stays an error.
-    showRequest.catch((err) => {
-      if (isMissing(err)) return null;
-      throw err;
-    }),
-  ]);
+  // get, not orDeny: deny() in a route handler surfaces as a 500. Only a
+  // missing show is a 404; an API failure stays an error.
+  const show = await showRequest.catch((err) => {
+    if (isMissing(err)) return null;
+    throw err;
+  });
 
   if (!show || !show.sources?.length) return new Response('Not Found', { status: 404 });
 
-  const fonts = await loadCardFonts();
+  const [fonts, artists] = await Promise.all([loadCardFonts(), artistsById([show.artistId])]);
 
-  const artist = show.artistId ? directory.byId.get(show.artistId) : undefined;
-  const artistName = artist?.name ?? 'Unknown Artist';
+  const artistName = artists.get(show.artistId)?.name ?? 'Unknown Artist';
   const { month, day, year } = parseDisplayDate(show.date || '');
 
   const s = (base: number) => Math.round((size / 1024) * base);

@@ -3,7 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 import { href } from '@timber-js/app/routes';
 import { deny } from '@timber-js/app/server';
-import { artistIdForSlug, getArtistDirectory } from '@/data/artists';
+import { artistIdForSlug, artistsById } from '@/data/artists';
 import { showByDate } from '@/data/shows';
 import type { Source } from '@/domain/types';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
@@ -13,11 +13,8 @@ import type { ShowTrackRow } from './spec';
 
 /** A show's page: the show, its row, and its tapes in display order. 404s for an unknown show. */
 export const loadShowDetail = cache(async (artistSlug: string, date: string) => {
-  const [show, directory] = await Promise.all([
-    showByDate.orDeny(await artistIdForSlug(artistSlug), date),
-    getArtistDirectory(),
-  ]);
-  const row = showRow(show, directory.byId);
+  const show = await showByDate.orDeny(await artistIdForSlug(artistSlug), date);
+  const row = showRow(show, await artistsById([show.artistId]));
   if (!row) deny(404);
   return { show, row, sources: show.sources };
 });

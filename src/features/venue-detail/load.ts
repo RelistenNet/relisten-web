@@ -2,14 +2,14 @@ import 'server-only';
 
 import { deny } from '@timber-js/app/server';
 import { cache } from 'react';
-import { getArtistDirectory } from '@/data/artists';
+import { artistsById } from '@/data/artists';
 import { venueDetail } from '@/data/venues';
 import { showRows } from '@/ui/shows/rows';
 
 /** A venue's page: its details, and a table row per show there (all artists). */
 const loadVenue = cache(async (venue: string) => {
-  const [detail, directory] = await Promise.all([venueDetail(venue), getArtistDirectory()]);
-  const rows = showRows(detail.shows, directory.byId);
+  const detail = await venueDetail(venue);
+  const rows = showRows(detail.shows, await artistsById(detail.shows.map((s) => s.artistId)));
   return {
     id: detail.id,
     name: detail.name,
