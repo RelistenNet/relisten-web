@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="__THEME__">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in to Relisten</title>
+    <style nonce="__NONCE__">__STYLES__</style>
+  </head>
+  <body>
+    <header
+      class="flex h-[50px] items-center gap-2 border-b border-hairline bg-surface-raised px-2 lg:px-4"
+    >
+      <span
+        aria-hidden="true"
+        class="inline-flex size-7 items-center justify-center rounded-[5px] bg-relisten-600 pb-px text-[17px] font-bold leading-none tracking-[-0.25px] text-white shadow-[inset_0_0_0_1px_rgb(0_0_0/0.18)] lg:size-6 lg:text-[15px]"
+        >Re</span
+      >
+      <span class="text-lg font-medium tracking-wide">RELISTEN</span>
+    </header>
+    <main class="px-4 pt-10 md:px-8">
+      <section
+        class="mx-auto flex max-w-sm flex-col gap-6 rounded-2xl border border-hairline bg-surface-raised px-8 pt-10 pb-8 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-4"
+      >
+        <div class="flex flex-col gap-2">
+          <h1 class="mb-0 text-[28px] font-bold">Sign In Again</h1>
+          <p id="instructions" class="mb-0 text-[15px] leading-normal text-text-secondary">
+            Open Relisten and start a new sign-in from your account.
+          </p>
+        </div>
+        <a
+          id="open"
+          href="relisten:///relisten/tabs/account"
+          class="flex h-12 items-center justify-center gap-2.5 rounded-[10px] bg-relisten-500 text-base font-medium text-relisten-950 no-underline hover:opacity-90 max-sm:h-[52px]"
+        >
+          Open Relisten
+        </a>
+        <div
+          class="flex gap-2.5 rounded-[10px] bg-surface-elevated px-3.5 py-3 text-sm leading-normal text-text-secondary"
+        >
+          <svg
+            aria-hidden="true"
+            class="mt-0.5 size-4 flex-none text-text-muted"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4M12 8h.01" />
+          </svg>
+          <p class="mb-0">
+            Still signed out? Try signing in again from Account. If you keep coming back here, set
+            Safari as your default browser in Settings and try again.
+          </p>
+        </div>
+      </section>
+    </main>
+    <script nonce="__NONCE__">
+      const params = new URLSearchParams(location.search);
+      history.replaceState(null, '', location.pathname);
+      const code = params.get('code');
+      const state = params.get('state');
+      if (code && state && !params.has('error')) {
+        document.querySelector('h1').textContent = 'Finish Signing In';
+        document.querySelector('#instructions').textContent =
+          'Open the app to finish signing in on this device.';
+        document.querySelector('#open').addEventListener('click', (event) => {
+          event.preventDefault();
+          const link = new URL('net.relisten.mobile:/auth/mobile/ios/callback');
+          link.searchParams.set('code', code);
+          link.searchParams.set('state', state);
+          location.assign(link.href);
+        });
+      }
+    </script>
+  </body>
+</html>
