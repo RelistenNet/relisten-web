@@ -12,6 +12,11 @@ export default async function middleware(ctx: MiddlewareContext): Promise<Respon
   const { artistSlug } = ctx.segmentParams;
   if (typeof artistSlug !== 'string') return;
 
+  // Static artist shortcuts validate the artist themselves. Rewriting a legacy
+  // ?source first would send the client through a second redirect.
+  const url = new URL(ctx.req.url);
+  if (!ctx.segmentParams.year && url.pathname.split('/').length === 3) return;
+
   // Served from the cached artist directory (see artistDirectory.ts). The slug
   // can name a collection instead (docs/collections.md), from its cached list;
   // nothing below applies to one.
@@ -23,7 +28,6 @@ export default async function middleware(ctx: MiddlewareContext): Promise<Respon
 
   // Links shared before v4 carry an integer source id (or a v3 uuid). Point them
   // at the v4 id once, permanently; only these old links pay for the lookup.
-  const url = new URL(ctx.req.url);
   const source = url.searchParams.get('source');
 
   if (source && isLegacySourceParam(source)) {
