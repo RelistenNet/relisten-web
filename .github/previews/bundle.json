@@ -1,0 +1,22 @@
+{
+  "infrastructureCommit": "361b680d62fa6088f5b221312b92284602587b1e",
+  "files": {
+    "automation/README.md": "946a90492a21e59c1cd8641bd2faf457d9dafbe8e7ce58af0cda5d7dbe1fd52f",
+    "render.py": "4dc68d57b69b9e7258ecf1ebd4850e1f2eefdd2652b7e6cd8e025d903060a8ea",
+    "gateway/identity.py": "e0a5cd82a81454cc8efb107853f594adfbffbef849349d83ea682d994a2f1013",
+    "gateway/gateway.py": "e6e3887a49b0df6a79c3339762e0e9c13011fb5b9709d611c8c1711d77292aba",
+    "pilot/control.py": "ae7506a41235bb3064069b0c0068ae3b6219ec9f607103b2c34395ba93b11763",
+    "automation/build.py": "3bb5c8d5b96c481ce891c2a54752a8f55378cb5b1b2eb3248ca8b1b5052ad7b1",
+    "automation/controller.py": "e791e7b89f7067f53a87be4a4e7cae318b3b27637e94e9c48eb570ad38ece984",
+    "automation/cleanup.py": "b236263df7e3681da80cc16f2f6f8e5f8f1530737097b3c37e5a13b8db3df07e",
+    "automation/package_proof.py": "85e99f505270d60e00ee244a61963dad101dfaba2781f2a295ebbe1ba9f3cd60",
+    "automation/authority.py": "fa644e826ea294944ccbc89fb5e870a3057f5753ce3bb1e7b14310998e59f891",
+    "automation/github.py": "5dd37ae29b3f1a0ac3bfe77ed1d1765d635e7fb35770f930c64cadb61d105c96",
+    "automation/publish.py": "e0b4bf1147365887a263edee9ff8574ae5c3889d498d53a4605222bc52242ef5"
+  },
+  "workflows": {
+    "preview-build.yml": "b70b3a0c21617d3e5fbe703da41ffc4501bcb4a6a311afd7fbdd993c4731e499",
+    "preview-control.yml": "f65ead052226c863231704562be59d020800683037c5e79fc556ed76f45f9bac",
+    "preview-dispatch.yml": "63113280a025eb63666bba928dda560e3b239e96af49f94ec24cbae99bdb8fc9"
+  }
+}

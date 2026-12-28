@@ -65,6 +65,7 @@ export async function metadata() {
     .flat();
 
   const song = songs?.find((song) => song?.slug === songSlug);
+  const audioUrl = proxyStreamUrl(song?.mp3Url);
 
   return {
     title: [song?.title, createShowDate(year, month, day), name].filter((x) => x).join(' | '),
@@ -79,11 +80,7 @@ export async function metadata() {
       }),
     },
     openGraph: {
-      audio: [
-        {
-          url: proxyStreamUrl(song?.mp3Url),
-        },
-      ],
+      audio: audioUrl ? [{ url: audioUrl }] : [],
     },
   };
 }
