@@ -32,6 +32,7 @@ AUTH_PATHS = (
     ("^~", "/auth/session/"),
     ("=", "/api/user/v1/csrf"),
     ("=", "/v1/me"),
+    ("=", "/v1/history/plays:batch"),
     ("=", "/v1/library"),
     ("^~", "/v1/library/"),
     ("=", "/v1/playlists"),
