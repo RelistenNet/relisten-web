@@ -1,8 +1,19 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { timber } from '@timber-js/app';
+import { sessionDevServer } from './vite.session';
 
-const serverExternals = ['takumi-js', '@takumi-rs/core', '@mdx-js/rollup', 'rollup', 'fsevents'];
+// Opt-in HTTPS origin and session forwarding for browser sessions (pnpm dev:session).
+const session = sessionDevServer();
+
+const serverExternals = [
+  'takumi-js',
+  '@takumi-rs/core',
+  'satteri',
+  '@mdx-js/rollup',
+  'rollup',
+  'fsevents',
+];
 
 // Oldest browsers we support, listed on /about. Tailwind v4's CSS
 // (@property, color-mix(), cascade layers) sets the floor; Vite's default
@@ -14,7 +25,7 @@ export default defineConfig({
   legacy: {
     inconsistentCjsInterop: true,
   },
-  plugins: [timber({ reactCompiler: true })],
+  plugins: [...(session ? [session.plugin] : []), timber({ reactCompiler: true })],
   resolve: {
     alias: { '@': resolve(import.meta.dirname, 'src') },
     dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
@@ -38,7 +49,5 @@ export default defineConfig({
       },
     },
   },
-  server: {
-    strictPort: false,
-  },
+  server: session?.server ?? { strictPort: false },
 });

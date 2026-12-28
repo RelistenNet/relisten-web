@@ -1,1 +1,3 @@
 .githooks/* text eol=lf
+src/api/generated/** linguist-generated
+src/api/swagger.json linguist-generated

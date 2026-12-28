@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import PreviewIndicator from '@/components/PreviewIndicator';
+import PreviewIndicator from '@/shell/PreviewIndicator';
 import { parseDeploymentEnvironment } from './environment';
 
 const preview = {
@@ -21,6 +21,17 @@ describe('deployment rendering', () => {
         })
       )
     ).toBe('');
+  });
+
+  it('identifies staging by name alone and badges it', () => {
+    const deployment = parseDeploymentEnvironment({
+      RELISTEN_DEPLOYMENT_ENV: 'staging',
+      RELISTEN_PREVIEW_URL: 'https://evil.example',
+    });
+    expect(deployment).toEqual({ kind: 'staging', url: 'https://soundcheck.relisten.net' });
+    const html = renderToStaticMarkup(createElement(PreviewIndicator, { deployment }));
+    expect(html).toContain('Soundcheck');
+    expect(html).toContain('Uses your real account');
   });
 
   it('renders literal branch text and only allowlisted runtime fields', () => {

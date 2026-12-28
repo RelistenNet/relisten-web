@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAgo } from '@/components/TimeAgo';
+import { formatAgo } from '@/ui/base/TimeAgo';
 import { formatListeners, nextRevealAt, toMonthDay, tracksPerMinute, type LivePlay } from './live';
 
 const play = (id: number, playedAt: number): LivePlay => ({
@@ -7,7 +7,7 @@ const play = (id: number, playedAt: number): LivePlay => ({
   playedAt,
   trackTitle: 't',
   trackSlug: 't',
-  sourceId: 1,
+  sourceParam: '7bbw2e16a0h9ssczd3bwzgv1wp',
   displayDate: '1977-05-08',
   artistName: 'Grateful Dead',
   artistSlug: 'grateful-dead',

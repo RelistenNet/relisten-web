@@ -1,10 +1,10 @@
 import dns from 'node:dns';
 import React from 'react';
-import type { Metadata } from '@timber-js/app/server';
-import { METADATA_BASE } from '@/lib/constants';
+import type { LayoutOptions, Metadata } from '@timber-js/app/server';
 import Providers from './Providers';
-import PreviewIndicator from '@/components/PreviewIndicator';
-import { getDeploymentEnvironment } from '@/lib/deployment/server';
+import PrimaryArtists from '@/shell/PrimaryArtists';
+import PreviewIndicator from '@/shell/PreviewIndicator';
+import { getDeploymentEnvironment, metadataBase } from '@/lib/deployment/server';
 import { roboto } from '../fonts';
 import { themeCookie } from '../lib/themeCookie';
 
@@ -13,34 +13,44 @@ dns.setDefaultResultOrder('ipv4first');
 
 import '../styles/globals.css';
 
+// Rendered once per document, and again only when the theme cookie changes.
+export const layoutOptions = {
+  lifetime: 'document',
+  key: { cookies: [themeCookie] },
+} satisfies LayoutOptions;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const deployment = getDeploymentEnvironment();
   const theme = themeCookie.get();
   const dataTheme = theme === 'light' || theme === 'dark' ? theme : undefined;
   return (
-    <html lang="en" className={roboto.className} data-theme={dataTheme}>
+    <html
+      lang="en"
+      className={roboto.className}
+      data-theme={dataTheme}
+      data-relisten-client-key={process.env.RELISTEN_BROWSER_CLIENT_KEY}
+    >
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="apple-itunes-app" content="app-id=715886886" />
       </head>
-      <body
-        style={
-          deployment.isPreview
-            ? ({ '--preview-banner-height': '4rem' } as React.CSSProperties)
-            : undefined
-        }
-      >
+      <body>
         <PreviewIndicator deployment={deployment} />
-        <Providers>{children}</Providers>
+        {/* In the root, so every document seeds it: client navigations omit
+            the rows and reuse the document's copy. */}
+        <PrimaryArtists>
+          <Providers>{children}</Providers>
+        </PrimaryArtists>
       </body>
     </html>
   );
 }
 
-export const metadata: Metadata = {
-  metadataBase: METADATA_BASE,
+// A function: the deployment is known when it runs, not when the module loads.
+export const metadata = (): Metadata => ({
+  metadataBase: metadataBase(),
   title: {
     template: '%s | Relisten',
     default: 'Relisten',
   },
-};
+});

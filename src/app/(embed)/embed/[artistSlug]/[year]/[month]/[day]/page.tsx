@@ -1,4 +1,5 @@
-import RelistenAPI from '@/lib/RelistenAPI';
+import { href } from '@timber-js/app/routes';
+import { loadShow } from '@/features/browse/load';
 import { createShowDate } from '@/lib/utils';
 import { deny, getSegmentParams, redirect } from '@timber-js/app/server';
 import { SEGMENT_PATH } from './$segment';
@@ -8,14 +9,14 @@ export default async function EmbedShowPage() {
 
   if (!artistSlug || !year || !month || !day) {
     return (
-      <div className="flex h-[calc(100vh-var(--preview-banner-height,0px))] items-center justify-center text-gray-500">
+      <div className="flex h-screen items-center justify-center text-gray-500">
         Invalid show parameters
       </div>
     );
   }
 
   const displayDate = createShowDate(year, month, day);
-  const show = await RelistenAPI.fetchShow(artistSlug, year, displayDate);
+  const show = await loadShow(artistSlug, displayDate);
 
   if (!show) {
     deny(404);
@@ -26,15 +27,23 @@ export default async function EmbedShowPage() {
   const firstSet = firstSource?.sets?.[0];
   const firstTrack = firstSet?.tracks?.[0];
 
-  if (!firstTrack) {
+  if (!firstTrack?.slug) {
     return (
-      <div className="flex h-[calc(100vh-var(--preview-banner-height,0px))] items-center justify-center text-gray-500">
+      <div className="flex h-screen items-center justify-center text-gray-500">
         No songs available for this show
       </div>
     );
   }
 
-  redirect(`/embed/${artistSlug}/${year}/${month}/${day}/${firstTrack.slug}`);
+  redirect(
+    href('/embed/[artistSlug]/[year]/[month]/[day]/[songSlug]', {
+      artistSlug,
+      year,
+      month,
+      day,
+      songSlug: firstTrack.slug,
+    })
+  );
 }
 
 export async function metadata() {
@@ -49,7 +58,7 @@ export async function metadata() {
     title: `${artistSlug} - ${year}/${month}/${day}`,
     description: `Embedded view of ${artistSlug} show from ${year}/${month}/${day}`,
     alternates: {
-      canonical: `/${artistSlug}/${year}/${month}/${day}`,
+      canonical: href('/[artistSlug]/[year]/[month]/[day]', { artistSlug, year, month, day }),
     },
   };
 }

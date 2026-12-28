@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPoller } from './poller';
 
-export type PollingOptions = {
+type PollingOptions = {
   /**
    * Call as soon as the component mounts. Turn off when the server just
    * rendered fresh data; the first call then waits one interval.
