@@ -1,0 +1,63 @@
+{
+  "query": "tahoe tweezer",
+  "results": {
+    "availability": "full",
+    "chips": [],
+    "counts": {},
+    "top": [
+      {
+        "id": "performance:show_2gema0wj511jvtkbqysbstgnh5:song_hf5bcx7b",
+        "kind": "performance",
+        "title": "Tweezer",
+        "detail": ["Phish", "Jul 31, 2013", "Lake Tahoe Outdoor Arena at Harveys"],
+        "duration": 2176,
+        "trackId": "track_5bxne2bv3sp21yptwf5v73yt8j",
+        "href": "/phish/2013/07/31/tweezer-27717?source=0p1eej7v1nst548hmzyxxr5q2n"
+      },
+      {
+        "id": "song:imported_song_42w7fs0xtqhhgzgkq91qm93ba0",
+        "kind": "song",
+        "title": "Tahoe Tweezer",
+        "detail": ["Holly Bowling"],
+        "href": "/artists/holly-bowling/songs/imported_song_42w7fs0xtqhhgzgkq91qm93ba0"
+      },
+      {
+        "id": "performance:show_2pwjf2ednm9psvm6730y8jvh6w:imported_song_42w7fs0xtqhhgzgkq91qm93ba0",
+        "kind": "performance",
+        "title": "Tahoe Tweezer",
+        "detail": ["Holly Bowling", "Aug 18, 2015", "The Cutting Room"],
+        "duration": 2225,
+        "trackId": "track_0jx7pzjt60w22fsgxq7kzz25xh",
+        "href": "/holly-bowling/2015/08/18/tahoe-tweezer?source=7htdscdq5y04h1gf3ehe39shgh"
+      },
+      {
+        "id": "performance:show_7wg18f2ne2rhw2z4wpa9wx1h8e:imported_song_42w7fs0xtqhhgzgkq91qm93ba0",
+        "kind": "performance",
+        "title": "Tahoe Tweezer",
+        "detail": ["Holly Bowling", "Oct 28, 2015", "Massry Center for the Arts"],
+        "duration": 2295,
+        "trackId": "track_1jvmgbzgej2jthq90brh7tsz15",
+        "href": "/holly-bowling/2015/10/28/tahoe-tweezer?source=6mtx1pfhqh58k3816ggptjtta3"
+      },
+      {
+        "id": "performance:show_2gema0wj511jvtkbqysbstgnh5:song_699vmgsp",
+        "kind": "performance",
+        "title": "Tweezer Reprise",
+        "detail": ["Phish", "Jul 31, 2013", "Lake Tahoe Outdoor Arena at Harveys"],
+        "duration": 210,
+        "trackId": "track_1txxnnyc0ep6tzyskpjzkhp7fh",
+        "href": "/phish/2013/07/31/tweezer-reprise-27724?source=0p1eej7v1nst548hmzyxxr5q2n"
+      },
+      {
+        "id": "playlist:playlist_01m88gw497e7x9kf33p21149gs",
+        "kind": "playlist",
+        "title": "A Guide to Fall '13",
+        "detail": ["switz", "13 tracks"],
+        "href": "/playlists/08d1bbd222e7b1afbca090e7409a2dfe"
+      }
+    ],
+    "recordings": [],
+    "reviews": [],
+    "results": []
+  }
+}

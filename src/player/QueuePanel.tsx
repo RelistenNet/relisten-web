@@ -2,6 +2,7 @@
 
 import {
   CheckIcon,
+  ChevronDownIcon,
   CircleAlertIcon,
   GripVerticalIcon,
   ListMusicIcon,
@@ -48,18 +49,20 @@ export default function QueueButton() {
       <PopoverTrigger
         aria-label={count ? `Queue, ${count} up next` : 'Queue'}
         className="
-          relative flex w-11 shrink-0 items-center justify-center self-stretch text-text-muted
+          relative flex w-12 shrink-0 items-center justify-center gap-0.5 self-stretch
+          text-text-muted
           hover:text-text-primary focus-visible:outline-2 focus-visible:-outline-offset-2
-          focus-visible:outline-accent aria-expanded:text-text-primary lg:w-10
+          focus-visible:outline-accent aria-expanded:text-text-primary
         "
       >
         {/* A numbered list, the queue's tracks in play order: ♫ (ListMusic) is a playlist's. */}
         <ListOrderedIcon size={22} className="shrink-0" aria-hidden />
+        <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden />
         {count > 0 && (
           <span
             aria-hidden
             className="
-              absolute top-1.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full
+              absolute top-1.5 right-3.5 flex h-4 min-w-4 items-center justify-center rounded-full
               bg-accent px-1 text-xxs font-semibold text-surface tabular-nums
             "
           >

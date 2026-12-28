@@ -2,6 +2,7 @@ import type { MDXComponents } from 'mdx/types';
 import Footnote from '@/features/blog/Footnote';
 import PieChart from '@/features/blog/PieChart';
 import PlaylistPreview from '@/features/playlist/PlaylistPreview';
+import SearchPreview from '@/features/blog/SearchPreview';
 import TapePreview from '@/features/blog/TapePreview';
 import TrackTitles from '@/features/blog/TrackTitles';
 import { METADATA_BASE } from '@/lib/constants';
@@ -58,6 +59,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     Footnote,
     PieChart,
     PlaylistPreview,
+    SearchPreview,
     TapePreview,
     TrackTitles,
     Bleed: (props: React.ComponentProps<'div'>) => (

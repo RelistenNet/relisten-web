@@ -5,14 +5,14 @@ date: '2026-12-26'
 authors:
   - Daniel Saewitz
   - Alec Gorge
-description: Introducing the Relisten blog, with some short history of Relisten's roots
+description: Introducing Relisten v7, including a wider catalogue, playlists, and a handful of other large updates
 tags:
   - announcement
 ---
 
-A few days from now marks the 14th year of Relisten. 14 years.
+As 2026 rounds the bend, we will soon be in the 14th year of Relisten.
 
-And though past releases have often been huge rewrites of our codebases – today we present a much _deeper_ release. Perhaps the biggest release in Relisten history.
+Though past releases have often been huge rewrites of our codebases, today we present a much _deeper_ release. Perhaps the biggest functionality update yet.
 
 Today we're launching:
 
@@ -21,18 +21,18 @@ Today we're launching:
 - [Mobile and Playback Upgrades](#mobile-and-playback)
 - [Normalization & Rich Data](#normalization-and-rich-data)
 - [Relisten Search](#relisten-search)
-- [Library, Accounts, and Sync](#library-accounts-and-sync)
+- [Library, Accounts, and Sync](#library-accounts-and-sync)<Footnote content="Sans enshittification" />
 - [Relisten Rewind 2026](#relisten-rewind-2026)
 
 With all of these new features, Relisten continues to be completely free, ad-free, and open source software run by two volunteers and a handful of contributors in our free time.
 
 ## Expanded Catalogue
 
-In the past year, the [Live Music Archive](https://en.wikipedia.org/wiki/Live_Music_Archive) has been hard at work expanding their database via ["Tapers Section"](https://archive.org/details/taperssection?tab=about) and the ["Aadam Jacobs Collection"](https://archive.org/details/aadamjacobs?tab=about). Integrating these into Relisten was possible, but not as trivial as one might think.
+For the past year, the [Live Music Archive](https://en.wikipedia.org/wiki/Live_Music_Archive) has been hard at work expanding and curating their database via ["Tapers Section"](https://archive.org/details/taperssection?tab=about) and the ["Aadam Jacobs Collection"](https://archive.org/details/aadamjacobs?tab=about). Integrating these into Relisten was possible, but not as trivial as one might think.
 
-Now, Relisten has full support for Tapers Section as well as the Aadam Jacobs Collection. Beginning today there are 4,723 _new_ artists available for streaming, bringing about 9,100 total artists who have shows on Relisten.
+Now, Relisten has full support for Tapers Section as well as the Aadam Jacobs Collection. We are making 4,723 _new_ artists available for streaming, bringing the total number of artists on Relisten to ~9,100.
 
-Tapers Section represents many of the bands that are taper friendly, but have historically not been accessible online. That means you can now stream:
+Tapers Section holds many of the bands that are taper friendly, but have historically not been accessible online. That means you can now stream:
 
 - [Jerry Garcia Band](/jerry-garcia-band)<Footnote content={<>Plus <a href="/legion-of-mary">Legion of Mary</a>, <a href="/old-and-in-the-way">Old and in the Way</a> and <a href="/merl-saunders-jerry-garcia">Merl Saunders & Jerry Garcia</a></>} />
 - [Allman Brothers Band](/allman-brothers-band)
@@ -42,18 +42,20 @@ Tapers Section represents many of the bands that are taper friendly, but have hi
 - [Wilco](/wilco)
 - [Pavement](/pavement)
 - [Pearl Jam](/pearl-jam)
+- [Trey](/trey-anastasio) and [Mike](/mike-gordon) and [Vida Blue](/vida-blue)
+- ... and more
 
-The Aadam Jacobs Collection is an archival masterpiece documenting the Chicago live music for the past three decades. It's worth reading the full story in the [Chicago Sun-Times](https://chicago.suntimes.com/2023/9/8/23863678/melomaniac-aadam-jacobs-chicago-concert-tapes-documentary-cuff-underground-film-festival).
+The Aadam Jacobs Collection is an archival masterpiece documenting the Chicago live music over the past four decades. It's worth reading the full story in the [Chicago Sun-Times](https://chicago.suntimes.com/2023/9/8/23863678/melomaniac-aadam-jacobs-chicago-concert-tapes-documentary-cuff-underground-film-festival).
 
-What you'll find is a [plethora of bands' shows](/collections/aadam-jacobs/artists) dating back to 1984. Enough music to get lost in for weeks and months. And an archival collection with few comparable counterparts. All now streamable directly from Relisten.
+What you'll find here is a [plethora of Chicago shows](/collections/aadam-jacobs/artists) dating back to 1984. Enough music to get lost in for weeks and months. And an archival collection with few comparable counterparts. All now streamable directly from Relisten.
 
 You can [browse the Aadam Jacobs Collection here](/collections/aadam-jacobs).
 
 ## Relisten Playlists
 
-In each of our self-directed journey's unpacking the history and music of our favorite bands, who among us hasn't spent countless hours digging through blog posts, forums, phish.net, youtube compilations, heady version, and other sites to discover jams and shows.
+Who among us hasn't spent countless hours digging through blog posts, forums, phish.net, YouTube compilations, Heady Version, and other sites to discover jams and shows?
 
-And though that process comes with its own delight, we wanted to unify that experience into a place where you can both build playlists, compilations, _and_ share your stories right along-side the music.
+And though that process comes with its own delight, we wanted to unify that experience into a place where you can build playlists, compilations, _and_ share your stories right along-side streaming the music.
 
 Perhaps it's [a guide to one of your favorite tours](/playlists/08d1bbd222e7b1afbca090e7409a2dfe), a breakdown of [your favorite jams](/playlists/7e86bc10ba36ef27286ee5f8806f0c7e), or some absurd analysis of every band's cover of St. Stephen.
 
@@ -66,23 +68,21 @@ import fall13 from './a-guide-to-fall-13.json';
   tracks={2}
 />
 
-Relisten playlists are more than just a flat collection of songs. You can link songs together so they keep segues accurate even when shuffling. You can build jam compilations trimmed down to your favorite segements and cross-fade them into each other. You can bring your own narrative, or provide them without comment. And you can build playlists across eras, shows, and even bands.
+Relisten playlists are more than just a flat collection of songs. You can build jam compilations trimmed down to your favorite segments and cross-fade them into each other. You can bring your own narrative, or provide them without comment. And you can build playlists across eras, shows, and even bands. Songs segued together (Help > Slip > Franklins) maintain their order even when shuffling.
 
 We can't wait to see what you make, and we hope this becomes just one additional way to make our favorite bands' jams and history accessible to all listeners, new and old alike.
 
-Please share with everyone your knowledge, history, and stories. [Create your own Relisten playlists, guides, and compilations here.](/playlists)
+Please share with everyone your knowledge, history, and stories. [Create your own Relisten playlists, guides, and compilations](/playlists).
 
 ## Mobile and Playback
 
-If you put a dozen Scarlet Begonia > Fire on the Mountains on a playlist and hit shuffle, presumably you still want to hear the Fire that went with each Scarlet.
+If you put a dozen "Scarlet > Fire"s on a playlist and hit shuffle, presumably you still want to hear each pairing together.
 
-Add the two tracks together on your phone and leave _Link back-to-back tracks_ on. The pairs shuffle, and the segues stay intact. I also use this feature to build long playlists with songs from many shows and group each show together. You can change the groupings at any time when editing the playlist.
+Add the two tracks together on your phone and leave _Link back-to-back tracks_ on. The pairs shuffle, and the segues stay intact.
 
-You can now play directly to Sonos from Relisten on your phone<Footnote content={<>You need to have a Relisten account so that you can link your Sonos account. This is only available on iOS and Android right now, but we hope to bring it to relisten.net soon.</>} />. Tap _Play On_ in the player, pick a room or group, and control the volume and queue right from your phone.<Footnote content={<>If you prefer to start in the Sonos app, you can now browse Relisten by song, venue and Top Shows there, too. However, playlists only work when starting playback from your phone.</>} />
+You can now play directly to Sonos from Relisten on your phone<Footnote content={<>Sonos accounts are linked to your new Relisten account. This is only available on iOS and Android right now, but we hope to bring it to relisten.net soon.</>} />. Tap _the speaker icon_ in the player and select your Sonos group of speakers.
 
-Sonos playback started from your phone will also respect your groupings while shuffling.
-
-And for those audience tapes where Phil's a little too prominent (if there is such a thing), we've added a parametric equalizer for local playback on iPhone and iPad.
+And for those audience tapes where the mix is heavy, we've added a parametric equalizer for local playback on iPhone and iPad.
 
 import MobileScreens from '@/features/blog/MobileScreens';
 
@@ -105,11 +105,13 @@ import MobileScreens from '@/features/blog/MobileScreens';
   ]}
 />
 
+Both web and mobile now come with an advanced queue too, so you're not limited to streaming one show at a time.
+
 ## Normalization & Rich Data
 
-Perhaps the biggest gap between "how Relisten should work" and "how it does work", comes down to one thing: uploaded tapes share no consistency. Some tracks are merged, "Scarlet Begonias > Fire on the Mountain", or labeled as aliases like just "Scarlet", and a littany of other quirks.
+Perhaps the biggest gap between "how Relisten should work" and "how it does work" comes down to one thing: uploaded tapes share no consistency. Some tracks are merged as one, e.g. "Scarlet Begonias > Fire on the Mountain", or labeled as aliases like just "Scarlet", and a litany of other quirks.
 
-So if you were to ask, how do I see "all of the Scarlet Begonias" - there wasn't really a great way to unify them. But through a lot of effort, we have cracked the code for >99% of tracks. Now you can explore the new ["Scarlet Begonias"](/artists/grateful-dead/songs/scarlet-begonias) detail page, where you can sort, filter, and break down all songs.
+So if you were to ask, how do I see "all of the Scarlet Begonias" - there wasn't really a great way to unify them. But through a lot of effort, we have cracked the code for >99% of tracks. Now you can explore the new ["Scarlet Begonias"](/artists/grateful-dead/songs/scarlet-begonias) detail page, where you can sort, filter, and playback every version.
 
 <TrackTitles
   titles={[
@@ -127,7 +129,7 @@ So if you were to ask, how do I see "all of the Scarlet Begonias" - there wasn't
   caption="96 unique titles across 333 shows"
 />
 
-It's not "perfect", so it's not worth treating this as an encyclopedic catalogue to the likes of Phish.net, but it is _pretty good_. And in doing so, it unlocks a dozen other features that you see unfurled throughout this blog post.
+And this works for every song across the most popular Relisten bands. It's not "perfect", so it's not worth treating this as an encyclopedic catalogue on par with the likes of Phish.net, but it is _pretty good_. And in doing so, it unlocks many of the features across this blog post.
 
 We now do the same for venues as well, giving us [global venue pages](/venues) across all artists, like: [Madison Square Garden](/venues/madison-square-garden) or [Deer Creek](/venues/deer-creek).
 
@@ -149,7 +151,7 @@ We now do the same for venues as well, giving us [global venue pages](/venues) a
 
 In fact, there are now detail pages for bands' [shows](/artists/grateful-dead), [songs](/artists/grateful-dead/songs), [playlists](/artists/grateful-dead), and more accessible through the second sub-nav at the top of your screen.
 
-On top of this work, we now parse out complex taper notes for much more detailed metadata of tapes. And will unlock future functionality, like giving tapers more due credit across their many recordings.
+On top of this work, we now parse out complex taper notes for much more detailed metadata of tapes. Which unlocks future functionality, like giving tapers more due credit across their many recordings.
 
 <TapePreview
   artistSlug="grateful-dead"
@@ -198,11 +200,15 @@ On top of this work, we now parse out complex taper notes for much more detailed
 
 ## Relisten Search
 
-You may not remember that Phish played Fukuoka, Japan on June 14, 2000. But you definitely remember the [japan twist](/search?q=japan+twist).
+Relisten now has proper search, including the thousands of bands that don't appear in the Artists tab.<Footnote content={<>Now that we support Tapers Section and the Aadam Jacobs Collection there are over 9,000 artists on Relisten—way too many to show on one list.</>} /> Try a song and a city, a venue or a date. We'll even search playlists and reviews.
 
-Relisten now has a proper search functionality that lets you search all of Relisten in one place, including the thousands of bands that don't appear in the Artists tab.<Footnote content={<>Now that we support Taper's Section and the Aadam Jacobs Collection there's over 9,000 artist on Relisten—way too many to show on one list.</>} /> Try a song and a city, a venue or a date. We'll even search playlists and reviews.
+Just tap the search bar in the header (or cmd+k). You can search for things like the ["Tahoe Tweezer"](/search?q=tahoe+tweezer) or the ["Cornell Dancing"](/search?q=cornell+dancing).
 
-If you think the results are bad or are missing something obvious, please email us at [team@relisten.net](mailto:team@relisten.net) or [join our Discord](https://discord.gg/mkmuRjk) to let us know what's missing.
+import tahoeTweezer from './tahoe-tweezer-search.json';
+
+<SearchPreview search={tahoeTweezer} />
+
+If you think the search results are weak or are missing something obvious, please [join our Discord](https://discord.gg/mkmuRjk) to let us know what can be improved.
 
 ### Show Finder
 
@@ -264,9 +270,9 @@ Under _Explore_ you can see what everyone else is listening to right now, or bro
 
 ## Library, Accounts, and Sync
 
-You can always listen, download shows and make playlists on your phone without an account. Over the years, syncing and accounts has been our top request from fans (along with playlists) and now they are finally available.
+Over the years we hesitated to add accounts to Relisten because _we do not want your data_. But, not having accounts prevented us from adding features like playlists and syncing. So we have introduced user accounts entirely optionally - you never have to log in and you won't have a degraded experience if you choose not to. Relisten will not be enshittified by these features.
 
-If you'd like to start a playlist on your phone and finish it on [relisten.net](/playlists), sign in with Apple or Google. You can also follow someone else's playlist or make a private copy to edit.
+If you'd like to start building a playlist on your phone and finish it on [relisten.net](/playlists), sign in with Apple or Google. You can also follow someone else's playlist or make a private copy to edit.
 
 Choose _Add to account_ when you sign in to bring along your existing favorites. Your favorites, playlists and listening history sync between your phone and tablet<Footnote content={<>relisten.net supports playlists but favorites and listening history are coming soon!</>} />. The recordings themselves stay where you downloaded them.
 
@@ -308,4 +314,8 @@ Just in time for the end of the year, you'll find _Relisten Rewind 2026_ under R
 
 ## Feedback
 
-Thanks for making it all the way to the end. We want to hear from you! Email us (Alec and Daniel) at [team@relisten.net](mailto:team@relisten.net) or [join our Discord](https://discord.gg/mkmuRjk) to let us know what you love and what's missing.
+Thanks for making it all the way to the end.
+
+Please email us (Alec and Daniel) at [team@relisten.net](mailto:team@relisten.net?subject=Relisten+v7+launch) or [join our Discord](https://discord.gg/mkmuRjk) with your feedback, or just to say hello. We'd love to hear from you!
+
+Most of these features have been swirling in our minds for a decade and a half, and we're thrilled to bring them to you. We had a blast building them out, and we hope you enjoy them too.
