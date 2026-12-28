@@ -42,3 +42,24 @@ for (const path of [
 ]) {
   assert.equal((await request(path)).status, 404, path);
 }
+
+async function artwork(path) {
+  const response = await request(path);
+  assert.equal(response.status, 200, path);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  return Buffer.from(await response.arrayBuffer());
+}
+
+const current = await artwork('/album-art/show_2k9ekv0xz08ez372yd9qfvrgvz.png');
+for (const path of [
+  '/album-art/grateful-dead/years/1971/1971-02-18/3876679/1000.png',
+  '/album-art/grateful-dead/years/1971/1971-02-18/1000.png',
+  '/album-art/grateful-dead/years/latest/1971-02-18/256.png?size=256',
+]) {
+  assert.ok(current.equals(await artwork(path)), path);
+  process.stdout.write(`${path} matches the current artwork\n`);
+}
+assert.equal(
+  (await request('/album-art/grateful-dead/years/1971/1971-02-30/1000.png')).status,
+  404
+);
