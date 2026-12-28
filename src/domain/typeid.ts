@@ -4,6 +4,7 @@
 // Relisten.Accounts.Contracts/Identifiers). Works in the browser and on the server.
 
 export type TypeIdPrefix =
+  | 'play'
   | 'playlist'
   | 'playlist_segment'
   | 'playlist_entry'

@@ -1,15 +1,12 @@
-import { showById } from '@/data/shows';
-import { isMissing } from '@/data/resource';
 /* oxlint-disable react/no-unknown-property */
 import 'server-only';
 
 import { getArtistDirectory } from '@/data/artists';
-import { resolveLegacyShow } from '@/data/legacy';
-import { ImageResponse } from 'takumi-js/response';
-import { albumArtSearchParams } from '@/lib/searchParams/albumArtSearchParams';
-import { getSegmentParams } from '@timber-js/app/server';
-import { SEGMENT_PATH } from './$segment';
+import { isMissing } from '@/data/resource';
+import type { ShowDetail } from '@/domain/types';
 import { SpacedText, loadCardFonts } from '@/lib/cardStyle';
+import { albumArtSearchParams } from '@/lib/searchParams/albumArtSearchParams';
+import { ImageResponse } from 'takumi-js/response';
 
 function parseDisplayDate(displayDate: string) {
   const months = [
@@ -39,24 +36,18 @@ function parseDisplayDate(displayDate: string) {
   return { month: '', day: '', year: displayDate };
 }
 
-export async function GET() {
-  const { showId: rawShowId } = getSegmentParams(SEGMENT_PATH);
-
-  const params = albumArtSearchParams.get();
+export async function albumArt(
+  showRequest: Promise<ShowDetail>,
+  params = albumArtSearchParams.parse({})
+) {
   const size = Number(params.size);
-  // Debug overlay is a layout aid; only honor it in development.
   const debug = params.debug && process.env.NODE_ENV === 'development';
-
-  // The id is already format-validated by app/schema.ts. Look up the show
-  // before loading fonts so unknown shows 404 without any font work.
-  const showId = rawShowId.startsWith('show_') ? rawShowId : await resolveLegacyShow(rawShowId);
-  if (!showId) return new Response('Not Found', { status: 404 });
 
   const [directory, show] = await Promise.all([
     getArtistDirectory(),
     // get, not orDeny: deny() in a route handler surfaces as a 500. Only a
     // missing show is a 404; an API failure stays an error.
-    showById.get(showId).catch((err) => {
+    showRequest.catch((err) => {
       if (isMissing(err)) return null;
       throw err;
     }),

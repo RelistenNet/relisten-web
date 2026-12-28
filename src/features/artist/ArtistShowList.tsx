@@ -1,7 +1,8 @@
+import { showFilterIds, showListParams } from '@/lib/searchParams/artistTableParams';
 import DataTable from '@/ui/table/DataTable';
 import { showFilters, showSearchText, showSorts } from '@/ui/shows/columns';
 import type { Column } from '@/ui/table/types';
-import { tableHref, tableSearchParams, toTableState, type TableParams } from '@/ui/table/params';
+import { tableHref, toTableState, type TableParams } from '@/ui/table/params';
 import { showStats } from '@/ui/shows/stats';
 import YearChart from '@/ui/base/YearChart';
 import { queryTable, type SortDir, type TableSpec } from '@/ui/table/query';
@@ -14,9 +15,6 @@ import type { ReactNode } from 'react';
 
 // An artist's list of shows as a table page: all of them, recently added, on a
 // date. Each page passes its rows, columns, and default order.
-
-const FILTER_IDS = ['year', 'sbd'] as const;
-const searchParams = tableSearchParams(FILTER_IDS);
 
 type Props = {
   artist: Artist;
@@ -49,7 +47,7 @@ export default async function ArtistShowList({
   pathname,
   extraParams,
 }: Props) {
-  const params: TableParams = { ...(await searchParams.get()), ...extraParams };
+  const params: TableParams = { ...(await showListParams.get()), ...extraParams };
   const spec: TableSpec<ShowRow> = {
     sorts: showSorts,
     defaultSort,
@@ -57,7 +55,7 @@ export default async function ArtistShowList({
     filters: [showFilters.year, showFilters.sbd],
     pageSize: 25,
   };
-  const result = queryTable(rows, spec, toTableState(params, FILTER_IDS));
+  const result = queryTable(rows, spec, toTableState(params, showFilterIds));
 
   return (
     <div className="detail-page flex flex-col gap-6">

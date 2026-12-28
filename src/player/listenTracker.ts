@@ -25,19 +25,26 @@ export function createListenTracker(now: () => number = () => performance.now() 
   let lastAt = 0;
   let wasPaused = true;
   let heard = 0;
+  let startedAt: number | undefined;
   let counted = false;
 
   return {
+    /** Wall-clock time of the first unpaused sample, even across pauses and seeks. */
+    get startedAt() {
+      return startedAt;
+    },
     progress(id: string, { currentTime, isPaused }: Progress): boolean {
       const at = now();
       if (id !== current) {
         current = id;
         heard = 0;
+        startedAt = undefined;
         counted = false;
         wasPaused = true;
       } else if (!isPaused && !wasPaused) {
         heard += Math.max(0, Math.min(currentTime - lastTime, at - lastAt));
       }
+      if (!isPaused) startedAt ??= Date.now();
       lastTime = currentTime;
       lastAt = at;
       wasPaused = isPaused;
