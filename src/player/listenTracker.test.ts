@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createListenTracker } from './listenTracker';
 
 /** A tracker on a fake clock, plus a helper that advances it and reports progress. */
@@ -37,6 +37,20 @@ describe('createListenTracker', () => {
     expect(step('a', 0, 0, true)).toBe(false);
     expect(step('a', 0.01, 120, true)).toBe(false);
     expect(step('a', 10, 120, true)).toBe(false);
+  });
+
+  it('dates a resumed play from its first unpaused sample and resets for the next track', () => {
+    using clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const tracker = createListenTracker();
+    tracker.progress('a', { currentTime: 120, isPaused: true });
+    clock.mockReturnValue(2000);
+    tracker.progress('a', { currentTime: 120, isPaused: false });
+    tracker.progress('a', { currentTime: 122, isPaused: true });
+    clock.mockReturnValue(9000);
+    tracker.progress('a', { currentTime: 122, isPaused: false });
+    expect(tracker.startedAt).toBe(2000);
+    tracker.progress('b', { currentTime: 0, isPaused: false });
+    expect(tracker.startedAt).toBe(9000);
   });
 
   it('does not count a seek as listening', () => {
