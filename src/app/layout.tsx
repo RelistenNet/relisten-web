@@ -6,6 +6,7 @@ import PrimaryArtists from '@/shell/PrimaryArtists';
 import PreviewIndicator from '@/shell/PreviewIndicator';
 import { getDeploymentEnvironment, metadataBase } from '@/lib/deployment/server';
 import { roboto } from '../fonts';
+import { sessionCookie } from '@/lib/session/sessionCookie';
 import { themeCookie } from '../lib/themeCookie';
 
 // https://github.com/node-fetch/node-fetch/issues/1624#issuecomment-1407717012
@@ -13,10 +14,10 @@ dns.setDefaultResultOrder('ipv4first');
 
 import '../styles/globals.css';
 
-// Rendered once per document, and again only when the theme cookie changes.
+// Rendered once per document, and again only when the theme or session changes.
 export const layoutOptions = {
   lifetime: 'document',
-  key: { cookies: [themeCookie] },
+  key: { cookies: [themeCookie, sessionCookie] },
 } satisfies LayoutOptions;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={roboto.className}
       data-theme={dataTheme}
+      data-relisten-session={sessionCookie.get() ? '1' : undefined}
       data-relisten-client-key={process.env.RELISTEN_BROWSER_CLIENT_KEY}
     >
       <head>

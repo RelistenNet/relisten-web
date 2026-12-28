@@ -141,7 +141,11 @@ if (isBrowser) {
         if (!item) return;
         watchStall(item, currentTime, isPaused);
         if (listens.progress(key, { currentTime, isPaused })) {
-          scrobblePlay(item.trackId, playlistCredit(queueOf(), key));
+          void scrobblePlay(item.trackId, playlistCredit(queueOf(), key), {
+            startedAt: listens.startedAt,
+            duration: item.duration,
+            entryId: item.entryId,
+          });
         }
         if (saving()) {
           storage?.savePosition({

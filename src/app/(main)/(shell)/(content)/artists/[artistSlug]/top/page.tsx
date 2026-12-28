@@ -1,17 +1,8 @@
-import { href } from '@timber-js/app/routes';
 import { getSegmentParams, redirect } from '@timber-js/app/server';
+import { destinations } from '@/features/artist/shortcuts';
 import { SEGMENT_PATH } from './$segment';
-import { tableSearchParams } from '@/ui/table/params';
 
-// Top shows are the overview's show table sorted by rating; keep old links working.
-export default function TopShowsRedirect() {
+export default function TopRedirect() {
   const { artistSlug } = getSegmentParams(SEGMENT_PATH);
-  redirect(
-    href(
-      '/artists/[artistSlug]',
-      { artistSlug },
-      tableSearchParams([]).buildSearchParams({ sort: '-rating' })
-    ),
-    { permanent: true }
-  );
+  redirect(destinations.top(artistSlug), { permanent: true });
 }

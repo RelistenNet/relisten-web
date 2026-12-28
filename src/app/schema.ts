@@ -30,8 +30,12 @@ export default defineSchema({
     '[tourSlug]': z.string().regex(SLUG),
     // Canonical venue slugs, or an imported venue's id (imported_venue_…).
     '[venueSlug]': z.string().regex(/^[a-z0-9_-]+$/i),
-    // A four-digit year: anything else (/gd/top, /gd/foobar) is a 404 here.
     '[year]': z.string().regex(/^\d{4}$/),
+    // Old artwork links used either a year or "latest". Only the display date
+    // identifies the show within the artist's catalog.
+    '[artYear]': z.string().regex(/^(?:\d{4}|latest)$/),
+    '[artSource]': z.string().regex(/^[a-z0-9_-]+$/i),
+    '[artSize]': z.string().regex(/^\d+$/),
     // A v4 show id, or a pre-v4 show uuid from social cards cached before v4.
     // guid() rather than uuid(): accepts any 8-4-4-4-12 hex without enforcing
     // RFC version/variant bits.

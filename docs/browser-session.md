@@ -9,8 +9,8 @@ Plain `pnpm dev` needs nothing extra. `/account` there always shows you signed o
 on the one local origin it accepts, `https://web.relisten.localhost:5173`, because
 its cookies are `__Host-` cookies (HTTPS, bound to one origin).
 
-Forwarded paths: `/auth/session/*`, `/api/user/v1/csrf`, `/v1/me`.
-Who forwards them:
+Browser sessions use `/auth/session/*`, `/api/user/v1/csrf` and `/v1/me`. The same
+proxies forward `/v1/history/plays:batch` to the User Service.
 
 - **Production:** Traefik, in front of relisten.net.
 - **PR previews:** the preview gateway.
@@ -59,6 +59,18 @@ trusts the mkcert CA.
 
 Locally the User Service listens on `https://accounts.relisten.localhost:5443`
 (account API) and `https://localhost:5443` (sign-in issuer).
+
+## Testing playback
+
+Before loading the player, intercept `.mp3` and `.flac` requests and both play endpoints,
+even in a signed-in test.
+
+- `POST /v1/history/plays:batch` records signed-in listening history and counts the play toward popularity.
+- `POST /api/v4/live/play` counts guest plays. An expired session also takes this path if the CSRF request returns 401.
+
+After five seconds of listening, expect one play. If the account upload loses its
+reply, expect one retry with the same request body and CSRF token. Neither attempt
+should send a guest play.
 
 ## Code map
 

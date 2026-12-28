@@ -112,6 +112,16 @@
             "comment": "Web-only; opens in Safari"
           },
           {
+            "/": "/auth/session",
+            "exclude": true,
+            "comment": "Keep web sign-in in the browser"
+          },
+          {
+            "/": "/auth/session/*",
+            "exclude": true,
+            "comment": "Keep web sign-in in the browser"
+          },
+          {
             "/": "*",
             "comment": "Matches all other routes"
           }

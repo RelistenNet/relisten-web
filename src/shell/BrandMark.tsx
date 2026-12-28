@@ -1,23 +1,17 @@
 import cn from '@/lib/cn';
 
-/**
- * The "Re" app icon (see lib/brandIcon.tsx), drawn in the page at a small size.
- * A 1px edge, the teal darkened, outlines it on either theme.
- */
+// The same mark as the browser icon, downsampled from relisten-mobile/assets/icon.png.
 export default function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
+    <img
+      src="/icon.png"
+      alt=""
+      width={24}
+      height={24}
       className={cn(
-        `
-          inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-relisten-600
-          pb-px text-[15px] leading-none font-bold tracking-[-0.25px] text-white
-          shadow-[inset_0_0_0_1px_rgb(0_0_0/0.18)]
-        `,
+        'size-6 shrink-0 rounded-[5px] outline-1 -outline-offset-1 outline-black/15',
         className
       )}
-    >
-      Re
-    </span>
+    />
   );
 }

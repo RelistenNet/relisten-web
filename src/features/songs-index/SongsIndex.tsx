@@ -1,8 +1,9 @@
+import { songListParams } from '@/lib/searchParams/artistTableParams';
 import { href } from '@timber-js/app/routes';
 import { findArtistBySlug, songs } from '@/data/artists';
 import DataTable from '@/ui/table/DataTable';
 import type { Column } from '@/ui/table/types';
-import { tableSearchParams, toTableState } from '@/ui/table/params';
+import { toTableState } from '@/ui/table/params';
 import { queryTable, type TableSpec } from '@/ui/table/query';
 import { numberFormat } from '@/lib/utils';
 import type { SongListItem } from '@/domain/types';
@@ -14,9 +15,6 @@ import { deny } from '@timber-js/app/server';
 import { artistIdForSlug } from '@/data/artists';
 
 // Every song an artist has played, from the cached song list.
-
-const FILTER_IDS = [] as const;
-const searchParams = tableSearchParams(FILTER_IDS);
 
 const spec: TableSpec<SongListItem> = {
   sorts: { name: (s) => s.name, shows: (s) => s.showCount },
@@ -30,11 +28,11 @@ export default async function SongsIndex({ artistSlug }: { artistSlug: string })
   const [artist, songs, params] = await Promise.all([
     findArtistBySlug(artistSlug),
     songsForArtist(artistSlug),
-    searchParams.get(),
+    songListParams.get(),
   ]);
   if (!artist) deny(404);
 
-  const result = queryTable(songs, spec, toTableState(params, FILTER_IDS));
+  const result = queryTable(songs, spec, toTableState(params, []));
   const songHref = (s: SongListItem) =>
     href('/artists/[artistSlug]/songs/[songSlug]', { artistSlug, songSlug: s.slug });
   const columns: Column<SongListItem>[] = [

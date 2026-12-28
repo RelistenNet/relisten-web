@@ -1,9 +1,10 @@
+import { venueFilterIds, venueListParams } from '@/lib/searchParams/artistTableParams';
 import { href } from '@timber-js/app/routes';
 import { artistIdForSlug, findArtistBySlug, venues } from '@/data/artists';
 import { allVenues } from '@/data/venues';
 import DataTable from '@/ui/table/DataTable';
 import type { Column } from '@/ui/table/types';
-import { tableSearchParams, toTableState } from '@/ui/table/params';
+import { toTableState } from '@/ui/table/params';
 import { queryTable, type TableSpec } from '@/ui/table/query';
 import { numberFormat } from '@/lib/utils';
 import type { VenueListItem } from '@/domain/types';
@@ -15,9 +16,6 @@ import { deny } from '@timber-js/app/server';
 
 // Venues as a table: every venue an artist played (/artists/phish/venues), or
 // every venue across all artists (/venues), each from its cached list.
-
-const FILTER_IDS = ['country'] as const;
-const searchParams = tableSearchParams(FILTER_IDS);
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const countryName = (code: string) => {
@@ -58,12 +56,12 @@ export default async function VenuesIndex({ artistSlug }: { artistSlug?: string 
   const [artist, list, params] = await Promise.all([
     artistSlug ? findArtistBySlug(artistSlug) : undefined,
     artistSlug ? venuesForArtist(artistSlug) : allVenues.get(),
-    searchParams.get(),
+    venueListParams.get(),
   ]);
   if (artistSlug && !artist) deny(404);
 
   const spec = artistSlug ? baseSpec : allVenuesSpec;
-  const result = queryTable(list, spec, toTableState(params, FILTER_IDS));
+  const result = queryTable(list, spec, toTableState(params, venueFilterIds));
   const venueHref = (v: VenueListItem) =>
     artistSlug
       ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug: v.slug })
