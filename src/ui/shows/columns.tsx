@@ -103,7 +103,6 @@ export const showColumns = {
           className="truncate text-text-muted"
           title={[r.artistName, r.venueName].filter(Boolean).join(' · ')}
         >
-          {/* A collection's search-only performers have no page to link to (RE-117). */}
           {r.artistSlug ? (
             <Link
               href={

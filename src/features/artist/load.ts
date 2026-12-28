@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
-import { artistIdForSlug, getArtistDirectory } from '@/data/artists';
+import { artistIdForSlug, artistsById } from '@/data/artists';
 import { artistOnDate, artistShows, recentlyAdded } from '@/data/shows';
 import type { ShowSummary } from '@/domain/types';
 import { showRows } from '@/ui/shows/rows';
@@ -10,8 +10,8 @@ import { showRows } from '@/ui/shows/rows';
 // table rows per request.
 
 const rows = async (shows: Promise<ShowSummary[]>) => {
-  const [list, directory] = await Promise.all([shows, getArtistDirectory()]);
-  return showRows(list, directory.byId);
+  const list = await shows;
+  return showRows(list, await artistsById(list.map((s) => s.artistId)));
 };
 
 /** Every show the artist played (the overview's table). */

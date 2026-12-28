@@ -1,5 +1,5 @@
 import BrowseColumn from '@/features/browse/BrowseColumn';
-import { loadArtists, loadShow, loadTrackPage } from '@/features/browse/load';
+import { loadArtist, loadShow, loadTrackPage } from '@/features/browse/load';
 import PlayerManager from '@/player/PlayerManager';
 import { proxyStreamUrl } from '@/player/proxyStreamUrl';
 import { createShowDate } from '@/lib/utils';
@@ -38,9 +38,7 @@ export default async function Page() {
 export const metadata = async () => {
   const { artistSlug, year, month, day, songSlug } = getSegmentParams(SEGMENT_PATH);
 
-  const artists = await loadArtists();
-
-  const name = artists?.find((a) => a.slug === artistSlug)?.name;
+  const name = (await loadArtist(artistSlug))?.name;
 
   if (!name || !year || !month || !day) return {};
 

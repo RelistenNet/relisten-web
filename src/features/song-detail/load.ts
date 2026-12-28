@@ -1,17 +1,14 @@
 import 'server-only';
 
 import { cache } from 'react';
-import { getArtistDirectory } from '@/data/artists';
+import { artistsById } from '@/data/artists';
 import { songDetail } from '@/data/songs';
 import { songRows } from '@/ui/shows/rows';
 
 /** A song's page: its details, and a table row per time it was played. */
 export const loadSong = cache(async (artistSlug: string, songSlug: string) => {
-  const [song, directory] = await Promise.all([
-    songDetail(artistSlug, songSlug),
-    getArtistDirectory(),
-  ]);
-  const rows = songRows(song, directory.byId);
+  const song = await songDetail(artistSlug, songSlug);
+  const rows = songRows(song, await artistsById(song.performances.map((p) => p.show.artistId)));
   return {
     ...song,
     /** Times played: one row each. */

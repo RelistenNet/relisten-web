@@ -4,8 +4,8 @@ import { findArtistBySlug } from '@/data/artists';
 import { BrowsingArtistProvider } from '@/shell/browsingArtistContext';
 import { SEGMENT_PATH } from './$segment';
 
-// The artist the URL names, for the nav: its row (archive artists included,
-// from the cached artist directory), or null where the URL names none or no
+// The artist the URL names, for the nav: its row (archive and search-only
+// artists included), or null where the URL names none or no
 // artist. Keyed on that param alone, so it renders again only when the artist
 // appears, changes or goes away, and then sends one row. The nav itself is
 // (shell)/layout.tsx, below, rendered once per document.

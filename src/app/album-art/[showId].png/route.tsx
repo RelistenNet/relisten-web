@@ -3,7 +3,7 @@ import { isMissing } from '@/data/resource';
 /* oxlint-disable react/no-unknown-property */
 import 'server-only';
 
-import { getArtistDirectory } from '@/data/artists';
+import { artistsById } from '@/data/artists';
 import { resolveLegacyShow } from '@/data/legacy';
 import { ImageResponse } from 'takumi-js/response';
 import { albumArtSearchParams } from '@/lib/searchParams/albumArtSearchParams';
@@ -52,22 +52,18 @@ export async function GET() {
   const showId = rawShowId.startsWith('show_') ? rawShowId : await resolveLegacyShow(rawShowId);
   if (!showId) return new Response('Not Found', { status: 404 });
 
-  const [directory, show] = await Promise.all([
-    getArtistDirectory(),
-    // get, not orDeny: deny() in a route handler surfaces as a 500. Only a
-    // missing show is a 404; an API failure stays an error.
-    showById.get(showId).catch((err) => {
-      if (isMissing(err)) return null;
-      throw err;
-    }),
-  ]);
+  // get, not orDeny: deny() in a route handler surfaces as a 500. Only a
+  // missing show is a 404; an API failure stays an error.
+  const show = await showById.get(showId).catch((err) => {
+    if (isMissing(err)) return null;
+    throw err;
+  });
 
   if (!show || !show.sources?.length) return new Response('Not Found', { status: 404 });
 
-  const fonts = await loadCardFonts();
+  const [fonts, artists] = await Promise.all([loadCardFonts(), artistsById([show.artistId])]);
 
-  const artist = show.artistId ? directory.byId.get(show.artistId) : undefined;
-  const artistName = artist?.name ?? 'Unknown Artist';
+  const artistName = artists.get(show.artistId)?.name ?? 'Unknown Artist';
   const { month, day, year } = parseDisplayDate(show.date || '');
 
   const s = (base: number) => Math.round((size / 1024) * base);

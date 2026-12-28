@@ -12,9 +12,9 @@ export default async function middleware(ctx: MiddlewareContext): Promise<Respon
   const { artistSlug } = ctx.segmentParams;
   if (typeof artistSlug !== 'string') return;
 
-  // Served from the cached artist directory (see artistDirectory.ts). The slug
-  // can name a collection instead (docs/collections.md), from its cached list;
-  // nothing below applies to one.
+  // From the cached artist directory, or a cached lookup for a slug it lacks (a
+  // search-only artist, a collection, a typo). The slug can name a collection
+  // instead (docs/collections.md), from its cached list; nothing below applies to one.
   const artist = await findArtistBySlug(artistSlug);
   if (!artist) {
     if ((await collections.get()).some((c) => c.slug === artistSlug)) return;

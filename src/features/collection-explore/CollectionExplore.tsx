@@ -1,6 +1,5 @@
 import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
-import { getArtistDirectory } from '@/data/artists';
 import {
   collectionArtists,
   collectionBySlug,
@@ -9,7 +8,7 @@ import {
 } from '@/data/collections';
 import { numberFormat } from '@/lib/utils';
 import cn from '@/lib/cn';
-import type { Artist, CollectionArtist } from '@/domain/types';
+import type { CollectionArtist } from '@/domain/types';
 import type { Column } from '@/ui/table/types';
 import { playShowColumn, queueShowColumn } from '@/player/showColumns';
 import PageHeader, { type StatItem } from '@/ui/base/PageHeader';
@@ -61,10 +60,9 @@ export default async function CollectionExplore({
   view: CollectionView;
 }) {
   const collection = await collectionBySlug.orDeny(collectionSlug);
-  const [years, performers, directory, params] = await Promise.all([
+  const [years, performers, params] = await Promise.all([
     collectionYears.get(collection.id),
     collectionArtists.get(collection.id),
-    getArtistDirectory(),
     searchParams.get(),
   ]);
   // Every show, as a venue's page has all of its: the chart and the filters
@@ -73,8 +71,7 @@ export default async function CollectionExplore({
   const rows = collectionShowRows(
     shows,
     collection.slug,
-    directory.byId,
-    new Map(performers.map((p) => [p.artistId, p.name]))
+    new Map(performers.map((p) => [p.artistId, p]))
   );
   const slugOf = new Map(
     performers.flatMap((p): [string, string][] => (p.slug ? [[p.artistId, p.slug]] : []))
@@ -151,7 +148,6 @@ export default async function CollectionExplore({
           switcher={<ViewSwitch collectionSlug={collectionSlug} view={view} />}
           collectionSlug={collectionSlug}
           performers={performers}
-          directory={directory.byId}
         />
       )}
 
@@ -237,21 +233,18 @@ async function CollectionArtistsTable({
   switcher,
   collectionSlug,
   performers,
-  directory,
 }: {
   /** The Shows / Artists tabs, beside its pager. */
   switcher: React.ReactNode;
   collectionSlug: string;
   performers: CollectionArtist[];
-  directory: ReadonlyMap<string, Artist>;
 }) {
   const params = await artistSearchParams.get();
-  // Each opens the collection's shows, filtered to that performer (search-only
-  // ones too: the filter needs no artist page).
+  // Each opens the collection's shows, filtered to that performer.
   const shows = href('/collections/[collectionSlug]', { collectionSlug });
   const rows: PerformerRow[] = performers.map((p) => ({
     artistId: p.artistId,
-    name: directory.get(p.artistId)?.name ?? p.name ?? 'Unknown artist',
+    name: p.name ?? 'Unknown artist',
     showCount: p.showCount,
     showsHref: p.slug ? tableHref(shows, {}, { artist: p.slug }) : undefined,
   }));

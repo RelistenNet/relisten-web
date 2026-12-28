@@ -60,7 +60,7 @@ export const loadCollectionShow = cache(
 export const loadBrowseSubject = cache(async (slug: string) => {
   const artist = await loadArtist(slug);
   if (artist) return { kind: 'artist' as const, artist };
-  // From the cached list, not by-slug: an unknown slug (a bot's) costs no API call.
+  // From the cached list, not by-slug: an unknown slug (a bot's) costs no request here.
   const collection = (await collections.get()).find((c) => c.slug === slug);
   return collection ? { kind: 'collection' as const, collection } : undefined;
 });

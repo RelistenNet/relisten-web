@@ -85,10 +85,9 @@ export type CollectionYear = {
   artistCount: number;
 };
 
-/** One of a collection's performers. Join `artistId` to the artist directory for its slug. */
+/** One of a collection's performers, search-only ones included. */
 export type CollectionArtist = {
   artistId: string;
-  /** Search-only performers' too, though their pages don't open yet (RE-117). */
   slug?: string;
   name?: string;
   showCount: number;

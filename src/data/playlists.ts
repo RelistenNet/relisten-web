@@ -21,7 +21,7 @@ import { oneLine } from '@/lib/guideMarkdown/plain';
 import { sanitizeGuide } from '@/lib/guideMarkdown/sanitize';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { toTrack } from './adapters';
-import { getArtistDirectory } from './artists';
+import { artistsById } from './artists';
 import { MINUTES } from './resource';
 import { publicUserServiceFetch, UserServiceError, userServiceFetch } from './session';
 import { toShowSummary } from './summaries';
@@ -221,16 +221,16 @@ const plays30d = (popularity: PlaylistPopularityWire | null | undefined) =>
 
 type ArtistNames = Map<string, { id: string; slug: string; name: string }>;
 
-/** Artists by id, named from the directory. An id it doesn't know (no slug) is left out. */
+/** Artists by id, named. An id the API doesn't know is left out. */
 const namedArtists = (ids: string[], byId: ArtistNames): PlaylistListArtist[] =>
   ids.flatMap((id) => {
     const a = byId.get(id);
     return a ? [{ id: a.id, slug: a.slug, name: a.name }] : [];
   });
 
-/** The artist directory's names by id, or none when it's down: rows render unnamed. */
-const artistNames = async (): Promise<ArtistNames> =>
-  (await getArtistDirectory().catch(() => null))?.byId ?? new Map();
+/** The artists' names by id, or none when the API is down: rows render unnamed. */
+const artistNames = (ids: string[]): Promise<ArtistNames> =>
+  artistsById(ids).catch((): ArtistNames => new Map());
 
 /**
  * The published playlists the listener follows, as listing rows by share code.
@@ -260,7 +260,7 @@ export const followedPlaylistRows = (followed: FollowedPlaylistHeadWire[]): Play
  * counts them.
  */
 export async function ownPlaylistRows(owned: PlaylistSummaryWire[]): Promise<PlaylistListRow[]> {
-  const byId = owned.some((p) => p.artist_ids?.length) ? await artistNames() : new Map();
+  const byId = await artistNames(owned.flatMap((p) => p.artist_ids ?? []));
   return owned.map((p) => {
     const isPublic = p.follower_count != null;
     return {
@@ -294,7 +294,7 @@ type PublicPlaylistPage = {
   nextCursor: string | null;
 };
 
-/** A page as cached: artists by id, named per request from the artist directory. */
+/** A page as cached: artists by id, named per request. */
 type CachedPage = {
   rows: (Omit<PlaylistListRow, 'artists'> & { artistIds: string[] })[];
   nextCursor: string | null;
@@ -359,7 +359,7 @@ export const getPublicPlaylistPage = requestCache(
       if (err instanceof UserServiceError && err.status === 422) return null;
       throw err;
     }
-    const byId = await artistNames();
+    const byId = await artistNames(page.rows.flatMap((r) => r.artistIds));
     return {
       rows: page.rows.map(({ artistIds, ...row }) => ({
         ...row,
