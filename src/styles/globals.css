@@ -331,13 +331,13 @@
   }
 }
 
-/* The nav bar's height, for what sticks below it. Below lg a playing
-   track's player takes a second 50px row (NavBar). */
+/* The nav bar's height, for what sticks below it. Below lg the player has a
+   second 50px row (NavBar). */
 :root {
   --nav-height: 50px;
 }
 @media (max-width: 1023px) {
-  :root:has(.navigation [data-player-active]) {
+  :root {
     --nav-height: 100px;
   }
 }

@@ -146,12 +146,10 @@ function PlayerInner() {
   return (
     <Flex
       key={activeTrack ? 'active' : 'empty'}
-      // Below lg the player has a row of its own (NavBar), sized by --nav-height.
-      data-player-active={activeTrack ? '' : undefined}
-      className={`relative content h-[50px] flex-1 ${
+      className={`relative content h-[50px] flex-1 max-lg:border-t max-lg:border-hairline ${
         activeTrack
-          ? 'animate-in duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in max-lg:border-t max-lg:border-hairline motion-reduce:animate-none'
-          : 'max-lg:hidden'
+          ? 'animate-in duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in motion-reduce:animate-none'
+          : ''
       }`}
     >
       {activeTrack && (
@@ -267,7 +265,7 @@ function PlayerInner() {
 }
 
 const Player = () => (
-  <Suspense fallback={<div className="lg:h-[50px]" />}>
+  <Suspense fallback={<div className="h-[50px] max-lg:border-t max-lg:border-hairline" />}>
     <PlayerInner />
   </Suspense>
 );

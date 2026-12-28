@@ -41,14 +41,15 @@ export default function NavBar() {
       />
       <div
         className="
-          navigation relative grid grid-cols-[auto_1fr_auto] grid-rows-[50px_auto]
+          navigation relative grid grid-cols-[auto_1fr_auto] grid-rows-[50px_50px]
           border-b border-b-hairline bg-surface-raised px-2 text-text-primary
           max-lg:sticky max-lg:top-0 max-lg:z-20
           lg:h-[50px] lg:grid-cols-[1fr_auto_1fr] lg:grid-rows-1 lg:px-4
         "
       >
         <MainNavHeader />
-        {/* Below lg, a row of its own under the nav, shown only while a track is loaded. */}
+        {/* Below lg, a row of its own under the nav. It's there without a track too, empty,
+            so the page doesn't move when the saved one loads. */}
         <div
           className="
             player overflow-hidden text-center
