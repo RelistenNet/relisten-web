@@ -1,18 +1,19 @@
-import { format, formatDistanceToNowStrict, isValid, parseISO } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
+import { completeShowDate } from '@/lib/showDate';
 import type { ShowRow } from './rows';
 
 // Summary numbers for a detail page header, from its full (unfiltered) rows.
-
-function completeShowDate(date: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const parsed = parseISO(date);
-  return isValid(parsed) ? parsed : null;
-}
 
 /** Format complete dates without timezone shifts; retain unknown components. */
 export const formatShowDate = (date: string) => {
   const parsed = completeShowDate(date);
   return parsed ? format(parsed, 'MMM d, yyyy') : date;
+};
+
+/** "Sat, Dec 18, 1993": a show header's title, with the weekday. */
+export const formatShowDateWithDay = (date: string) => {
+  const parsed = completeShowDate(date);
+  return parsed ? format(parsed, 'EEE, MMM d, yyyy') : date;
 };
 
 export const timeAgo = (date: string) => {

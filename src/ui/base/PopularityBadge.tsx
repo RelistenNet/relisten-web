@@ -18,8 +18,9 @@ export default function PopularityBadge({
   return (
     <Tooltip
       className={cn(
-        'flex items-center gap-1 text-xxs tracking-wide text-foreground-muted',
-        { ['justify-end']: align === 'right' },
+        // Only as wide as the icon and count: the whole box opens the tooltip.
+        'flex w-fit items-center gap-1 text-xxs tracking-wide text-foreground-muted',
+        { ['ml-auto']: align === 'right' },
         className
       )}
       align={align}

@@ -11,10 +11,11 @@ import Column from '@/ui/base/Column';
 import Row from '@/ui/base/Row';
 import RowHeader from '@/ui/base/RowHeader';
 import Tag from '@/ui/base/Tag';
-import { activeTape, sortSources, type SortableSource } from '@/lib/sortSources';
+import { activeTape, type TapeFields } from '@/lib/tapes';
 import { useAdminTools } from '@/hooks/useAdminTools';
 import { Link } from '@timber-js/app/client';
 import ShowHeader from './ShowHeader';
+import { recordingKind } from '@/lib/recordingNotes';
 
 const getSetTime = (set: SongsSet): string =>
   durationToHHMMSS(
@@ -38,7 +39,7 @@ export type Props = ShowDateProps & {
 };
 
 /** Web Audio load state of a track ('LOADED' means it can play gaplessly). */
-export type TrackLoadState = 'NONE' | 'LOADING' | 'LOADED' | 'ERROR';
+type TrackLoadState = 'NONE' | 'LOADING' | 'LOADED' | 'ERROR';
 
 /** What's playing, from the player (src/ui doesn't read the player itself). */
 export type PlayingTrack = {
@@ -56,7 +57,7 @@ interface SourceData<S> {
 }
 
 /** A column's tapes in display order, and the one `?source=` picks. Each column passes its own slimmed tapes. */
-export const useSourceData = <S extends SortableSource>({
+export const useSourceData = <S extends TapeFields>({
   year,
   month,
   day,
@@ -65,7 +66,8 @@ export const useSourceData = <S extends SortableSource>({
 }: ShowDateProps & { show?: { sources: S[] }; source: string }): SourceData<S> => {
   const displayDate = year && month && day ? [year, month, day].join('-') : undefined;
 
-  const sourcesData = sortSources(show?.sources ?? []);
+  // In the API's order, best first.
+  const sourcesData = show?.sources ?? [];
   const activeSourceObj = activeTape(sourcesData, source);
 
   return {
@@ -79,12 +81,24 @@ export const useSourceData = <S extends SortableSource>({
 const TrackList = ({
   playing,
   trackActions,
+  headerActions,
+  trackHrefFor,
+  showHrefFor,
   onPlayTrack,
   ...props
 }: Props & {
   playing?: PlayingTrack | null;
   /** Per-track controls beside the row (a "⋯" menu); src/ui doesn't know what they do. */
   trackActions?: (track: SongsTrack, source: SongsSource) => ReactNode;
+  /**
+   * The show's link (the heading, Share), in place of its show page: a
+   * collection's show is itself, as its performer may have no page.
+   */
+  showHrefFor?: (source: SongsSource) => string;
+  /** A track row's link, in place of its track page (a collection's show links back to itself). */
+  trackHrefFor?: (track: SongsTrack, source: SongsSource) => string;
+  /** The header's controls for the selected tape (play, queue, share its show page), likewise. */
+  headerActions?: (source: SongsSource, showPageHref: string | undefined) => ReactNode;
   /**
    * A plain click on a track. The row still links to the track's page; call
    * `event.preventDefault()` to stay on this one.
@@ -96,12 +110,26 @@ const TrackList = ({
   ) => void;
 }) => {
   const [{ source: sourceId }] = sourceSearchParamsLoader.useQueryStates();
-  const { activeSourceObj, displayDate } = useSourceData({ ...props, source: sourceId });
+  const { activeSourceObj, displayDate, sourcesData } = useSourceData({
+    ...props,
+    source: sourceId,
+  });
   // Both are full v4 ids (`source_…`, `track_…`).
   const isActiveSourcePlaying = !!playing && activeSourceObj?.id === playing.sourceId;
   const adminTools = useAdminTools();
   const { artistSlug, year, month, day } = props;
   const show = artistSlug && year && month && day ? { artistSlug, year, month, day } : null;
+  // The show's own page, on this tape. Embeds stay on the show.
+  const showPageHref =
+    activeSourceObj && showHrefFor
+      ? showHrefFor(activeSourceObj)
+      : activeSourceObj && artistSlug && displayDate && (props.trackRoute ?? 'site') === 'site'
+        ? href(
+            '/artists/[artistSlug]/shows/[showDate]',
+            { artistSlug, showDate: displayDate },
+            sourceQuery(activeSourceObj.id)
+          )
+        : undefined;
 
   return (
     <Column
@@ -109,16 +137,7 @@ const TrackList = ({
         activeSourceObj ? (
           <ShowHeading
             label={`${removeLeadingZero(props.month)}/${removeLeadingZero(props.day)}/${props.year?.slice(2)}`}
-            // The show's own page, on this tape. Embeds stay on the show.
-            href={
-              artistSlug && displayDate && (props.trackRoute ?? 'site') === 'site'
-                ? href(
-                    '/artists/[artistSlug]/shows/[showDate]',
-                    { artistSlug, showDate: displayDate },
-                    sourceQuery(activeSourceObj.id)
-                  )
-                : undefined
-            }
+            href={showPageHref}
           />
         ) : (
           'Songs'
@@ -129,8 +148,30 @@ const TrackList = ({
         <ShowHeader
           show={props.show}
           artistSlug={artistSlug}
-          duration={activeSourceObj.duration}
+          tape={activeSourceObj}
+          tapeNumber={sourcesData.indexOf(activeSourceObj) + 1}
+          tapeCount={sourcesData.length}
           linkVenue={(props.trackRoute ?? 'site') === 'site'}
+          actions={headerActions?.(activeSourceObj, showPageHref)}
+          // A collection's show has no page stacking its tapes; there, plain text below lg.
+          sourcesHref={showPageHref && !showHrefFor ? `${showPageHref}#sources` : undefined}
+          venueForAllArtists={!!showHrefFor}
+          tapes={
+            showHrefFor
+              ? sourcesData.map((source) => ({
+                  href: showHrefFor(source),
+                  // "SBD · Charlie Miller · 2:45:39", as the tape strip reads.
+                  label: [
+                    recordingKind(source.recordingType, source) ?? '?',
+                    source.taper || source.transferrer,
+                    source.duration ? durationToHHMMSS(source.duration) : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                  current: source.id === activeSourceObj.id,
+                }))
+              : undefined
+          }
         />
       )}
       {activeSourceObj &&
@@ -170,13 +211,15 @@ const TrackList = ({
                     <Row
                       key={track.id}
                       href={
-                        show && track.slug
-                          ? trackHref(
-                              props.trackRoute ?? 'site',
-                              { ...show, songSlug: track.slug },
-                              sourceQuery(activeSourceObj.id)
-                            )
-                          : undefined
+                        trackHrefFor
+                          ? trackHrefFor(track, activeSourceObj)
+                          : show && track.slug
+                            ? trackHref(
+                                props.trackRoute ?? 'site',
+                                { ...show, songSlug: track.slug },
+                                sourceQuery(activeSourceObj.id)
+                              )
+                            : undefined
                       }
                       active={trackIsActive}
                       onActivate={

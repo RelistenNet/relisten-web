@@ -1,5 +1,5 @@
 import BrowseColumn from '@/features/browse/BrowseColumn';
-import { loadArtist } from '@/features/browse/load';
+import { loadBrowseSubject } from '@/features/browse/load';
 import { getSegmentParams } from '@timber-js/app/server';
 import { SEGMENT_PATH } from './$segment';
 
@@ -18,6 +18,7 @@ export default function YearPage() {
 export const metadata = async () => {
   const { artistSlug, year } = getSegmentParams(SEGMENT_PATH);
   if (!artistSlug || !year) return {};
-  const artist = await loadArtist(artistSlug);
-  return artist?.name ? { title: [year, artist.name].join(' | ') } : {};
+  const subject = await loadBrowseSubject(artistSlug);
+  const name = subject?.kind === 'artist' ? subject.artist.name : subject?.collection.name;
+  return name ? { title: [year, name].join(' | ') } : {};
 };

@@ -5,6 +5,7 @@
  * OpenAPI spec version: v4
  */
 import type { VenueKind } from './venueKind';
+import type { VenueNamePeriodResource } from './venueNamePeriodResource';
 import type { VenueNameResource } from './venueNameResource';
 import type { VenueResourceCoordinatePrecision } from './venueResourceCoordinatePrecision';
 
@@ -36,4 +37,6 @@ export interface VenueResource {
   coordinate_precision: VenueResourceCoordinatePrecision;
   /** @nullable */
   names: VenueNameResource[] | null;
+  /** @nullable */
+  name_periods: VenueNamePeriodResource[] | null;
 }

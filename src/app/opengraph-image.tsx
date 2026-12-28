@@ -27,7 +27,7 @@ export default async function OGImage() {
           Relisten
         </div>
         <div tw="text-center text-balance" style={{ color: C.label, fontSize: 32 }}>
-          Free streaming of over 4,000 bands' recorded concerts for web, mobile, and sonos
+          Free streaming of over 4,000 bands&apos; recorded concerts for web, mobile, and sonos
         </div>
       </div>
 

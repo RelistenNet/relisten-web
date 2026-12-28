@@ -1,6 +1,9 @@
 import BrowseColumn from '@/features/browse/BrowseColumn';
-import { loadArtists, loadShow } from '@/features/browse/load';
-import { METADATA_BASE } from '@/lib/constants';
+import { loadBrowseSubject, loadCollectionShow, loadShow } from '@/features/browse/load';
+import {
+  collectionShowSearchParams,
+  fromShowParam,
+} from '@/lib/searchParams/collectionShowSearchParam';
 import { createShowDate } from '@/lib/utils';
 import { getSegmentParams } from '@timber-js/app/server';
 import { SEGMENT_PATH } from './$segment';
@@ -16,12 +19,18 @@ export const metadata = async () => {
   const day = params?.day as string | undefined;
   if (!artistSlug || !year || !month || !day) return {};
 
-  const artists = await loadArtists();
-  const name = artists?.find((a) => a.slug === artistSlug)?.name;
-
-  if (!name) return {};
-
-  const show = await loadShow(artistSlug, [year, month, day].join('-'));
+  const subject = await loadBrowseSubject(artistSlug);
+  if (!subject) return {};
+  const date = createShowDate(year, month, day);
+  // A collection's show is its performer's: "1990-03-01 | Jerry Garcia Band | Relisten".
+  const { show, name } =
+    subject.kind === 'collection'
+      ? await loadCollectionShow(
+          artistSlug,
+          date,
+          fromShowParam((await collectionShowSearchParams.get()).show)
+        ).then(({ show, performer }) => ({ show, name: performer.name }))
+      : { show: await loadShow(artistSlug, date), name: subject.artist.name };
 
   return {
     title: [createShowDate(year, month, day), name].join(' | '),
@@ -30,7 +39,7 @@ export const metadata = async () => {
       images: show?.id
         ? [
             {
-              url: `${METADATA_BASE.origin}/album-art/${show.id}.png`,
+              url: `/album-art/${show.id}.png`,
               width: 550,
               height: 550,
             },

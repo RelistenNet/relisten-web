@@ -15,6 +15,7 @@ const tagVariants = cva(
         warning: 'bg-amber-100 text-amber-700',
         info: 'bg-relisten-100 text-relisten-800',
         error: 'bg-red-100 text-red-700',
+        neutral: 'bg-foreground/10 text-foreground',
       },
     },
     defaultVariants: {

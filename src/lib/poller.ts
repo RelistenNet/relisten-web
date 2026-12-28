@@ -28,7 +28,7 @@ export type PollerOptions = {
   onError?: (err: unknown) => void;
 };
 
-export type Poller = {
+type Poller = {
   /** Start or continue: calls now if stale, otherwise waits out the rest of the interval. */
   resume: () => void;
   /** Stop scheduling and cancel the call in flight. `resume()` picks back up. */

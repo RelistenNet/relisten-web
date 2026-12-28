@@ -1,4 +1,4 @@
-export interface PieDatum {
+interface PieDatum {
   label: string;
   value: number;
   /** Optional hours played (full track length per play), shown in the tooltip. */

@@ -1,5 +1,3 @@
-'use client';
-
 import { href } from '@timber-js/app/routes';
 import type { Source } from '@/domain/types';
 import TapesColumn from '@/ui/shows/TapesColumn';
@@ -23,6 +21,7 @@ export default function SourcesColumn({
 
   return (
     <TapesColumn
+      variant="panel"
       artistSlug={artistSlug}
       year={year}
       month={month}

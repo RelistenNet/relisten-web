@@ -31,7 +31,8 @@ export default function ArtistScopeSelect({ venueSlug, artistSlug, artists }: Pr
         text-text-primary sm:text-sm
       "
     >
-      <option value="">All artists ({artists.reduce((n, a) => n + a.count, 0)})</option>
+      {/* How many artists; each artist's own option counts its shows here. */}
+      <option value="">All artists ({artists.length})</option>
       {artists.map((a) => (
         <option key={a.slug} value={a.slug}>
           {a.name} ({a.count})

@@ -35,7 +35,7 @@ The playing track is never deactivated by an edit, unless the edit removes it.
 ### Public API (additive; shipped in 5.0.0-alpha.0)
 
 ```ts
-type Entry = { key: string; url: string; metadata?: TrackMetadata; skipHEAD?: boolean };
+type Entry = { key: string; url: string; metadata?: TrackMetadata };
 
 queue.setEntries(entries, { startKey?, startTime?, play? })
   // Replaces the list, reconciling by key, without destroying the audio graph.

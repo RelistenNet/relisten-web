@@ -82,7 +82,16 @@ Locally the User Service listens on `https://accounts.relisten.localhost:5443`
   `RELISTEN_USER_SERVICE_URL` to their in-cluster gateway route, which supplies
   the preview's origin. `RELISTEN_WEB_ORIGIN` and `RELISTEN_AUTH_ORIGIN` override
   the others.
-- `src/lib/searchParams/sessionSearchParams.ts`: builds the `return_to` query.
-  Sign-in is just a link to `/auth/session/start?return_to=…`, with no client JS.
+- `src/lib/searchParams/sessionSearchParams.ts`: builds the sign-in URLs. Every
+  Sign In links to `/account?return_to=…` (`signInHref`), the sign-in page, where
+  the visitor chooses Apple or Google. Only its buttons link to
+  `/auth/session/start?return_to=…&provider=apple|google` (`providerSignInHref`).
+  They are plain links that work without JS. With JS, a click records the
+  provider in localStorage (`src/features/account/lastSignInProvider.ts`) so the
+  page can mark it "Last Used": Apple and Google sign-ins are separate accounts,
+  and the web never learns which provider a session came from.
+- Switch Account: the User Service ends the session and returns to
+  `/account?return_to=/account&select_account=true`, so the visitor chooses a
+  provider again. `select_account` goes through to Google's account chooser.
 - `src/domain/account.ts`: the parts of `Relisten.Accounts.Contracts` (RelistenApi)
   that the web reads, mirrored by hand.

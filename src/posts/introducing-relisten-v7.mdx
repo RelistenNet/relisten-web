@@ -1,0 +1,321 @@
+---
+title: Introducing Relisten v7
+subtitle: expanded catalogue, playlists, and more
+date: '2026-12-26'
+authors:
+  - Daniel Saewitz
+  - Alec Gorge
+description: Introducing Relisten v7, including a wider catalogue, playlists, and a handful of other large updates
+tags:
+  - announcement
+---
+
+As 2026 rounds the bend, we will soon be in the 14th year of Relisten.
+
+Though past releases have often been huge rewrites of our codebases, today we present a much _deeper_ release. Perhaps the biggest functionality update yet.
+
+Today we're launching:
+
+- [An Expanded Catalogue](#expanded-catalogue)
+- [Relisten Playlists](#relisten-playlists)
+- [Mobile and Playback Upgrades](#mobile-and-playback)
+- [Normalization & Rich Data](#normalization-and-rich-data)
+- [Relisten Search](#relisten-search)
+- [Library, Accounts, and Sync](#library-accounts-and-sync)<Footnote content="Sans enshittification" />
+- [Relisten Rewind 2026](#relisten-rewind-2026)
+
+With all of these new features, Relisten continues to be completely free, ad-free, and open source software run by two volunteers and a handful of contributors in our free time.
+
+## Expanded Catalogue
+
+For the past year, the [Live Music Archive](https://en.wikipedia.org/wiki/Live_Music_Archive) has been hard at work expanding and curating their database via ["Tapers Section"](https://archive.org/details/taperssection?tab=about) and the ["Aadam Jacobs Collection"](https://archive.org/details/aadamjacobs?tab=about). Integrating these into Relisten was possible, but not as trivial as one might think.
+
+Now, Relisten has full support for Tapers Section as well as the Aadam Jacobs Collection. We are making 4,723 _new_ artists available for streaming, bringing the total number of artists on Relisten to ~9,100.
+
+Tapers Section holds many of the bands that are taper friendly, but have historically not been accessible online. That means you can now stream:
+
+- [Jerry Garcia Band](/jerry-garcia-band)<Footnote content={<>Plus <a href="/legion-of-mary">Legion of Mary</a>, <a href="/old-and-in-the-way">Old and in the Way</a> and <a href="/merl-saunders-jerry-garcia">Merl Saunders & Jerry Garcia</a></>} />
+- [Allman Brothers Band](/allman-brothers-band)
+- [Medeski Martin & Wood](/medeski-martin-wood)
+- [Gov't Mule](/govt-mule)
+- [Dave Matthews Band](/dave-matthews-band)
+- [Wilco](/wilco)
+- [Pavement](/pavement)
+- [Pearl Jam](/pearl-jam)
+- [Trey](/trey-anastasio) and [Mike](/mike-gordon) and [Vida Blue](/vida-blue)
+- ... and more
+
+The Aadam Jacobs Collection is an archival masterpiece documenting the Chicago live music over the past four decades. It's worth reading the full story in the [Chicago Sun-Times](https://chicago.suntimes.com/2023/9/8/23863678/melomaniac-aadam-jacobs-chicago-concert-tapes-documentary-cuff-underground-film-festival).
+
+What you'll find here is a [plethora of Chicago shows](/collections/aadam-jacobs/artists) dating back to 1984. Enough music to get lost in for weeks and months. And an archival collection with few comparable counterparts. All now streamable directly from Relisten.
+
+You can [browse the Aadam Jacobs Collection here](/collections/aadam-jacobs).
+
+## Relisten Playlists
+
+Who among us hasn't spent countless hours digging through blog posts, forums, phish.net, YouTube compilations, Heady Version, and other sites to discover jams and shows?
+
+And though that process comes with its own delight, we wanted to unify that experience into a place where you can build playlists, compilations, _and_ share your stories right along-side streaming the music.
+
+Perhaps it's [a guide to one of your favorite tours](/playlists/08d1bbd222e7b1afbca090e7409a2dfe), a breakdown of [your favorite jams](/playlists/7e86bc10ba36ef27286ee5f8806f0c7e), or some absurd analysis of every band's cover of St. Stephen.
+
+import fall13 from './a-guide-to-fall-13.json';
+
+<PlaylistPreview
+  playlist="08d1bbd222e7b1afbca090e7409a2dfe"
+  author="switz"
+  view={fall13}
+  tracks={2}
+/>
+
+Relisten playlists are more than just a flat collection of songs. You can build jam compilations trimmed down to your favorite segments and cross-fade them into each other. You can bring your own narrative, or provide them without comment. And you can build playlists across eras, shows, and even bands. Songs segued together (Help > Slip > Franklins) maintain their order even when shuffling.
+
+We can't wait to see what you make, and we hope this becomes just one additional way to make our favorite bands' jams and history accessible to all listeners, new and old alike.
+
+Please share with everyone your knowledge, history, and stories. [Create your own Relisten playlists, guides, and compilations](/playlists).
+
+## Mobile and Playback
+
+If you put a dozen "Scarlet > Fire"s on a playlist and hit shuffle, presumably you still want to hear each pairing together.
+
+Add the two tracks together on your phone and leave _Link back-to-back tracks_ on. The pairs shuffle, and the segues stay intact.
+
+You can now play directly to Sonos from Relisten on your phone<Footnote content={<>Sonos accounts are linked to your new Relisten account. This is only available on iOS and Android right now, but we hope to bring it to relisten.net soon.</>} />. Tap _the speaker icon_ in the player and select your Sonos group of speakers.
+
+And for those audience tapes where the mix is heavy, we've added a parametric equalizer for local playback on iPhone and iPad.
+
+import MobileScreens from '@/features/blog/MobileScreens';
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/sonos.png',
+      width: 1320,
+      height: 2868,
+      alt: 'Playing Scarlet Begonias on the Living Room Sonos speaker.',
+      caption: 'Play Scarlet Begonias on the living room Sonos.',
+    },
+    {
+      src: '/blog/v7/equalizer.png',
+      width: 1206,
+      height: 2622,
+      alt: 'The Tame Boom equalizer preset lowers the bass frequencies.',
+      caption: 'Try Tame Boom on a bass-heavy tape, or Volume Gain on a quiet one.',
+    },
+  ]}
+/>
+
+Both web and mobile now come with an advanced queue too, so you're not limited to streaming one show at a time.
+
+## Normalization & Rich Data
+
+Perhaps the biggest gap between "how Relisten should work" and "how it does work" comes down to one thing: uploaded tapes share no consistency. Some tracks are merged as one, e.g. "Scarlet Begonias > Fire on the Mountain", or labeled as aliases like just "Scarlet", and a litany of other quirks.
+
+So if you were to ask, how do I see "all of the Scarlet Begonias" - there wasn't really a great way to unify them. But through a lot of effort, we have cracked the code for >99% of tracks. Now you can explore the new ["Scarlet Begonias"](/artists/grateful-dead/songs/scarlet-begonias) detail page, where you can sort, filter, and playback every version.
+
+<TrackTitles
+  titles={[
+    ['Scarlet Begonias >', 1487],
+    ['scarlet begonias>', 14],
+    ['Scarclet Begonias', 4],
+    ['12 Scarlet Beginias', 2],
+    ['Sc/arlet Begonias >', 2],
+    ['Scarlett Begoinias >', 1],
+    ['gd84-04-13s2t01 Scarlet Fire', 1],
+  ]}
+  more="+ 89 other quirks"
+  song="Scarlet Begonias"
+  href="/artists/grateful-dead/songs/scarlet-begonias"
+  caption="96 unique titles across 333 shows"
+/>
+
+And this works for every song across the most popular Relisten bands. It's not "perfect", so it's not worth treating this as an encyclopedic catalogue on par with the likes of Phish.net, but it is _pretty good_. And in doing so, it unlocks many of the features across this blog post.
+
+We now do the same for venues as well, giving us [global venue pages](/venues) across all artists, like: [Madison Square Garden](/venues/madison-square-garden) or [Deer Creek](/venues/deer-creek).
+
+<TrackTitles
+  titles={[
+    ['Deer Creek', 36],
+    ['Deer Creek Music Center', 17],
+    ['Verizon Wireless Music Center', 3],
+    ['Deer Creek Amphitheater', 2],
+    ['Ruoff Home Mortgage Music Center', 2],
+    ['Ruoff Music Center', 1],
+    ['ruoff music center', 1],
+    ['Deer Creek (Ruoff Music Center) Noblesville, IN', 1],
+  ]}
+  song="Ruoff Music Center"
+  href="/venues/deer-creek"
+  caption="8 names across 63 shows since 1989"
+/>
+
+In fact, there are now detail pages for bands' [shows](/artists/grateful-dead), [songs](/artists/grateful-dead/songs), [playlists](/artists/grateful-dead), and more accessible through the second sub-nav at the top of your screen.
+
+On top of this work, we now parse out complex taper notes for much more detailed metadata of tapes. Which unlocks future functionality, like giving tapers more due credit across their many recordings.
+
+<TapePreview
+  artistSlug="grateful-dead"
+  showDate="1984-05-08"
+  title="Grateful Dead, May 8, 1984"
+  venue="Silva Hall, Hult Center · Eugene, OR"
+  source={{
+    id: 'source_41mbmhxm0xe9623ssabm2m6hft',
+    isSoundboard: false,
+    isRemaster: false,
+    duration: 10111,
+    avgRating: 10,
+    avgRatingWeighted: 6.114068508148193,
+    numRatings: null,
+    numReviews: 2,
+    upstreamIdentifier: 'gd1984-05-08.134627.mtx.seamons.ht109.flac16',
+    taper: 'Andrew F.',
+    transferrer: 'Hunter Seamons',
+    source:
+      'Matrix by Hunter Seamons using Final Cut Pro (FLAC > AIFF > Final Cut > Soundtrack > AIFF CD tracking via Audacity > FLAC16 via xACT w/meta-tagging)',
+    lineage: 'CD -> Samplitude Professional v10.1 -> FLAC',
+    taperNotes:
+      'Notes:\n\nSomething happened with the SBD tape, beginning with Terrapin Station, where the speed fluctuated much more heavily and frequently, making the project about three times as difficult and requiring much smaller increments to work with. Also, the weird "mid-80\'s" static in the mix during the second set affected the speed/position slightly at times. I had not worked on a matrix as difficult as this since 9/9/72 (Vol. 64). All this being the case, the second half of the matrix is not quite as stable as the first half, but still pretty good overall. \n\nSoundtrack Pro was used to remove several digital anomalies.',
+    recordingType: 'Matrix',
+    recording: {
+      equipment: 'Sony ECM-939LT stereo mic > Marantz PMD-340 cassette deck.',
+      micPosition: 'Mic on 7-foot tent pole, center seat of 30th row (rear orchestra).',
+      mix: 'Matrix',
+      issues: [
+        {
+          kind: 'defect',
+          description:
+            'the weird "mid-80\'s" static in the mix during the second set affected the speed/position slightly at times',
+        },
+      ],
+    },
+    links: [
+      {
+        url: 'https://archive.org/details/gd1984-05-08.134627.mtx.seamons.ht109.flac16',
+        provider: 'archive.org',
+        forSource: true,
+      },
+    ],
+  }}
+/>
+
+## Relisten Search
+
+Relisten now has proper search, including the thousands of bands that don't appear in the Artists tab.<Footnote content={<>Now that we support Tapers Section and the Aadam Jacobs Collection there are over 9,000 artists on Relisten—way too many to show on one list.</>} /> Try a song and a city, a venue or a date. We'll even search playlists and reviews.
+
+Just tap the search bar in the header (or cmd+k). You can search for things like the ["Tahoe Tweezer"](/search?q=tahoe+tweezer) or the ["Cornell Dancing"](/search?q=cornell+dancing).
+
+import tahoeTweezer from './tahoe-tweezer-search.json';
+
+<SearchPreview search={tahoeTweezer} />
+
+If you think the search results are weak or are missing something obvious, please [join our Discord](https://discord.gg/mkmuRjk) to let us know what can be improved.
+
+### Show Finder
+
+Thanks to the extensive [normalization](#normalization-and-rich-data) that Relisten does, Relisten now lets you find shows with just about any combination of tracks:
+
+- Include songs
+  - Specific sets
+  - Minimum and maximum duration
+  - Times played in the show
+  - Opener/closer
+  - Segues from and segues to
+- Exclude specific songs
+- Only shows with soundboard recordings
+- Any songs exceeding a certain length
+- Year filters
+- Specific venues or locations
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/tweezer-show-filters.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Show filters with Long jams set to two songs of at least 16 minutes each, starting in 1991. 30 shows match.',
+      caption: 'Now add another song of at least 16 minutes that night.',
+    },
+    {
+      src: '/blog/v7/tweezer-song-filters.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Song filters for Tweezer with Set 2 selected and a 20-minute minimum.',
+      caption: 'A second set Tweezer of at least 20 minutes.',
+    },
+  ]}
+/>
+
+Want every second set Tweezer that went at least 20 minutes? On your phone, open Phish > Show Finder. Include Tweezer, pick Set 2 and set a 20-minute minimum. Sort by length, tap _Select tracks_ and make yourself a very, very long playlist.
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/tweezer-search.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Show Finder results for Tweezer, Set 2, 20+ minutes, sorted longest first.',
+      caption: '51 shows. Mud Island tops the list at 50:17.',
+    },
+    {
+      src: '/blog/v7/tweezer-playlist.png',
+      width: 1206,
+      height: 2622,
+      alt: 'Three versions of Tweezer selected in Show Finder with Add 3 to Playlist ready.',
+      caption: 'Memphis, Bozeman and Berkeley. Two hours and 18 minutes of Tweezer.',
+    },
+  ]}
+/>
+
+Under _Explore_ you can see what everyone else is listening to right now, or browse _Deep Cuts_ for rarely played shows getting another listen.
+
+## Library, Accounts, and Sync
+
+Over the years we hesitated to add accounts to Relisten because _we do not want your data_. But, not having accounts prevented us from adding features like playlists and syncing. So we have introduced user accounts entirely optionally - you never have to log in and you won't have a degraded experience if you choose not to. Relisten will not be enshittified by these features.
+
+If you'd like to start building a playlist on your phone and finish it on [relisten.net](/playlists), sign in with Apple or Google. You can also follow someone else's playlist or make a private copy to edit.
+
+Choose _Add to account_ when you sign in to bring along your existing favorites. Your favorites, playlists and listening history sync between your phone and tablet<Footnote content={<>relisten.net supports playlists but favorites and listening history are coming soon!</>} />. The recordings themselves stay where you downloaded them.
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/offline.png',
+      width: 2752,
+      height: 2064,
+      alt: 'Phish in Denver, November 17, 1997, playing in airplane mode on an iPad.',
+      caption:
+        'On iPad you can keep your library on the left and the player on the right while you browse.',
+    },
+  ]}
+/>
+
+## Relisten Rewind 2026
+
+Just in time for the end of the year, you'll find _Relisten Rewind 2026_ under Recent Listening in My Library on iOS and Android. Once you've listened to parts of 20 different shows this year, you can share your year in music, one card at a time.<Footnote content={<>Make sure <em>Track Listening History</em> is on in Settings.</>} />
+
+<MobileScreens
+  screens={[
+    {
+      src: '/blog/v7/rewind-2026-on-this-day.png',
+      width: 1080,
+      height: 1920,
+      alt: 'On This Day highlights eight shows played on their anniversaries, including the Grateful Dead at Pauley Pavilion 53 years to the day.',
+      caption: 'Anniversary shows: one of the 11 screens in Relisten Rewind.',
+    },
+    {
+      src: '/blog/v7/rewind-2026.png',
+      width: 1080,
+      height: 1920,
+      alt: 'Relisten Rewind 2026 summary for 58 shows, 404 tracks, 63 hours and 7 artists. The Grateful Dead topped the artist list and Phish’s Llama was the most played song.',
+      caption: 'A sample Relisten Rewind 2026.',
+    },
+  ]}
+/>
+
+## Feedback
+
+Thanks for making it all the way to the end.
+
+Please email us (Alec and Daniel) at [team@relisten.net](mailto:team@relisten.net?subject=Relisten+v7+launch) or [join our Discord](https://discord.gg/mkmuRjk) with your feedback, or just to say hello. We'd love to hear from you!
+
+Most of these features have been swirling in our minds for a decade and a half, and we're thrilled to bring them to you. We had a blast building them out, and we hope you enjoy them too.

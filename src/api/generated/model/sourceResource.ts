@@ -5,6 +5,7 @@
  * OpenAPI spec version: v4
  */
 import type { LinkResource } from './linkResource';
+import type { SourceDetails } from './sourceDetails';
 import type { SourceFlacType } from './sourceFlacType';
 import type { SourceResourceImportedVenue } from './sourceResourceImportedVenue';
 import type { SourceSetResource } from './sourceSetResource';
@@ -23,6 +24,9 @@ export interface SourceResource {
   /** @nullable */
   display_date: string | null;
   is_soundboard: boolean;
+  /** @nullable */
+  recording_type: string | null;
+  recording_details?: SourceDetails;
   is_remaster: boolean;
   has_jamcharts: boolean;
   avg_rating: number;

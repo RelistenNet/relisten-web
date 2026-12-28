@@ -5,11 +5,14 @@
  * OpenAPI spec version: v4
  */
 import type { ShowSummaryResource } from './showSummaryResource';
+import type { SongShowResourceSongPopularity } from './songShowResourceSongPopularity';
 import type { SongShowTimingsResource } from './songShowTimingsResource';
 import type { SongShowTrackResource } from './songShowTrackResource';
 
 export interface SongShowResource {
   show: ShowSummaryResource;
   timings: SongShowTimingsResource;
+  /** @nullable */
+  song_popularity: SongShowResourceSongPopularity;
   tracks?: SongShowTrackResource[];
 }

@@ -1,21 +1,21 @@
 import 'server-only';
 
 import { deny } from '@timber-js/app/server';
-import { unwrap } from '@/api/fetcher';
+import { RelistenApiError, unwrap } from '@/api/fetcher';
 import {
   getApiV4Artists,
+  getApiV4ArtistsArtistId,
   getApiV4ArtistsArtistIdSongs,
-  getApiV4ArtistsArtistIdTours,
   getApiV4ArtistsArtistIdVenues,
   getApiV4ArtistsArtistIdYears,
 } from '@/api/generated/client';
-import type { Artist, SongListItem, TourSummary, VenueListItem, YearSummary } from '@/domain/types';
-import { toArtist, toTourSummary, toYearSummary, venueLocation } from './adapters';
+import type { Artist, SongListItem, VenueListItem, YearSummary } from '@/domain/types';
+import { toArtist, toYearSummary, venueLocation } from './adapters';
 import { defineResource, MINUTES } from './resource';
 
-// Artists and their per-artist lists (years, songs, venues, tours).
+// Artists and their per-artist lists (years, songs, venues).
 
-export type ArtistDirectory = {
+type ArtistDirectory = {
   artists: Artist[];
   bySlug: Map<string, Artist>;
   byId: Map<string, Artist>;
@@ -44,6 +44,26 @@ const directory = defineResource({
 
 export const getArtistDirectory = () => directory.get();
 
+/**
+ * One artist by id, including the search-only ones the directory leaves out (a
+ * collection's performers; see RE-117). Missing is RelistenApiError, as for any resource.
+ */
+export const artistById = defineResource({
+  name: 'artist',
+  ttl: 30 * MINUTES,
+  load: (artistId: string) => unwrap(getApiV4ArtistsArtistId(artistId)),
+  slim: (a): Artist => {
+    const artist = toArtist(a);
+    if (!artist) throw new RelistenApiError(404);
+    return artist;
+  },
+});
+
+/** An artist by id: from the directory, else the API (a search-only one). */
+export async function findArtistById(artistId: string): Promise<Artist> {
+  return (await getArtistDirectory()).byId.get(artistId) ?? artistById.get(artistId);
+}
+
 /** The artist for a URL slug, or undefined. */
 export async function findArtistBySlug(slug: string | undefined): Promise<Artist | undefined> {
   if (!slug) return undefined;
@@ -62,13 +82,6 @@ export const years = defineResource({
   ttl: 5 * MINUTES,
   load: (artistId: string) => unwrap(getApiV4ArtistsArtistIdYears(artistId)),
   slim: (list): YearSummary[] => list.flatMap((y) => toYearSummary(y) ?? []),
-});
-
-export const tours = defineResource({
-  name: 'tours',
-  ttl: 5 * MINUTES,
-  load: (artistId: string) => unwrap(getApiV4ArtistsArtistIdTours(artistId)),
-  slim: (list): TourSummary[] => list.flatMap((t) => toTourSummary(t) ?? []),
 });
 
 /** Songs: v4 mixes matched songs with songs only known from imported setlists. Slugless songs can't be linked, so they're dropped. */

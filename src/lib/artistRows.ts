@@ -93,6 +93,19 @@ export function fromArtistRow(row: ArtistRow): ArtistListItem {
 /** Primary (featured ≤ 1) artists are shown first and sent with the page shell. */
 export const isPrimaryArtist = (artist: Pick<Artist, 'featured'>) => Number(artist.featured) <= 1;
 
+/**
+ * The archive list without the artists that are also primary. The two lists are
+ * cached separately, so an artist that was just promoted (or demoted) can be in
+ * both for a while, and lists key their rows by slug: it must appear once.
+ */
+export function withoutPrimary<T extends { slug: string }>(
+  archive: T[],
+  primary: { slug: string }[]
+) {
+  const slugs = new Set(primary.map((a) => a.slug));
+  return archive.filter((a) => !slugs.has(a.slug));
+}
+
 /** An artist's plays over the last 30 days: what "popular" sorts by. */
 export const artistPlays = (artist: Pick<ArtistListItem, 'popularity'>) =>
   artist.popularity?.windows?.['30d']?.plays ?? 0;

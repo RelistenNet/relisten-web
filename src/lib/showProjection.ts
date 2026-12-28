@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import type { ShowDetail, Source, SourceSet, Track } from '@/domain/types';
-import { sortSources, type SortableSource } from './sortSources';
+import type { TapeFields } from './tapes';
 
 // A show page's songs and sources columns are separate slots, each serialized
 // to the client on its own (twice the show, with the client segment cache).
@@ -13,30 +13,42 @@ import { sortSources, type SortableSource } from './sortSources';
  * A track row. The queue menu builds a queue item from it, so it keeps `mp3Url`;
  * its `sourceId` is the tape's id, so the menu takes that from the tape instead.
  */
-export type SongsTrack = Pick<Track, 'id' | 'slug' | 'title' | 'duration' | 'mp3Url' | 'songs'>;
+export type SongsTrack = Pick<
+  Track,
+  'id' | 'slug' | 'title' | 'duration' | 'position' | 'mp3Url' | 'songs'
+>;
 
 export type SongsSet = Pick<SourceSet, 'id' | 'name'> & { tracks: SongsTrack[] };
 
 /** Every tape keeps its tracks: the active one is picked on the client, from `?source=`. */
-export type SongsSource = SortableSource &
-  Pick<Source, 'duration' | 'links'> & { sets: SongsSet[] };
+export type SongsSource = TapeFields &
+  Pick<Source, 'duration' | 'links' | 'recordingType' | 'avgRating'> & { sets: SongsSet[] };
 
 /** The header (art, venue, popularity) and the queue item's show (id, date, venue). */
-export type SongsShow = Pick<ShowDetail, 'id' | 'date' | 'venue' | 'popularity'> & {
+export type SongsShow = Pick<ShowDetail, 'id' | 'date' | 'venue' | 'popularity' | 'tourName'> & {
   sources: SongsSource[];
 };
 
 // ---- Sources column (TapesColumn): each tape's summary, no tracks ----
 
-export type TapesSource = SortableSource &
+export type TapesSource = TapeFields &
   Pick<
     Source,
-    'duration' | 'isRemaster' | 'avgRating' | 'numRatings' | 'numReviews' | 'lineage' | 'taperNotes'
+    | 'duration'
+    | 'isRemaster'
+    | 'avgRating'
+    | 'numRatings'
+    | 'numReviews'
+    | 'lineage'
+    | 'taperNotes'
+    | 'recordingType'
+    | 'recording'
+    | 'links'
   >;
 
 export type TapesShow = { sources: TapesSource[] };
 
-const sortable = (s: Source): SortableSource => ({
+const sortable = (s: Source): TapeFields => ({
   id: s.id,
   isSoundboard: s.isSoundboard,
   taper: s.taper,
@@ -44,6 +56,7 @@ const sortable = (s: Source): SortableSource => ({
   source: s.source,
   upstreamIdentifier: s.upstreamIdentifier,
   avgRatingWeighted: s.avgRatingWeighted,
+  duration: s.duration,
 });
 
 const songsTrack = (t: Track): SongsTrack => ({
@@ -51,6 +64,7 @@ const songsTrack = (t: Track): SongsTrack => ({
   slug: t.slug,
   title: t.title,
   duration: t.duration,
+  position: t.position,
   mp3Url: t.mp3Url,
   ...(t.songs && { songs: t.songs }),
 });
@@ -75,17 +89,21 @@ export const tapeWithTrack = (
 ) =>
   active && hasTrack(active, trackSlug)
     ? active
-    : sortSources(sources).find((tape) => hasTrack(tape, trackSlug));
+    : sources.find((tape) => hasTrack(tape, trackSlug));
 
 const projectSongs = (show: ShowDetail): SongsShow => ({
   id: show.id,
   date: show.date,
   venue: show.venue,
   popularity: show.popularity,
+  tourName: show.tourName,
   sources: show.sources.map((s) => ({
     ...sortable(s),
     duration: s.duration,
+    avgRating: s.avgRating,
     links: s.links,
+    // For the header's type badge.
+    recordingType: s.recordingType,
     sets: s.sets.map((set) => ({ id: set.id, name: set.name, tracks: set.tracks.map(songsTrack) })),
   })),
 });
@@ -100,5 +118,9 @@ export const tapesProjection = (show: ShowDetail): TapesShow => ({
     numReviews: s.numReviews,
     lineage: s.lineage,
     taperNotes: s.taperNotes,
+    recordingType: s.recordingType,
+    recording: s.recording,
+    // The card links only to the tape's own page upstream.
+    links: s.links.filter((l) => l.forSource),
   })),
 });

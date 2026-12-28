@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { VenueResource } from '@/api/generated/model';
 import {
+  toCollection,
+  toCollectionArtist,
+  toCollectionYear,
   showVenue,
   toArtist,
   toFeatures,
   toPopularity,
-  toTourSummary,
   toTrack,
   toYearSummary,
   venueLocation,
@@ -38,6 +40,31 @@ describe('venueLocation', () => {
 });
 
 describe('showVenue', () => {
+  it.each([
+    ['1996-12-31', 'Knickerbocker Arena'],
+    ['1997-01-01', 'Pepsi Arena'],
+    ['2006-01-01', 'MVP Arena'],
+    ['1996-XX-XX', 'Knickerbocker Arena'],
+    ['1997-01-00', 'Pepsi Arena'],
+    ['2005-12', 'MVP Arena'],
+    ['2005', 'MVP Arena'],
+    ['1997-02-29', 'MVP Arena'],
+  ])('labels the concert on %s without changing the venue link', (display_date, name) => {
+    const arena = venue({
+      name: 'MVP Arena',
+      slug: 'mvp-arena',
+      name_periods: [
+        { name: 'Knickerbocker Arena', valid_from: null, valid_to: '1997-01-01' },
+        { name: 'Pepsi Arena', valid_from: '1997-01-01', valid_to: '2005-12-15' },
+      ],
+    });
+    const artist_venue = { ...must(show.artist_venue), venue: arena };
+    expect(showVenue({ ...show, display_date, artist_venue })).toMatchObject({
+      name,
+      slug: arena.slug,
+    });
+  });
+
   it('prefers the canonical venue', () => {
     expect(showVenue(show)).toEqual({
       name: 'Barton Hall',
@@ -47,15 +74,17 @@ describe('showVenue', () => {
   });
 
   it('falls back to the imported venue, linked by its id (not its slug)', () => {
-    expect(showVenue({ artist_venue: null, imported_venue: show.imported_venue })).toEqual({
-      name: 'Barton Hall, Cornell University',
-      location: 'Ithaca, NY, USA',
-      slug: 'imported_venue_19z7vw041a93fmvx8370hnc6g9',
-    });
+    expect(showVenue({ ...show, artist_venue: null, imported_venue: show.imported_venue })).toEqual(
+      {
+        name: 'Barton Hall, Cornell University',
+        location: 'Ithaca, NY, USA',
+        slug: 'imported_venue_19z7vw041a93fmvx8370hnc6g9',
+      }
+    );
   });
 
   it('is undefined with no venue at all', () => {
-    expect(showVenue({ artist_venue: null, imported_venue: null })).toBeUndefined();
+    expect(showVenue({ ...show, artist_venue: null, imported_venue: null })).toBeUndefined();
   });
 });
 
@@ -162,11 +191,12 @@ describe('toShowDetail', () => {
         label: 'View on archive.org',
         provider: 'archive.org',
         forReviews: true,
+        forSource: true,
       },
     ]);
   });
 
-  it('sorts tapes for display and tracks for play', () => {
+  it("keeps the API's tape order (it ranks them) and sorts tracks for play", () => {
     const [a, b] = must(show.sources);
     const reversed = toShowDetail({
       ...show,
@@ -178,8 +208,8 @@ describe('toShowDetail', () => {
         },
       ],
     });
-    expect(reversed.sources.map((s) => s.id)).toEqual(detail.sources.map((s) => s.id));
-    expect(reversed.sources[0].sets[0].tracks.map((t) => t.position)).toEqual([1, 2]);
+    expect(reversed.sources.map((s) => s.id)).toEqual([b.id, a.id]);
+    expect(reversed.sources[1].sets[0].tracks.map((t) => t.position)).toEqual([1, 2]);
   });
 
   it('handles missing pieces', () => {
@@ -302,7 +332,7 @@ describe('toArtist', () => {
 });
 
 describe('list conversions', () => {
-  it('drops years without a year, and tours without a slug', () => {
+  it('drops years without a year', () => {
     const year = { id: 'y', year: '1977', show_count: 60, source_count: 900, popularity: null };
     expect(toYearSummary(year as never)).toEqual({
       id: 'y',
@@ -312,13 +342,56 @@ describe('list conversions', () => {
       popularity: null,
     });
     expect(toYearSummary({ ...year, year: null } as never)).toBeNull();
+  });
+});
 
-    const tour = must(show.tour);
-    expect(toTourSummary(tour as never)).toMatchObject({
-      slug: 'spring-1977',
-      name: 'Spring 1977',
-      showCount: 30,
+describe('collections', () => {
+  // As the live API sends them (curl /api/v4/collections/by-slug/jerry-garcia-family).
+  const jgf = {
+    id: 'collection_4xgfanmczb8wctc4erxcqs8p0m',
+    slug: 'jerry-garcia-family',
+    name: 'Jerry Garcia',
+    description: null,
+    links: [
+      { label: 'Jerry Garcia', url: 'https://www.jerrygarcia.com' },
+      { label: 'x', url: null },
+    ],
+    show_count: 1272,
+    artist_count: 10,
+  };
+
+  it('keeps a collection with an id and a slug, and only links with a url', () => {
+    expect(toCollection(jgf)).toEqual({
+      id: jgf.id,
+      slug: 'jerry-garcia-family',
+      name: 'Jerry Garcia',
+      description: undefined,
+      links: [{ label: 'Jerry Garcia', url: 'https://www.jerrygarcia.com' }],
+      showCount: 1272,
+      artistCount: 10,
     });
-    expect(toTourSummary({ ...tour, slug: null } as never)).toBeNull();
+  });
+
+  it("drops a collection that can't be linked, and names one by its slug", () => {
+    expect(toCollection({ ...jgf, slug: null })).toBeNull();
+    expect(toCollection({ ...jgf, name: '' })?.name).toBe('jerry-garcia-family');
+  });
+
+  it('reads years as the strings URLs use, and performers by artist id', () => {
+    expect(toCollectionYear({ year: 1990, show_count: 63, artist_count: 7 })).toEqual({
+      year: '1990',
+      showCount: 63,
+      artistCount: 7,
+    });
+    expect(toCollectionYear({ show_count: 1 })).toBeNull();
+    expect(
+      toCollectionArtist({ artist_id: 'artist_x', name: null, slug: 'x', show_count: 4 })
+    ).toEqual({
+      artistId: 'artist_x',
+      slug: 'x',
+      name: undefined,
+      showCount: 4,
+    });
+    expect(toCollectionArtist({ name: 'Nobody', slug: 'nobody' })).toBeNull();
   });
 });

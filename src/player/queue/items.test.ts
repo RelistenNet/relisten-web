@@ -46,6 +46,7 @@ describe('showContext', () => {
       trackSlug: 'song-1',
       title: 'Song 1',
       duration: 301,
+      position: 1,
       venue: 'Barton Hall',
       mp3Url: 'https://archive.org/1.mp3',
     });
@@ -89,5 +90,25 @@ describe('songRowItem', () => {
       title: 'Dark Star',
     });
     expect(songRowItem({ ...row, track: undefined })).toBeNull();
+  });
+
+  it('carries a playlist entry’s range, as the player can play it', () => {
+    const row = {
+      showId: 'show_9',
+      date: '1972-08-27',
+      artistSlug: 'gd',
+      artistName: 'Grateful Dead',
+      venueName: 'Old Renaissance Faire Grounds',
+      queueKey: 'entry_1',
+      track: track(7, { duration: 1800 }),
+    } as unknown as ShowRow;
+    expect(songRowItem({ ...row, start: 690, end: 1145 })).toMatchObject({ start: 690, end: 1145 });
+    // An end past the file plays to its end; a range with nothing left plays it whole.
+    const toEnd = songRowItem({ ...row, start: 690, end: 2000 });
+    expect(toEnd).toMatchObject({ start: 690 });
+    expect(toEnd).not.toHaveProperty('end');
+    const empty = songRowItem({ ...row, start: 1900 });
+    expect(empty).not.toHaveProperty('start');
+    expect(empty).not.toHaveProperty('end');
   });
 });

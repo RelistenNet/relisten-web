@@ -6,7 +6,7 @@
 // Pure and framework-free, so it's unit-tested directly (query.test.ts).
 
 export type SortDir = 'asc' | 'desc';
-export type SortValue = string | number | null | undefined;
+type SortValue = string | number | null | undefined;
 
 export type TableFilter<Row> =
   | {

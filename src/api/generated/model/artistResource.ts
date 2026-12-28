@@ -6,6 +6,7 @@
  */
 import type { ArtistProviderResource } from './artistProviderResource';
 import type { ArtistResourcePopularity } from './artistResourcePopularity';
+import type { ArtistVisibility } from './artistVisibility';
 
 export interface ArtistResource {
   /** @pattern ^artist_[0-7][0-9a-hjkmnp-tv-z]{25}$ */
@@ -19,6 +20,7 @@ export interface ArtistResource {
   /** @nullable */
   musicbrainz_id: string | null;
   featured: number;
+  visibility: ArtistVisibility;
   show_count: number;
   source_count: number;
   /** @nullable */
