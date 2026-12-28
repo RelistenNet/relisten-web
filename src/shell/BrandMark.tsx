@@ -1,10 +1,11 @@
+import { brandIcon } from '@/lib/brand';
 import cn from '@/lib/cn';
 
 // The same mark as the browser icon, downsampled from relisten-mobile/assets/icon.png.
 export default function BrandMark({ className }: { className?: string }) {
   return (
     <img
-      src="/icon.png"
+      src={brandIcon}
       alt=""
       width={24}
       height={24}

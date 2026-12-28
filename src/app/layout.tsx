@@ -5,6 +5,7 @@ import Providers from './Providers';
 import PrimaryArtists from '@/shell/PrimaryArtists';
 import PreviewIndicator from '@/shell/PreviewIndicator';
 import { getDeploymentEnvironment, metadataBase } from '@/lib/deployment/server';
+import { appleTouchIcon, brandIcon } from '@/lib/brand';
 import { roboto } from '../fonts';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { themeCookie } from '../lib/themeCookie';
@@ -35,6 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="apple-itunes-app" content="app-id=715886886" />
+        <link rel="icon" type="image/png" sizes="256x256" href={brandIcon} />
+        <link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon} />
       </head>
       <body>
         <PreviewIndicator deployment={deployment} />
