@@ -34,7 +34,7 @@ export default function MainNavHeader() {
       </Flex>
       <Flex className="h-full pr-2 font-medium lg:hidden" center>
         <Link href="/" prefetch={false} aria-label="Relisten">
-          <BrandMark className="size-7 text-[17px]" />
+          <BrandMark className="size-7" />
         </Link>
       </Flex>
     </>
