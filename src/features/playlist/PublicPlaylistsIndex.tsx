@@ -1,5 +1,5 @@
 import { tz } from '@date-fns/tz';
-import { differenceInCalendarDays, formatDistanceToNowStrict } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
 import { Fragment } from 'react';
 import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
@@ -74,13 +74,6 @@ const spec: TableSpec<PlaylistListRow> = {
   pageSize: 50,
 };
 
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
 const STATUS: Record<OwnPlaylistStatus, { label: string; icon: LucideIcon }> = {
   'published': { label: 'Published', icon: GlobeIcon },
   'private': { label: 'Private', icon: LockIcon },
@@ -100,25 +93,15 @@ const count = (n: number | undefined) =>
     numberFormat.format(n)
   );
 
-/** In calendar days: "Today", "Yesterday", "3 days ago", then months and years; the date on hover. */
-const updated = (iso: string) => {
-  const date = new Date(iso);
-  // UTC days, as the date on hover is.
-  const days = differenceInCalendarDays(new Date(), date, { in: tz('UTC') });
-  const label =
-    days <= 0
-      ? 'Today'
-      : days === 1
-        ? 'Yesterday'
-        : days < 30
-          ? `${days} days ago`
-          : formatDistanceToNowStrict(date, { addSuffix: true, roundingMethod: 'floor' });
-  return (
-    <time dateTime={iso} title={dateFormat.format(date)}>
-      {label}
-    </time>
-  );
-};
+/**
+ * Elapsed time ("33 minutes ago", "3 days ago"), not "Today" or "Yesterday":
+ * the server doesn't know the reader's time zone, so it can't tell their day.
+ */
+const updated = (iso: string) => (
+  <time dateTime={iso} title={format(iso, "MMM d, yyyy, h:mm a 'UTC'", { in: tz('UTC') })}>
+    {formatDistanceToNowStrict(iso, { addSuffix: true, roundingMethod: 'floor' })}
+  </time>
+);
 
 /** How many artists a row names before "+N". */
 const SHOWN_ARTISTS = 2;
