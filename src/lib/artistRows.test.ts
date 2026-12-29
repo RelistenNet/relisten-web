@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  collectionListItems,
   fromArtistRow,
   groupArtists,
   isPrimaryArtist,
@@ -86,6 +87,26 @@ describe('artist rows', () => {
       ['Archive Artists', ['x', 'y']],
     ]);
     expect(groupArtists([a('p', 0)]).map((g) => g.key)).toEqual(['primary']);
+  });
+
+  it('lists collections among the artists, by visibility', () => {
+    const c = (slug: string, visibility: 'featured' | 'listed' | 'search_only') => ({
+      slug,
+      name: slug,
+      visibility,
+      showCount: 12,
+      artistCount: 3,
+    });
+    const items = collectionListItems([
+      c('aadam-jacobs', 'featured'),
+      c('nyctaper', 'listed'),
+      c('hidden', 'search_only'),
+    ]);
+    expect(groupArtists(items).map((g) => [g.key, g.artists.map((x) => x.slug)])).toEqual([
+      ['featured', ['aadam-jacobs']],
+      ['primary', ['nyctaper']],
+    ]);
+    expect(items[0].collection).toEqual({ artistCount: 3 });
   });
 
   it('lists an artist in both the primary and a stale archive list once', () => {

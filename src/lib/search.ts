@@ -12,6 +12,7 @@ const SEARCH_KINDS = [
   'recording',
   'review',
   'playlist',
+  'collection',
 ] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 
@@ -105,6 +106,7 @@ export const KIND_LABEL: Record<SearchKind, string> = {
   recording: 'Recording',
   review: 'Review',
   playlist: 'Playlist',
+  collection: 'Collection',
 };
 
 export const SCOPE_LABEL: Record<SearchScope, string> = {

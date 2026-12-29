@@ -4,7 +4,8 @@ import { createContext, use, useState } from 'react';
 import { usePathname, useSegmentParams } from '@timber-js/app/client';
 import type { ArtistFeatures } from '@/domain/types';
 import { DEFAULT_ARTIST_SLUG } from '@/lib/defaultArtist';
-import { type CollectionRow, useCollections, usePrimaryArtists } from './primaryArtistsContext';
+import type { CollectionRow } from '@/lib/artistRows';
+import { useCollections, usePrimaryArtists } from './primaryArtistsContext';
 
 // The artist the visitor is browsing, for the life of the document: the URL's
 // artist on an artist's page (the browse root's is the default artist), and on

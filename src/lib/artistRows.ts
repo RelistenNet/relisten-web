@@ -1,4 +1,4 @@
-import type { Artist, ArtistFeatures, Popularity } from '@/domain/types';
+import type { Artist, ArtistFeatures, Collection, Popularity } from '@/domain/types';
 
 /**
  * The artist as the artists column uses it: only the fields that
@@ -11,7 +11,38 @@ export type ArtistListItem = Pick<
 > & {
   /** Rows carry only the section features (SECTION_FEATURES). */
   features?: Partial<ArtistFeatures>;
+  /** Set on a collection listed as an artist (collectionListItems). */
+  collection?: { artistCount: number };
 };
+
+/** What lists show of a collection (docs/collections.md). */
+export type CollectionRow = Pick<
+  Collection,
+  'slug' | 'name' | 'visibility' | 'showCount' | 'artistCount'
+>;
+
+/**
+ * The collections as the artist lists show them: rows among the artists,
+ * featured or primary by the API's visibility. Search-only ones are left out.
+ */
+export const collectionListItems = (collections: CollectionRow[]): ArtistListItem[] =>
+  collections.flatMap(({ slug, name, visibility, showCount, artistCount }) =>
+    visibility === 'search_only'
+      ? []
+      : [
+          {
+            slug,
+            name,
+            featured: visibility === 'featured' ? 1 : 0,
+            showCount,
+            // The API doesn't count a collection's tapes; every show has at
+            // least one, so sorting by tapes places it by its shows.
+            sourceCount: showCount,
+            popularity: null,
+            collection: { artistCount },
+          },
+        ]
+  );
 
 /**
  * The features the rows carry: the ones artistSections reads, so the artist

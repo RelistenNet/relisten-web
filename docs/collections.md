@@ -14,7 +14,7 @@ The relisten-mobile app shipped collections first (commits e1f91eba, aba50daa, e
 
 - **The browse view shares the artists' slug space.** `/aadam-jacobs` browses a collection as `/grateful-dead` browses an artist. The first segment is still `[artistSlug]`. `loadBrowseSubject` (`src/features/browse/load.ts`) resolves it to an artist first, then a collection, else nothing (404). An artist wins a slug both have. None collide today.
 - **Resolved from cached lists.** The artist directory and the `collections` list (30 minutes) settle which a slug is. A slug the directory lacks is looked up once through the API (`findArtistBySlug`: search-only artists) and cached for 30 minutes, unknown ones (a bot's) included. The browse middleware lets a collection's slug through; its legacy `?source=` handling is for artists. The year and shows columns then read the collection by slug (`GET /collections/by-slug/{slug}`, RelistenApi #184) and its years and shows by id.
-- **`/collections/[slug]` is reserved** for a collection's explore page (its description, links, performers), which isn't built yet.
+- **`/collections` lists every collection**, and `/collections/[slug]` is a collection's own page (below).
 - **A show stays in the collection.** A date can hold several shows (three bands at Beat Kitchen on 1/21/2017), so on such a date links add `?show=` with the show's id without its `show_` prefix, as `?source=` drops `source_` (`collectionShowSearchParams`, which also carries `?source=`). With no `?show=`, the date's first show opens. The show layout is keyed on `?show=`, so picking another re-renders it. `?source=` stays client-side.
 - **It plays as the performer's.** The songs and tapes columns get the performer's slug and name, so the queue, the player and scrobbles name them. The performer comes from the artist directory, or from `artistById` for a search-only one. The URL doesn't name the performer, so playback can't follow it to a track page: a click plays and stays (`PlayingTrackList`'s `inCollection`), and a track's link is the show on its tape.
 - **Real 404s.** An unknown slug, a year the collection has no shows in, a malformed year, a date with no show, or a `?show=` that isn't one of the date's shows is a 404 before the shell flushes (review lesson 13). A malformed `?show=` is no choice.
@@ -31,11 +31,21 @@ Shows carry only their performer's `artistId`. The collection's own artists list
 
 ## The browse view
 
-The `[artistSlug]` layouts branch on `loadBrowseSubject`: for a collection, the years column is `CollectionYearsColumn` and the shows column `CollectionShowsColumn`. The Artists column lists the collections after the featured artists.
+The `[artistSlug]` layouts branch on `loadBrowseSubject`: for a collection, the years column is `CollectionYearsColumn` and the shows column `CollectionShowsColumn`.
+
+## In the artist lists and search
+
+A collection is listed as if it were an artist, with a "Collection" tag and no section of its own, as on mobile. `collectionListItems` (`src/lib/artistRows.ts`) turns the collections into artist rows, so the Artists column and the nav's picker sort, group and filter them with the artists. The API's `visibility` decides where:
+
+- `featured` (Aadam Jacobs, Jerry Garcia): Featured Artists;
+- `listed` (NYCTaper): Primary Artists;
+- `search_only`: in neither list, nor on `/collections`; its own pages still open.
+
+The API gives collections no play counts, so they come last in their group when sorting by popularity.
+
+Search returns matching collections apart from its ranked results. All shows them first, or second when the top result is an artist.
 
 Still to come (RE-112):
 
 - performer chips on a year's shows;
-- an All Performers list;
-
-Search results that open collections are RE-113.
+- an All Performers list.

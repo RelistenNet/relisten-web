@@ -3,6 +3,7 @@ import {
   CalendarIcon,
   ListMusicIcon,
   CassetteTapeIcon,
+  LibraryIcon,
   MapPinIcon,
   MessageSquareQuoteIcon,
   UsersRoundIcon,
@@ -27,6 +28,7 @@ const KIND_ICON: Record<SearchKind, LucideIcon> = {
   recording: CassetteTapeIcon,
   review: MessageSquareQuoteIcon,
   playlist: ListMusicIcon,
+  collection: LibraryIcon,
 };
 
 export function KindIcon({ kind, className }: { kind: SearchKind; className?: string }) {

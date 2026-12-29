@@ -351,6 +351,7 @@ describe('collections', () => {
     id: 'collection_4xgfanmczb8wctc4erxcqs8p0m',
     slug: 'jerry-garcia-family',
     name: 'Jerry Garcia',
+    visibility: 'featured' as const,
     description: null,
     links: [
       { label: 'Jerry Garcia', url: 'https://www.jerrygarcia.com' },
@@ -365,6 +366,7 @@ describe('collections', () => {
       id: jgf.id,
       slug: 'jerry-garcia-family',
       name: 'Jerry Garcia',
+      visibility: 'featured',
       description: undefined,
       links: [{ label: 'Jerry Garcia', url: 'https://www.jerrygarcia.com' }],
       showCount: 1272,

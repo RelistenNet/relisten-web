@@ -71,6 +71,11 @@ export type Collection = {
   id: string;
   slug: string;
   name: string;
+  /**
+   * Where the artist lists put it: with the featured artists, with the primary
+   * ones, or nowhere (search and its own pages only). The API decides.
+   */
+  visibility: 'featured' | 'listed' | 'search_only';
   description?: string;
   links: { label?: string; url: string }[];
   showCount: number;

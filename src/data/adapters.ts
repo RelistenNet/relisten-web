@@ -277,6 +277,7 @@ export const toCollection = (c: CuratedCollectionSummary): Collection | null =>
         id: c.id,
         slug: c.slug,
         name: c.name || c.slug,
+        visibility: c.visibility ?? 'featured',
         description: opt(c.description) || undefined,
         links: (c.links ?? []).flatMap((l) => (l.url ? [{ label: opt(l.label), url: l.url }] : [])),
         showCount: c.show_count ?? 0,

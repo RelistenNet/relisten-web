@@ -21,7 +21,7 @@ import { decodeEntities } from '@/lib/htmlEntities';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
 import { userServiceSearchParams } from '@/lib/searchParams/userServiceSearchParams';
-import { numberFormat, splitShowDate } from '@/lib/utils';
+import { numberFormat, simplePluralize, splitShowDate } from '@/lib/utils';
 import { formatShowDate } from '@/ui/shows/stats';
 import { trackHref } from '@/ui/shows/trackHref';
 import { cache as requestCache } from 'react';
@@ -105,6 +105,13 @@ const resultSchema = z.object({
 });
 type Result = z.infer<typeof resultSchema>;
 
+const collectionSchema = z.object({
+  slug: z.string().min(1),
+  name: text,
+  show_count: z.number().nullish(),
+  artist_count: z.number().nullish(),
+});
+
 const responseSchema = z.object({
   availability: z.object({ catalog: text, playlists: text }).nullish(),
   counts: z.record(z.string(), z.number()).nullish(),
@@ -116,6 +123,8 @@ const responseSchema = z.object({
     })
     .nullish(),
   results: z.array(z.unknown()).nullish(),
+  /** All's first page only: collections whose name matches, apart from the ranked results. */
+  collections: z.array(z.unknown()).nullish(),
   next_page: z.number().nullish(),
 });
 
@@ -305,6 +314,25 @@ function toHit(r: Result): SearchHit | undefined {
   }
 }
 
+/** A matching collection → a hit that opens its browse view, as in the artist lists. */
+function toCollectionHit(raw: unknown): SearchHit[] {
+  const parsed = collectionSchema.safeParse(raw);
+  if (!parsed.success) return [];
+  const { slug, name, show_count: shows, artist_count: artists } = parsed.data;
+  return [
+    {
+      id: `collection:${slug}`,
+      kind: 'collection',
+      title: name || slug,
+      detail: compact([
+        shows != null && simplePluralize('show', shows),
+        artists != null && simplePluralize('artist', artists),
+      ]),
+      href: href('/[artistSlug]', { artistSlug: slug }),
+    },
+  ];
+}
+
 type Readings = z.infer<typeof responseSchema>['readings'];
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -353,6 +381,12 @@ export function toSearchResults(raw: unknown, scope: SearchScope): SearchResults
     seen.add(hit.id);
     return [hit];
   });
+  // The API matches collections apart from its ranking. They lead, after an
+  // artist ranked first (Jerry Garcia Band before the Jerry Garcia collection).
+  if (scope === 'all') {
+    const at = hits[0]?.kind === 'artist' ? 1 : 0;
+    hits.splice(at, 0, ...(r.collections ?? []).flatMap(toCollectionHit));
+  }
   // Exact totals only: a lower bound would read as the whole count.
   const counts: SearchResults['counts'] = {};
   for (const s of RESULT_SCOPES) {

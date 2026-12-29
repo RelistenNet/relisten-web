@@ -2,6 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "Relisten catalog",
+    "description": "Send your client key in X-Relisten-Client-Key. For a free key, email team@relisten.net with your app’s name, what you’re building, how to reach you and a rough traffic estimate if you have one.",
     "version": "v4"
   },
   "paths": {
@@ -994,6 +995,116 @@
                 "description": "Weak validator for the represented JSON; not an ordered revision.",
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/artists/{artistId}/shows/search": {
+      "post": {
+        "tags": [
+          "CatalogPerformance"
+        ],
+        "summary": "Find concerts using median song durations and counts across recordings.",
+        "parameters": [
+          {
+            "name": "artistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowSearchQuery"
+              },
+              "example": {
+                "years": {
+                  "min": 1997,
+                  "max": 1997
+                },
+                "songs": [
+                  {
+                    "key": "tw",
+                    "song_id": "song_hf5bcx7b",
+                    "duration": {
+                      "measure": "longest",
+                      "min_seconds": 1200
+                    }
+                  }
+                ],
+                "sort": {
+                  "by": "longest_seconds",
+                  "key": "tw"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowSearchPageResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2187,6 +2298,95 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TrackResource"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified; retain the previously applied response. No body.",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v4/sources/{sourceId}/text-files": {
+      "get": {
+        "tags": [
+          "CatalogRead"
+        ],
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Revalidate a previously applied response using its ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Weak validator for the represented JSON; not an ordered revision.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogTextFile"
+                  }
                 }
               }
             }
@@ -7187,6 +7387,20 @@
         },
         "additionalProperties": false
       },
+      "CatalogTextFile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CollectionArtist": {
         "required": [
           "slug"
@@ -7259,6 +7473,9 @@
             "type": "string",
             "nullable": true
           },
+          "visibility": {
+            "$ref": "#/components/schemas/ArtistVisibility"
+          },
           "description": {
             "type": "string",
             "nullable": true
@@ -7295,6 +7512,284 @@
           "name": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderDuration": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string",
+            "description": "longest for one appearance, total for all appearances in scope.",
+            "nullable": true
+          },
+          "min_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "max_seconds": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderItemResource": {
+        "required": [
+          "show",
+          "matched_songs",
+          "recommended",
+          "unavailable_reason"
+        ],
+        "type": "object",
+        "properties": {
+          "show": {
+            "$ref": "#/components/schemas/ShowSummaryResource"
+          },
+          "matched_songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedSongResource"
+            },
+            "nullable": true
+          },
+          "recommended": {
+            "required": [
+              "source_id"
+            ],
+            "type": "object",
+            "properties": {
+              "source_id": {
+                "pattern": "^source_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "unavailable_reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderJams": {
+        "type": "object",
+        "properties": {
+          "min_songs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "min_seconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderOccurrenceResource": {
+        "required": [
+          "set",
+          "track",
+          "shared_file",
+          "selected_by_default",
+          "is_longest"
+        ],
+        "type": "object",
+        "properties": {
+          "set": {
+            "$ref": "#/components/schemas/FinderSetLabelResource"
+          },
+          "track": {
+            "$ref": "#/components/schemas/FinderTrackResource"
+          },
+          "shared_file": {
+            "type": "boolean"
+          },
+          "selected_by_default": {
+            "type": "boolean"
+          },
+          "is_longest": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderRange": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderRecordingResource": {
+        "required": [
+          "source_id"
+        ],
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "pattern": "^source_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderSet": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "encore": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderSetLabelResource": {
+        "required": [
+          "name",
+          "number",
+          "is_encore"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "is_encore": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderSong": {
+        "required": [
+          "key",
+          "song_id"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "song_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "set": {
+            "$ref": "#/components/schemas/FinderSet"
+          },
+          "occurrences": {
+            "$ref": "#/components/schemas/FinderRange"
+          },
+          "duration": {
+            "$ref": "#/components/schemas/FinderDuration"
+          },
+          "position": {
+            "type": "string",
+            "description": "opener or closer of a set.",
+            "nullable": true
+          },
+          "segued_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "segued_into": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderSort": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "date, venue, duration, tapes, rating, review_count, plays_1y, plays_30d, trending, jam_count, random (requires seed), or a keyed song sort: occurrence_count, longest_seconds, total_seconds, song_plays_1y, song_plays_30d.",
+            "nullable": true
+          },
+          "key": {
+            "type": "string",
+            "description": "Rule key for song sorts only.",
+            "nullable": true
+          },
+          "direction": {
+            "type": "string",
+            "description": "asc or desc (default).",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderTrackResource": {
+        "required": [
+          "id",
+          "title",
+          "track_position",
+          "duration"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^track_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "track_position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duration": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinderYearResource": {
+        "required": [
+          "year",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -8038,6 +8533,166 @@
           "plays": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MatchedSongResource": {
+        "required": [
+          "key",
+          "song_id",
+          "name",
+          "occurrence_count",
+          "longest_seconds",
+          "total_seconds",
+          "popularity",
+          "occurrences"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "song_id": {
+            "pattern": "^song_[0-9a-hjkmnp-tv-z]{8}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurrence_count": {
+            "required": [
+              "source_count",
+              "min",
+              "max",
+              "avg",
+              "median"
+            ],
+            "type": "object",
+            "properties": {
+              "source_count": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "min": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "max": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "avg": {
+                "type": "number",
+                "format": "double"
+              },
+              "median": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "longest_seconds": {
+            "required": [
+              "source_count",
+              "min",
+              "max",
+              "avg",
+              "median"
+            ],
+            "type": "object",
+            "properties": {
+              "source_count": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "min": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "max": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "avg": {
+                "type": "number",
+                "format": "double"
+              },
+              "median": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "total_seconds": {
+            "required": [
+              "source_count",
+              "min",
+              "max",
+              "avg",
+              "median"
+            ],
+            "type": "object",
+            "properties": {
+              "source_count": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "min": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "max": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "avg": {
+                "type": "number",
+                "format": "double"
+              },
+              "median": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "popularity": {
+            "required": [
+              "momentum_score",
+              "trend_ratio",
+              "windows"
+            ],
+            "type": "object",
+            "properties": {
+              "momentum_score": {
+                "type": "number",
+                "format": "double"
+              },
+              "trend_ratio": {
+                "type": "number",
+                "format": "double"
+              },
+              "windows": {
+                "$ref": "#/components/schemas/PopularityWindowsResource"
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "occurrences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinderOccurrenceResource"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9469,6 +10124,130 @@
               }
             },
             "additionalProperties": false,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShowSearchPageResource": {
+        "required": [
+          "items",
+          "total",
+          "years",
+          "next_cursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinderItemResource"
+            },
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinderYearResource"
+            },
+            "nullable": true
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShowSearchQuery": {
+        "type": "object",
+        "properties": {
+          "years": {
+            "$ref": "#/components/schemas/FinderRange"
+          },
+          "date_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "month": {
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "q": {
+            "maxLength": 128,
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "region": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "venue_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "tour_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "soundboard_only": {
+            "type": "boolean"
+          },
+          "songs": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinderSong"
+            },
+            "nullable": true
+          },
+          "exclude_song_ids": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "long_jams": {
+            "$ref": "#/components/schemas/FinderJams"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/FinderSort"
+          },
+          "seed": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "cursor": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -11071,6 +11850,28 @@
         },
         "additionalProperties": false
       },
+      "TrackFootnote": {
+        "type": "object",
+        "properties": {
+          "marker": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "start": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "length": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "TrackNormalizationResource": {
         "required": [
           "state",
@@ -11227,6 +12028,7 @@
       },
       "TrackResource": {
         "required": [
+          "footnotes",
           "short_id",
           "upstream_slug",
           "normalized_slug",
@@ -11250,6 +12052,13 @@
         ],
         "type": "object",
         "properties": {
+          "footnotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackFootnote"
+            },
+            "nullable": true
+          },
           "short_id": {
             "type": "string",
             "nullable": true
@@ -11787,8 +12596,20 @@
         },
         "additionalProperties": false
       }
+    },
+    "securitySchemes": {
+      "ClientKey": {
+        "type": "apiKey",
+        "name": "X-Relisten-Client-Key",
+        "in": "header"
+      }
     }
   },
+  "security": [
+    {
+      "ClientKey": []
+    }
+  ],
   "tags": [
     {
       "name": "CatalogBrowse"
