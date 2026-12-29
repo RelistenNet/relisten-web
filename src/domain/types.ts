@@ -120,6 +120,8 @@ export type ShowDetail = ShowSummary & { sources: Source[] };
 /** One tape (v4 "source") of a show. */
 export type Source = {
   id: string;
+  /** The show's top-ranked tape: what its page opens on, so links needn't name it. */
+  top?: true;
   isSoundboard: boolean;
   isRemaster: boolean;
   /** Seconds. */

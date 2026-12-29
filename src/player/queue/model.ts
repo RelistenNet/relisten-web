@@ -19,6 +19,8 @@ export type QueueItem = {
   key: string;
   trackId: string;
   sourceId: string;
+  /** Set when that's known to be its show's top tape: the URL needn't name it. */
+  topTape?: true;
   showId: string;
   artistSlug: string;
   artistName: string;

@@ -16,6 +16,7 @@ export type ShowInfo = { id: string; date: string; venue?: { name?: string } };
  */
 export type PlayableTape = {
   id: string;
+  top?: true;
   sets: readonly { tracks?: readonly Omit<PlayableTrack, 'sourceId'>[] }[];
 };
 
@@ -50,6 +51,7 @@ export function showContext({
         artistSlug,
         artistName,
         venue: show.venue?.name,
+        topTape: source.top,
       }
     );
     if (item) items.push(item);
@@ -64,11 +66,14 @@ export function showContext({
 export function showTrackItem({
   show,
   track,
+  topTape,
   artistSlug,
   artistName,
 }: {
   show: ShowInfo;
   track: PlayableTrack;
+  /** The track is on the show's top tape. */
+  topTape?: true;
   artistSlug: string;
   artistName: string;
 }): QueueItem | null {
@@ -78,6 +83,7 @@ export function showTrackItem({
     artistSlug,
     artistName,
     venue: show.venue?.name,
+    topTape,
   });
 }
 
@@ -89,6 +95,8 @@ export type SongRowSource = Pick<
   /** A playlist entry's range, in seconds into the file. */
   start?: number;
   end?: number;
+  /** The track is on its show's top tape. */
+  topTape?: true;
 };
 
 /** A table row's track (a song's performance, a show's or playlist's track), or null if it has no file. */
@@ -100,6 +108,7 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
     artistSlug: row.artistSlug,
     artistName: row.artistName,
     venue: row.venueName,
+    topTape: row.topTape,
   });
   if (!item) return null;
   return {
@@ -112,13 +121,21 @@ export function songRowItem(row: SongRowSource): QueueItem | null {
 
 function trackItem(
   t: PlayableTrack,
-  show: { showId: string; date: string; artistSlug: string; artistName: string; venue?: string }
+  show: {
+    showId: string;
+    date: string;
+    artistSlug: string;
+    artistName: string;
+    venue?: string;
+    topTape?: true;
+  }
 ): QueueItem | null {
   if (!t.mp3Url) return null;
   return {
     key: t.id,
     trackId: t.id,
     sourceId: t.sourceId,
+    ...(show.topTape && { topTape: true as const }),
     showId: show.showId,
     artistSlug: show.artistSlug,
     artistName: show.artistName,

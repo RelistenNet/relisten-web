@@ -22,13 +22,13 @@ export default function EmbedHeader({ compact = false }: { compact?: boolean }) 
     e.preventDefault();
 
     if (current?.trackSlug) {
-      const { artistSlug, trackSlug, sourceId } = current;
+      const { artistSlug, trackSlug, sourceId, topTape } = current;
       const { year, month, day } = splitShowDate(current.date);
       // Read at click time: position isn't worth re-rendering the header for.
       const { currentTime } = playbackActor.getSnapshot().context;
       const url = shareSearchParams.href(
         `https://relisten.net/${artistSlug}/${year}/${month}/${day}/${trackSlug}`,
-        { source: toSourceParam(sourceId), t: currentTime || 0 }
+        { source: topTape ? '' : toSourceParam(sourceId), t: currentTime || 0 }
       );
       window.open(url, '_blank');
       pause();

@@ -9,7 +9,7 @@ import {
   recordingPreview,
   type RecordingLink,
 } from '@/lib/recordingNotes';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
+import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
 import type { TapesShow, TapesSource } from '@/lib/showProjection';
 import { createShowDate, durationToHHMMSS, simplePluralize } from '@/lib/utils';
 import Column from '@/ui/base/Column';
@@ -61,14 +61,13 @@ export default function TapesColumn({
         {sources.map((source, index) => {
           const cardHref =
             hrefFor?.(source) ??
-            (showPath &&
-              href('/[artistSlug]/[year]/[month]/[day]', showPath, sourceQuery(source.id)));
+            (showPath && href('/[artistSlug]/[year]/[month]/[day]', showPath, tapeQuery(source)));
           const reviewsHref =
             showPath && showDate && source.numReviews > 0
               ? `${href(
                   '/artists/[artistSlug]/shows/[showDate]',
                   { artistSlug: showPath.artistSlug, showDate },
-                  sourceQuery(source.id)
+                  tapeQuery(source)
                 )}#reviews`
               : undefined;
           return (

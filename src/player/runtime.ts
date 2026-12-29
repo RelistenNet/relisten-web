@@ -34,7 +34,7 @@ import {
 import { diagnose, diagnoseStall, hasLoaded, parseGaplessError } from './failure';
 import { rememberListener } from './autoplay';
 import { savedVolume } from './volume';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
+import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
 import { showPageRoute, trackHref } from '@/ui/shows/trackHref';
 import { splitShowDate } from '@/lib/utils';
 import { browserStorage } from '@/lib/browserStorage';
@@ -332,7 +332,7 @@ function followPlayback(item: QueueItem): void {
   const next = trackHref(
     route,
     { artistSlug: item.artistSlug, year, month, day, songSlug: item.trackSlug },
-    sourceQuery(item.sourceId)
+    tapeQuery({ id: item.sourceId, top: item.topTape })
   );
   if (pathname + search !== next) replaceUrl(next);
   // "Song | 1977-05-08 | Grateful Dead | Relisten": the song, then the title

@@ -55,6 +55,7 @@ export default function PlayingTrackList({
         item={showTrackItem({
           show,
           track: { ...track, sourceId: source.id },
+          topTape: source.top,
           artistSlug,
           artistName,
         })}
@@ -74,6 +75,7 @@ export default function PlayingTrackList({
             const item = showTrackItem({
               show,
               track: { ...track, sourceId: source.id },
+              topTape: source.top,
               artistSlug,
               artistName,
             });
@@ -120,7 +122,10 @@ export default function PlayingTrackList({
           href(
             '/[artistSlug]/[year]/[month]/[day]',
             { artistSlug: inCollection.slug, year, month, day },
-            collectionShowQuery({ show: inCollection.showId, source: source.id })
+            collectionShowQuery({
+              show: inCollection.showId,
+              source: source.top ? undefined : source.id,
+            })
           )
       : undefined;
   const trackHrefFor =

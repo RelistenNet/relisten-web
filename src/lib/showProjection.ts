@@ -50,6 +50,7 @@ export type TapesShow = { sources: TapesSource[] };
 
 const sortable = (s: Source): TapeFields => ({
   id: s.id,
+  ...(s.top && { top: true as const }),
   isSoundboard: s.isSoundboard,
   taper: s.taper,
   transferrer: s.transferrer,

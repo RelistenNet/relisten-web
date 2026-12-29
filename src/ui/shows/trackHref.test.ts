@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { showPageRoute } from './trackHref';
+import { queuedShowHref, showPageRoute } from './trackHref';
 
 // PlayingTrackList keeps a track click on the page only where followPlayback
 // will move the URL to the track; both decide with showPageRoute. An unpadded
@@ -26,5 +26,14 @@ describe('showPageRoute', () => {
     expect(showPageRoute('/artists/goose/shows/2024-02-08', 'goose', date)).toBeUndefined();
     // An admin tool that takes a show's params is not the show's page.
     expect(showPageRoute('/admin/clip/goose/2024/02/08/arcadia', 'goose', date)).toBeUndefined();
+  });
+});
+
+describe('queuedShowHref', () => {
+  const item = { artistSlug: 'goose', date: '2024-02-08', sourceId: 'source_abc' };
+
+  it("names the tape, except the show's top one", () => {
+    expect(queuedShowHref(item)).toBe('/goose/2024/02/08?source=abc');
+    expect(queuedShowHref({ ...item, topTape: true })).toBe('/goose/2024/02/08');
   });
 });

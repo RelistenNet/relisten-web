@@ -1,7 +1,7 @@
 import { href } from '@timber-js/app/routes';
 import type { Source } from '@/domain/types';
 import TapesColumn from '@/ui/shows/TapesColumn';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
+import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
 import { splitShowDate } from '@/lib/utils';
 
 // The show page's tape switcher: the browse view's sources column, whose rows
@@ -28,11 +28,7 @@ export default function SourcesColumn({
       day={day}
       show={{ sources }}
       hrefFor={(source) =>
-        href(
-          '/artists/[artistSlug]/shows/[showDate]',
-          { artistSlug, showDate },
-          sourceQuery(source.id)
-        )
+        href('/artists/[artistSlug]/shows/[showDate]', { artistSlug, showDate }, tapeQuery(source))
       }
     />
   );

@@ -138,7 +138,10 @@ export async function loadTrackPage<Q extends { source: string }>(
   const tape = tapeWithTrack(songs.sources, active, songSlug);
   if (!tape) deny(404);
   if (tape !== active) {
-    const kept = query.buildSearchParams({ ...values, source: toSourceParam(tape.id) });
+    const kept = query.buildSearchParams({
+      ...values,
+      source: tape.top ? '' : toSourceParam(tape.id),
+    });
     redirect(trackHref(route, params, kept));
   }
   return {
