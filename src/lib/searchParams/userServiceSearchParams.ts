@@ -19,3 +19,8 @@ export const userServicePlaylistParams = defineSearchParams({
   artist: z.string().optional(),
   cursor: z.string().optional(),
 });
+
+/** `/api/user/v1/library/changes`: the cursor to read changes after. */
+export const userServiceLibraryChangesParams = defineSearchParams({
+  after: z.string(),
+});

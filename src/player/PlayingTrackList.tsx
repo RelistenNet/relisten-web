@@ -14,6 +14,8 @@ import { ShowQueueActions } from './QueueButtons';
 import ShareButton from './ShareButton';
 import { SongQueueProvider } from './SongQueue';
 import QueueMenu from './QueueMenu';
+import { showFavorite } from '@/domain/favorites';
+import FavoriteButton from '@/favorites/FavoriteButton';
 
 /**
  * A tape's track list, marking the playing track and its tracks' load states,
@@ -84,6 +86,10 @@ export default function PlayingTrackList({
         )}
       >
         <ShowQueueActions compact />
+        <FavoriteButton
+          {...showFavorite(show.id, source.id, show.sources)}
+          name={showLabel(artistName, show.date)}
+        />
         {showPageHref && (
           // After the header's listens, at the end of its row.
           <ShareButton

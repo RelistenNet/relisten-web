@@ -1,4 +1,6 @@
 import { href } from '@timber-js/app/routes';
+import { favoriteTargetFor } from '@/domain/favorites';
+import FavoriteButton from '@/favorites/FavoriteButton';
 import { loadScopedVenue } from './load';
 import DataTable from '@/ui/table/DataTable';
 import { showColumns, showFilters, showSearchText, showSorts } from '@/ui/shows/columns';
@@ -47,6 +49,7 @@ export default async function VenueDetail({
   const pathname = artistSlug
     ? href('/artists/[artistSlug]/venues/[venueSlug]', { artistSlug, venueSlug })
     : href('/venues/[venueSlug]', { venueSlug });
+  const venueTarget = favoriteTargetFor(venue.id);
   const result = queryTable(rows, venueSpec, toTableState(params, FILTER_IDS));
   const stats = showStats(rows);
 
@@ -102,6 +105,9 @@ export default async function VenueDetail({
           )
         }
         stats={statItems}
+        actions={
+          venueTarget && <FavoriteButton target={venueTarget} name={venue.name} variant="action" />
+        }
       >
         <YearChart
           counts={stats.byYear}

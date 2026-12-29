@@ -1,4 +1,5 @@
 import { loadArtistName, loadRandomShow } from './load';
+import { TapeFavoriteButton } from '@/favorites/FavoriteButton';
 import BrowseColumn from './BrowseColumn';
 import ShowsColumn from './ShowsColumn';
 import TapesColumn from '@/ui/shows/TapesColumn';
@@ -49,6 +50,7 @@ export default async function RandomShowColumns({ artistSlug }: { artistSlug: st
           month={month}
           day={day}
           show={tapesProjection(show)}
+          tapeActions={(source) => <TapeFavoriteButton sourceId={source.id} />}
         />
       </BrowseColumn>
       <BrowseColumn />

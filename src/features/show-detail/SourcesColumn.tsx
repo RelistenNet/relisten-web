@@ -1,4 +1,5 @@
 import { href } from '@timber-js/app/routes';
+import { TapeFavoriteButton } from '@/favorites/FavoriteButton';
 import type { Source } from '@/domain/types';
 import TapesColumn from '@/ui/shows/TapesColumn';
 import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
@@ -27,6 +28,7 @@ export default function SourcesColumn({
       month={month}
       day={day}
       show={{ sources }}
+      tapeActions={(source) => <TapeFavoriteButton sourceId={source.id} />}
       hrefFor={(source) =>
         href('/artists/[artistSlug]/shows/[showDate]', { artistSlug, showDate }, tapeQuery(source))
       }

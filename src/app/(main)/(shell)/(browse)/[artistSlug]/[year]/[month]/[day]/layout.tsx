@@ -1,4 +1,5 @@
 import BrowseColumn from '@/features/browse/BrowseColumn';
+import { TapeFavoriteButton } from '@/favorites/FavoriteButton';
 import {
   loadArtistName,
   loadBrowseSubject,
@@ -59,6 +60,7 @@ export default async function ShowLayout({ children }: { children: ReactNode }) 
             artistSlug={performer.slug}
             {...date}
             show={tapesProjection(show)}
+            tapeActions={(source) => <TapeFavoriteButton sourceId={source.id} />}
             hrefFor={(source) =>
               href(
                 '/[artistSlug]/[year]/[month]/[day]',
@@ -98,6 +100,7 @@ export default async function ShowLayout({ children }: { children: ReactNode }) 
             month={month}
             day={day}
             show={tapesProjection(show)}
+            tapeActions={(source) => <TapeFavoriteButton sourceId={source.id} />}
           />
         )}
       </BrowseColumn>

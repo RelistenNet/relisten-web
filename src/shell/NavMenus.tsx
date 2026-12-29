@@ -1,10 +1,12 @@
 'use client';
 
 import { Link } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
 import {
   ArrowUpRightIcon,
   ChevronDownIcon,
   CircleUserRoundIcon,
+  HeartIcon,
   ListMusicIcon,
   LogOutIcon,
   MenuIcon,
@@ -81,6 +83,13 @@ export function AccountMenu({ className }: { className?: string }) {
 function AccountItems({ signOut, className }: { signOut: React.ReactNode; className?: string }) {
   return (
     <>
+      <MenuLinkItem
+        icon={HeartIcon}
+        className={className}
+        render={<Link href={href('/favorites')} prefetch={false} />}
+      >
+        Favorites
+      </MenuLinkItem>
       <MenuLinkItem
         icon={ListMusicIcon}
         className={className}

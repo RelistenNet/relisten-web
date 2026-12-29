@@ -1,4 +1,5 @@
 import { showFilterIds, showListParams } from '@/lib/searchParams/artistTableParams';
+import FavoriteButton from '@/favorites/FavoriteButton';
 import DataTable from '@/ui/table/DataTable';
 import { showFilters, showSearchText, showSorts } from '@/ui/shows/columns';
 import type { Column } from '@/ui/table/types';
@@ -66,6 +67,13 @@ export default async function ArtistShowList({
         meta={meta}
         stats={stats}
         aside={aside}
+        actions={
+          <FavoriteButton
+            target={{ kind: 'artist', id: artist.id }}
+            name={artist.name}
+            variant="action"
+          />
+        }
       >
         {/* Every list of shows filters by year with its chart, never a dropdown. */}
         <YearChart

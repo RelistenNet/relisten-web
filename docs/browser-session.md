@@ -13,6 +13,7 @@ Use `/api/user/v1/` for account resources from the browser and from web's server
 The User Service checks which resources a browser may use in `BrowserRouteBoundary`.
 Add new resources there and in the caller. The proxies already forward every version
 under `/api/user/`. Sign-in and its registered callbacks stay under `/auth/session/`.
+Favorites (docs/favorites.md) use `/api/user/v1/library/*`, with playlists.
 
 - **Production:** Traefik, in front of relisten.net.
 - **PR previews:** the preview gateway.

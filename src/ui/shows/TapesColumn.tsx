@@ -1,6 +1,6 @@
 import { Link } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import cn from '@/lib/cn';
 import {
   RECORDING_KIND_LABEL,
@@ -38,6 +38,7 @@ const ABOVE_CARD = 'relative z-10';
 
 export default function TapesColumn({
   hrefFor,
+  tapeActions,
   variant = 'column',
   show,
   ...date
@@ -45,6 +46,8 @@ export default function TapesColumn({
   show?: TapesShow;
   /** Where a tape's card links; the browse view's show by default. */
   hrefFor?: (source: TapesSource) => string;
+  /** Per-tape controls beside its length (a heart); src/ui doesn't know what they do. */
+  tapeActions?: (source: TapesSource) => ReactNode;
   /** 'panel' on the show page: styled like the page's tables (see Column). */
   variant?: 'column' | 'panel';
 }) {
@@ -79,6 +82,7 @@ export default function TapesColumn({
               reviewsHref={reviewsHref}
               ratingFrom={artistSlug === 'phish' ? 'Phish.net' : undefined}
               variant={variant}
+              actions={tapeActions?.(source)}
             />
           );
         })}
@@ -94,6 +98,7 @@ export function TapeCard({
   reviewsHref,
   ratingFrom,
   variant,
+  actions,
 }: {
   source: TapesSource;
   /** "3 of 24", for the link's accessible name. */
@@ -103,6 +108,8 @@ export function TapeCard({
   /** Where the rating comes from, when it isn't the tape's own reviews. */
   ratingFrom?: string;
   variant: 'column' | 'panel';
+  /** Controls beside its length, above the card's link. */
+  actions?: ReactNode;
 }) {
   const { kind, fields } = recordingPreview(source);
   const issues = source.recording?.issues ?? [];
@@ -168,7 +175,8 @@ export function TapeCard({
               </div>
             )}
           </div>
-          <div className="ml-auto shrink-0 text-sm">
+          {actions && <div className={cn(ABOVE_CARD, '-my-1 ml-auto shrink-0')}>{actions}</div>}
+          <div className={cn(!actions && 'ml-auto', 'shrink-0 text-sm')}>
             {cardHref ? (
               <TapeLink
                 sourceId={source.id}

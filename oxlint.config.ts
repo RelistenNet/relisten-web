@@ -140,6 +140,28 @@ export default defineConfig({
       },
     },
     {
+      // The favorites client service (docs/favorites.md), like src/playlists.
+      files: ['src/favorites/**'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['@/api', '@/api/**'],
+                message: 'Only src/data imports the API client; use src/data and src/domain types.',
+              },
+              {
+                group: ['@/features/**', '@/shell/**', '@/data/**'],
+                message:
+                  'src/favorites is a client service: it never imports features, the shell, or server-only src/data.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
       // Tests assemble fixtures across layers (API responses → domain → rows).
       files: ['src/**/*.test.ts', 'src/**/__fixtures__/**'],
       rules: { 'no-restricted-imports': 'off' },
