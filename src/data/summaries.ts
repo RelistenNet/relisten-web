@@ -44,6 +44,7 @@ export function toShowDetail(s: ShowResource): ShowDetail {
   // The API's order: best first (CatalogSourceRanking).
   const sources = (s.sources ?? []).map(toSource);
   sortTracksInSources(sources);
+  if (sources[0]) sources[0].top = true;
   return {
     ...summaryOf(s, s.display_date ?? ''),
     popularity: toPopularity(s.popularity),

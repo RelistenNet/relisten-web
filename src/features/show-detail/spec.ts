@@ -10,6 +10,8 @@ import type { TableSpec } from '@/ui/table/query';
 export type ShowTrackRow = ShowRow & {
   /** 1-based, within the tape. */
   position: number;
+  /** The track is on the show's top tape. */
+  topTape?: true;
   songs: TrackSong[];
   /** The set the track is in, when the tape has more than one: the table heads each. */
   set?: { id: string; name: string; duration: number };

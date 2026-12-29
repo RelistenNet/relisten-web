@@ -63,7 +63,7 @@ export default async function ShowLayout({ children }: { children: ReactNode }) 
               href(
                 '/[artistSlug]/[year]/[month]/[day]',
                 { artistSlug, ...date },
-                collectionShowQuery({ show: pick, source: source.id })
+                collectionShowQuery({ show: pick, source: source.top ? undefined : source.id })
               )
             }
           />

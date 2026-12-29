@@ -5,7 +5,7 @@ import { href } from '@timber-js/app/routes';
 import { Fragment, type MouseEvent, type ReactNode } from 'react';
 import { durationToHHMMSS, removeLeadingZero } from '@/lib/utils';
 
-import { sourceQuery, sourceSearchParamsLoader } from '@/lib/searchParams/sourceSearchParam';
+import { tapeQuery, sourceSearchParamsLoader } from '@/lib/searchParams/sourceSearchParam';
 import type { SongsSet, SongsShow, SongsSource, SongsTrack } from '@/lib/showProjection';
 import Column from '@/ui/base/Column';
 import Row from '@/ui/base/Row';
@@ -127,7 +127,7 @@ const TrackList = ({
         ? href(
             '/artists/[artistSlug]/shows/[showDate]',
             { artistSlug, showDate: displayDate },
-            sourceQuery(activeSourceObj.id)
+            tapeQuery(activeSourceObj)
           )
         : undefined;
 
@@ -196,7 +196,7 @@ const TrackList = ({
                         href={href(
                           '/admin/clip/[artistSlug]/[year]/[month]/[day]/[songSlug]',
                           { ...show, songSlug: track.slug },
-                          sourceQuery(activeSourceObj.id)
+                          tapeQuery(activeSourceObj)
                         )}
                         prefetch={false}
                         title="Create clip"
@@ -217,7 +217,7 @@ const TrackList = ({
                             ? trackHref(
                                 props.trackRoute ?? 'site',
                                 { ...show, songSlug: track.slug },
-                                sourceQuery(activeSourceObj.id)
+                                tapeQuery(activeSourceObj)
                               )
                             : undefined
                       }

@@ -6,7 +6,7 @@ import { deny } from '@timber-js/app/server';
 import { artistIdForSlug, artistsById } from '@/data/artists';
 import { showByDate } from '@/data/shows';
 import type { Source } from '@/domain/types';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
+import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
 import { splitShowDate } from '@/lib/utils';
 import { showRow, type ShowRow } from '@/ui/shows/rows';
 import type { ShowTrackRow } from './spec';
@@ -35,16 +35,17 @@ export const trackRows = (show: ShowRow, source: Source): ShowTrackRow[] => {
       ...show,
       set: setInfo,
       id: track.id,
+      ...(source.top && { topTape: true as const }),
       href: track.slug
         ? href(
             '/[artistSlug]/[year]/[month]/[day]/[songSlug]',
             { artistSlug: show.artistSlug, year, month, day, songSlug: track.slug },
-            sourceQuery(source.id)
+            tapeQuery(source)
           )
         : href(
             '/[artistSlug]/[year]/[month]/[day]',
             { artistSlug: show.artistSlug, year, month, day },
-            sourceQuery(source.id)
+            tapeQuery(source)
           ),
       track,
       trackTitle: track.title,

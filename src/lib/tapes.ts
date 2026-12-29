@@ -9,6 +9,7 @@ import { fromSourceParam } from './sourceParam';
 export type TapeFields = Pick<
   Source,
   | 'id'
+  | 'top'
   | 'isSoundboard'
   | 'taper'
   | 'transferrer'

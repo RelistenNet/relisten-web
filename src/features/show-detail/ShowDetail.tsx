@@ -7,7 +7,7 @@ import { findArtistBySlug } from '@/data/artists';
 import cn from '@/lib/cn';
 import { SongQueueProvider } from '@/player/SongQueue';
 import { fromSourceParam } from '@/lib/sourceParam';
-import { sourceQuery } from '@/lib/searchParams/sourceSearchParam';
+import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
 import { splitShowDate } from '@/lib/utils';
 import { showLabel, songRowItem } from '@/player/queue/items';
 import ArtistCover from '@/ui/base/ArtistCover';
@@ -79,7 +79,7 @@ export default async function ShowDetail({
               href={href(
                 '/[artistSlug]/[year]/[month]/[day]',
                 { artistSlug, ...splitShowDate(showDate) },
-                sourceQuery(source?.id)
+                tapeQuery(source)
               )}
               className="
             inline-flex items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 text-sm
