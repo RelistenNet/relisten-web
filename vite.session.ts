@@ -20,16 +20,12 @@ const WEB_ORIGIN = `https://${WEB_HOST}:${PORT}`;
 const USER_SERVICE = new URL('https://accounts.relisten.localhost:5443');
 const TIMEOUT_MS = 10_000;
 
-// The User Service paths the relisten.net ingress routes (and the preview gateway forwards).
-const ROUTES = [
-  /^\/auth\/session(\/|$)/,
-  /^\/api\/user\/v1\/csrf$/,
-  /^\/v1\/me$/,
-  /^\/v1\/history\/plays:batch$/,
-  /^\/v1\/library(\/|$)/,
-  /^\/v1\/playlists(\/|$)/,
-  /^\/v1\/public-playlists(\/|$)/,
-];
+// Forward the same namespaces as the ingress. The User Service checks browser access.
+function isUserServicePath(path: string) {
+  return (
+    path === '/auth/session' || path.startsWith('/auth/session/') || path.startsWith('/api/user/')
+  );
+}
 
 // Hop-by-hop, plus anything that could influence the User Service's origin reconstruction.
 const DROP_REQUEST = new Set([
@@ -83,16 +79,16 @@ export function sessionDevServer(
       enforce: 'pre',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          const { pathname } = new URL(req.url ?? '/', WEB_ORIGIN);
-          if (!ROUTES.some((route) => route.test(pathname))) return next();
-          forward(req, res, ca);
+          const url = new URL(req.url ?? '/', USER_SERVICE);
+          if (url.origin !== USER_SERVICE.origin || !isUserServicePath(url.pathname)) return next();
+          forward(req, res, ca, url);
         });
       },
     },
   };
 }
 
-function forward(req: IncomingMessage, res: ServerResponse, ca: Buffer) {
+function forward(req: IncomingMessage, res: ServerResponse, ca: Buffer, url: URL) {
   const headers: OutgoingHttpHeaders = {};
   for (const [name, value] of Object.entries(req.headers)) {
     // The dev server speaks HTTP/2, so skip its pseudo-headers (`:method`, `:path`, …).
@@ -102,7 +98,7 @@ function forward(req: IncomingMessage, res: ServerResponse, ca: Buffer) {
   headers['x-relisten-web-origin'] = WEB_ORIGIN;
 
   const upstream = request(
-    new URL(req.url ?? '/', USER_SERVICE),
+    url,
     { method: req.method, headers, ca, timeout: TIMEOUT_MS },
     (response) => {
       const responseHeaders: OutgoingHttpHeaders = {};

@@ -198,44 +198,46 @@ export function createPlaylistTransport({
   }
 
   return {
-    library: () => read('/v1/library/snapshot'),
-    snapshot: (id) => read(`/v1/playlists/${encodeURIComponent(id)}/snapshot`),
-    create: (request) => write('/v1/playlists', request),
+    library: () => read('/api/user/v1/library/snapshot'),
+    snapshot: (id) => read(`/api/user/v1/playlists/${encodeURIComponent(id)}/snapshot`),
+    create: (request) => write('/api/user/v1/playlists', request),
     batch: (id, operations, expectedRevision) =>
-      write(`/v1/playlists/${encodeURIComponent(id)}/operations:batch`, {
+      write(`/api/user/v1/playlists/${encodeURIComponent(id)}/operations:batch`, {
         contract_version: 1,
         operations,
         ...(expectedRevision !== undefined && { expected_revision: expectedRevision }),
       } satisfies PlaylistBatchRequestWire),
     publish: (id, published) =>
       write(
-        `/v1/playlists/${encodeURIComponent(id)}/publication`,
+        `/api/user/v1/playlists/${encodeURIComponent(id)}/publication`,
         { contract_version: 1, published },
         { method: 'PUT' }
       ),
     setArchived: (id, archived) =>
       write(
-        `/v1/playlists/${encodeURIComponent(id)}/archive-state`,
+        `/api/user/v1/playlists/${encodeURIComponent(id)}/archive-state`,
         // One command id for every retry, so a retry can't apply it twice.
         { contract_version: 1, command_id: newTypeId('command'), archived },
         { method: 'PUT' }
       ),
     report: (code, reason) =>
       write(
-        `/v1/public-playlists/${encodeURIComponent(code)}/reports`,
+        `/api/user/v1/public-playlists/${encodeURIComponent(code)}/reports`,
         { reason },
         // No idempotency key: a retry could file it twice.
         { tries: 1 }
       ),
     // Following and unfollowing set a state, so a retry is harmless.
     follow: (code) =>
-      write(`/v1/public-playlists/${encodeURIComponent(code)}/follow`, undefined, {
+      write(`/api/user/v1/public-playlists/${encodeURIComponent(code)}/follow`, undefined, {
         method: 'PUT',
       }),
     unfollow: (id) =>
-      write(`/v1/playlists/${encodeURIComponent(id)}/follow`, undefined, { method: 'DELETE' }),
+      write(`/api/user/v1/playlists/${encodeURIComponent(id)}/follow`, undefined, {
+        method: 'DELETE',
+      }),
     copy: (code, commandId) =>
-      write(`/v1/public-playlists/${encodeURIComponent(code)}/copy`, {
+      write(`/api/user/v1/public-playlists/${encodeURIComponent(code)}/copy`, {
         contract_version: 1,
         command_id: commandId,
       }),

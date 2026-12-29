@@ -43,14 +43,12 @@ if (deployment.kind === 'preview' && !process.env.RELISTEN_USER_SERVICE_URL) {
 }
 
 /**
- * Headers every server-side User Service call carries. Over the internet (an
- * `https:` URL) the ingress sets them, so there are none. In the cluster (`http:`)
- * they say which site the call is for, as the ingress would: the User Service
- * trusts X-Forwarded-Host and -Proto from the pod network, and takes a
- * registered web origin (relisten.net, soundcheck) as the site the session
- * belongs to. The preview gateway replaces them with its own.
+ * The local accounts host needs the web origin even for public reads. In the
+ * cluster, supply the host and protocol that the public ingress would set.
+ * The preview gateway replaces both with values bound to the active preview.
  */
 export function userServiceRoutingHeaders(): Record<string, string> {
+  if (localSession) return { 'X-Relisten-Web-Origin': webOrigin() };
   if (new URL(USER_SERVICE_URL).protocol !== 'http:') return {};
   return { 'x-forwarded-host': new URL(webOrigin()).host, 'x-forwarded-proto': 'https' };
 }
@@ -66,4 +64,3 @@ export const USER_SERVICE_TIMEOUT_MS = 10_000;
 export const SESSION_COOKIE = '__Host-relisten_session';
 export const CSRF_COOKIE = '__Host-relisten_csrf';
 export const CSRF_HEADER = 'X-Relisten-CSRF';
-export const WEB_ORIGIN_HEADER = 'X-Relisten-Web-Origin';

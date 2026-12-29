@@ -19,6 +19,7 @@ import {
 } from '@/domain/playlists';
 import { oneLine } from '@/lib/guideMarkdown/plain';
 import { sanitizeGuide } from '@/lib/guideMarkdown/sanitize';
+import { userServicePlaylistParams } from '@/lib/searchParams/userServiceSearchParams';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { toTrack } from './adapters';
 import { artistsById } from './artists';
@@ -49,7 +50,7 @@ export type PlaylistLibrary = {
 // Keyed on the token, as getCurrentUser is.
 const libraryForSession = requestCache(async (_token: string): Promise<PlaylistLibrary | null> => {
   try {
-    const snapshot = await userServiceJson<LibrarySnapshotWire>('/v1/library/snapshot');
+    const snapshot = await userServiceJson<LibrarySnapshotWire>('/api/user/v1/library/snapshot');
     return {
       owned: [...(snapshot.playlists ?? [])].sort((a, b) =>
         b.updated_at.localeCompare(a.updated_at)
@@ -94,7 +95,7 @@ export const getOwnPlaylist = requestCache(async (playlistId: string): Promise<O
   if (!sessionCookie.get()) return { kind: 'signed-out' };
   try {
     const snapshot = await userServiceJson<PlaylistSnapshotWire>(
-      `/v1/playlists/${encodeURIComponent(playlistId)}/snapshot`
+      `/api/user/v1/playlists/${encodeURIComponent(playlistId)}/snapshot`
     );
     return {
       kind: 'found',
@@ -148,7 +149,7 @@ export type PublicPlaylist = PlaylistContent & { publicCode: string; creator: st
  */
 const publicPlaylistCached = timberCache.data(
   async (code: string): Promise<PublicPlaylist | null> => {
-    const path = `/v1/public-playlists/${encodeURIComponent(code)}`;
+    const path = `/api/user/v1/public-playlists/${encodeURIComponent(code)}`;
     const res = await publicUserServiceFetch(path);
     // Missing, private, archived and taken down all read the same.
     if (res.status === 404) return null;
@@ -311,11 +312,16 @@ const LISTING_PAGE_SIZE = 50;
  */
 const publicPlaylistPageCached = timberCache.data(
   async ({ sort, artist, cursor }: PageQuery): Promise<CachedPage> => {
-    const query = new URLSearchParams({ sort, limit: String(LISTING_PAGE_SIZE) });
-    if (artist) query.set('artist', artist);
-    if (cursor) query.set('cursor', cursor);
-    const res = await publicUserServiceFetch(`/v1/public-playlists?${query}`);
-    if (!res.ok) throw new UserServiceError(res.status, '/v1/public-playlists');
+    const path = '/api/user/v1/public-playlists';
+    const res = await publicUserServiceFetch(
+      userServicePlaylistParams.href(path, {
+        sort,
+        limit: LISTING_PAGE_SIZE,
+        artist: artist || undefined,
+        cursor: cursor || undefined,
+      })
+    );
+    if (!res.ok) throw new UserServiceError(res.status, path);
     const body = (await res.json()) as PublicPlaylistListWire;
     return {
       rows: body.playlists.map((p) => ({

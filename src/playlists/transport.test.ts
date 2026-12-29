@@ -37,9 +37,9 @@ describe('createPlaylistTransport', () => {
     await t.batch('playlist_1', []);
     expect(calls.map((c) => c.url)).toEqual([
       '/api/user/v1/csrf',
-      '/v1/playlists/playlist_1/operations:batch',
+      '/api/user/v1/playlists/playlist_1/operations:batch',
       '/api/user/v1/csrf',
-      '/v1/playlists/playlist_1/operations:batch',
+      '/api/user/v1/playlists/playlist_1/operations:batch',
     ]);
     const tokens = [calls[1], calls[3]].map((c) =>
       new Headers(c.init?.headers).get('x-relisten-csrf')
@@ -143,7 +143,7 @@ describe('the CSRF endpoint failing on the way', () => {
     expect(calls.map((c) => c.url)).toEqual([
       '/api/user/v1/csrf',
       '/api/user/v1/csrf',
-      '/v1/playlists/playlist_1/operations:batch',
+      '/api/user/v1/playlists/playlist_1/operations:batch',
     ]);
     const refused = fakeFetch([json(401, {})]);
     const error = await createPlaylistTransport({ fetch: refused.fetch })

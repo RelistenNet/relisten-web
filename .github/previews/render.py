@@ -78,6 +78,7 @@ def render(metadata):
             "RELISTEN_PREVIEW_URL": f"https://{preview_host(pr)}",
         },
     }
+    server_key = "RELISTEN_SERVER_CLIENT_KEY"
     container = {
         "name": "web",
         "image": image,
@@ -98,17 +99,16 @@ def render(metadata):
             }.items()
         ]
         + [
-            # Branch code can read these values. Use only the preview pair.
+            # Branch code can read this key. Use only the preview credential.
             {
-                "name": key,
+                "name": server_key,
                 "valueFrom": {
                     "secretKeyRef": {
                         "name": "relisten-web-preview-client-keys",
-                        "key": key,
+                        "key": server_key,
                     }
                 },
             }
-            for key in ("RELISTEN_SERVER_CLIENT_KEY", "RELISTEN_BROWSER_CLIENT_KEY")
         ],
         "resources": {
             "requests": {"cpu": "250m", "memory": "512Mi"},

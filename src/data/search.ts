@@ -29,14 +29,14 @@ import { showVenueName } from './adapters';
 import { defineResource, MINUTES } from './resource';
 import { publicUserServiceFetch, userServiceFetch } from './session';
 
-// Search. All and Playlists go to the User Service's /v1/search, which ranks
+// Search. All and Playlists go to the User Service's /api/user/v1/search, which ranks
 // public playlists among the catalog's results; the catalog's own scopes go
 // straight to the catalog's /api/v4/search. Both answer with the same rows:
 // each embeds the v4 resources it points at (artist, song, show,
 // source, track) or a playlist card. Only the fields read here are parsed, each
 // row on its own: one malformed row drops out, not the page.
 //
-// A signed-in visitor's /v1/search carries their session, so it also finds
+// A signed-in visitor's /api/user/v1/search carries their session, so it also finds
 // their own private playlists; that answer is theirs alone and is never cached
 // across requests. A guest's goes without cookies: every guest gets the same
 // answer, so it's cached across them.
@@ -426,7 +426,7 @@ const catalogResults = defineResource({
 });
 
 const mergedPath = (...[q, scope, page, typing]: SearchArgs) =>
-  userServiceSearchParams.href('/v1/search', { q, scope, page, typing: typing === 1 });
+  userServiceSearchParams.href('/api/user/v1/search', { q, scope, page, typing: typing === 1 });
 
 /** A guest's merged search: public playlists only, the same for every guest. */
 const guestResults = defineResource({

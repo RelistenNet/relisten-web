@@ -30,7 +30,8 @@ AUTH_UPSTREAM = "relisten-user-service-srv.default.svc.cluster.local:8080"
 AUTH_PATHS = (
     ("=", "/auth/session"),
     ("^~", "/auth/session/"),
-    ("=", "/api/user/v1/csrf"),
+    ("^~", "/api/user/"),
+    # Keep unprefixed routes until old tabs and rollback builds retire.
     ("=", "/v1/me"),
     ("=", "/v1/history/plays:batch"),
     ("=", "/v1/library"),

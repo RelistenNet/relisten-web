@@ -1,7 +1,5 @@
-// Catalog and playlist search results, as the app renders them. Built on the
-// server from /api/v4/search and the User Service's /v1/search (src/data/search.ts); shared by the /search page, the
-// /api/search route, and GlobalSearch (client).
-
+// src/data/search.ts combines catalog and playlist results for the search
+// page, /api/search and GlobalSearch.
 /** The result kinds the catalog returns that the app can link to. */
 const SEARCH_KINDS = [
   'artist',
