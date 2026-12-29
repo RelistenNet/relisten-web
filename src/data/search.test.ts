@@ -105,6 +105,27 @@ describe('toSearchResults', () => {
     ]);
   });
 
+  it('puts a matching collection first, after a top artist, in All only', () => {
+    // As accounts.relisten.net/v1/search?q=nyctaper sends it.
+    const collections = [
+      {
+        id: 'collection_6p2j',
+        slug: 'nyctaper',
+        name: 'NYCTaper',
+        show_count: 1285,
+        artist_count: 1,
+      },
+      { name: 'No slug' },
+    ];
+    const withArtist = toSearchResults({ ...merged, collections }, 'all');
+    expect(withArtist.top.map((h) => h.kind)).toEqual(['artist', 'collection', 'playlist']);
+    expect(withArtist.top[1]).toMatchObject({ title: 'NYCTaper', href: '/nyctaper' });
+
+    const alone = toSearchResults({ ...merged, results: [], collections }, 'all');
+    expect(alone.top.map((h) => h.id)).toEqual(['collection:nyctaper']);
+    expect(toSearchResults({ ...merged, collections }, 'playlists').top).toHaveLength(2);
+  });
+
   it("links the searcher's own playlist by id, so a private one opens", () => {
     const own = {
       ...merged,

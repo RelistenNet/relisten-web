@@ -113,6 +113,7 @@ export default async function CollectionExplore({
   return (
     <div className="detail-page flex flex-col gap-6">
       <PageHeader
+        crumbs={[{ label: 'All Collections', href: href('/collections') }]}
         title={`${collection.name} Collection`}
         meta={collection.links.map((link) => (
           <a

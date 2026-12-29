@@ -20,9 +20,10 @@ export default async function PrimaryArtists({ children }: { children: React.Rea
     collections
       .get()
       .then((list) =>
-        list.map(({ slug, name, showCount, artistCount }) => ({
+        list.map(({ slug, name, visibility, showCount, artistCount }) => ({
           slug,
           name,
+          visibility,
           showCount,
           artistCount,
         }))

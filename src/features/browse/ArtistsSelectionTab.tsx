@@ -3,8 +3,9 @@
 import cn from '@/lib/cn';
 import { useCollections, usePrimaryArtists } from '@/shell/primaryArtistsContext';
 import { loadArchive } from '@/lib/archiveArtists';
+import { collectionListItems } from '@/lib/artistRows';
 import { X } from 'lucide-react';
-import { Suspense, use, useRef, useState, useTransition } from 'react';
+import { Suspense, use, useMemo, useRef, useState, useTransition } from 'react';
 import { browser } from 'react-dom';
 import ArtistsColumnWithControls, {
   type ArtistLinks,
@@ -35,18 +36,22 @@ const ArtistsSelectionTab = ({
   currentSlug: artistSlug,
   hrefFor,
   compact = false,
-  currentCollection,
 }: ArtistsSelectionTabProps) => {
-  const primaryArtists = usePrimaryArtists();
+  const artists = usePrimaryArtists();
   const collections = useCollections();
+  // Collections are listed as artists, tagged (docs/collections.md).
+  const primaryArtists = useMemo(
+    () => [...collectionListItems(collections), ...artists],
+    [collections, artists]
+  );
 
   // An artist that isn't primary is an archive artist (or doesn't exist, in
   // which case the tab doesn't matter), so this needs only the primary list. A
-  // collection's slug isn't an artist's: its row is on the primary tab.
+  // collection's slug isn't an archive artist's, even one the lists leave out.
   const isArchiveSlug = (slug: string | undefined) =>
     !!slug &&
     !primaryArtists.some((a) => a.slug === slug) &&
-    !collections?.some((c) => c.slug === slug);
+    !collections.some((c) => c.slug === slug);
 
   const [tab, setTab] = useState<ArtistsTab>(() => (isArchiveSlug(artistSlug) ? 'all' : 'primary'));
   const [isPending, startTransition] = useTransition();
@@ -144,8 +149,6 @@ const ArtistsSelectionTab = ({
       compact={compact}
       currentSlug={artistSlug}
       hrefFor={hrefFor}
-      collections={collections}
-      currentCollection={currentCollection}
     />
   );
   if (!compact) return column;

@@ -10,6 +10,7 @@ export const siteSections = [
   { label: 'Today in History', href: href('/today'), group: 'explore' },
   { label: 'Live', href: href('/live'), group: 'explore' },
   { label: 'Venues', href: href('/venues'), group: 'explore' },
+  { label: 'Collections', href: href('/collections'), group: 'explore' },
   { label: 'Blog', href: href('/blog'), group: 'more' },
   { label: 'Chat', href: href('/chat'), group: 'more' },
   { label: 'Apps', href: href('/app'), group: 'more' },

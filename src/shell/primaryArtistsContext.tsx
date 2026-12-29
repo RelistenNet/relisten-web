@@ -1,14 +1,15 @@
 'use client';
 
 import { createContext, use, useState } from 'react';
-import type { Collection } from '@/domain/types';
-import { fromArtistRow, type ArtistListItem, type ArtistRow } from '@/lib/artistRows';
+import {
+  type ArtistListItem,
+  type ArtistRow,
+  type CollectionRow,
+  fromArtistRow,
+} from '@/lib/artistRows';
 
 // The primary artists and the collections, for everything that lists artists:
 // the artist pickers and the browse view's artists column.
-
-/** What lists show of a collection (docs/collections.md). */
-export type CollectionRow = Pick<Collection, 'slug' | 'name' | 'showCount' | 'artistCount'>;
 
 const PrimaryArtistsContext = createContext<ArtistListItem[] | null>(null);
 const CollectionsContext = createContext<CollectionRow[]>([]);
@@ -20,7 +21,7 @@ export function PrimaryArtistsProvider({
 }: {
   /** Sent with the document only; absent in RSC payloads. */
   rows?: ArtistRow[];
-  /** Likewise: listed after the featured artists, in the column and the pickers. */
+  /** Likewise: listed among the artists, in the column and the pickers. */
   collections?: CollectionRow[];
   children: React.ReactNode;
 }) {
