@@ -31,15 +31,6 @@ AUTH_PATHS = (
     ("=", "/auth/session"),
     ("^~", "/auth/session/"),
     ("^~", "/api/user/"),
-    # Keep unprefixed routes until old tabs and rollback builds retire.
-    ("=", "/v1/me"),
-    ("=", "/v1/history/plays:batch"),
-    ("=", "/v1/library"),
-    ("^~", "/v1/library/"),
-    ("=", "/v1/playlists"),
-    ("^~", "/v1/playlists/"),
-    ("=", "/v1/public-playlists"),
-    ("^~", "/v1/public-playlists/"),
 )
 SYNTHETIC_UPSTREAM = "relisten-preview-synthetic.web-previews.svc.cluster.local:8080"
 

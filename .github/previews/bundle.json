@@ -1,10 +1,10 @@
 {
-  "infrastructureCommit": "2134f5255e300d01b4ef96598d4dabb8c1d2b617",
+  "infrastructureCommit": "969fbc4bdba5447fa6c29589c01ad74430cbb524",
   "files": {
     "automation/README.md": "946a90492a21e59c1cd8641bd2faf457d9dafbe8e7ce58af0cda5d7dbe1fd52f",
     "render.py": "2a17d6d9eda0199c68a167f2c5413ff3f4e279abd9db2be5c9cfc694d18fc9ad",
     "gateway/identity.py": "e0a5cd82a81454cc8efb107853f594adfbffbef849349d83ea682d994a2f1013",
-    "gateway/gateway.py": "ebe4ead57725756a449e00f160fe3180dd7cbf6ec9283725bacdcd9a152a41f9",
+    "gateway/gateway.py": "04e1513aa323e5b946e0a6ae1a585e2e487e0b55385391304b5a41e11989235a",
     "pilot/control.py": "ae7506a41235bb3064069b0c0068ae3b6219ec9f607103b2c34395ba93b11763",
     "automation/build.py": "3bb5c8d5b96c481ce891c2a54752a8f55378cb5b1b2eb3248ca8b1b5052ad7b1",
     "automation/controller.py": "e791e7b89f7067f53a87be4a4e7cae318b3b27637e94e9c48eb570ad38ece984",
