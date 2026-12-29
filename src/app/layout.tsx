@@ -7,7 +7,6 @@ import PreviewIndicator from '@/shell/PreviewIndicator';
 import { getDeploymentEnvironment, metadataBase } from '@/lib/deployment/server';
 import { appleTouchIcon, brandIcon } from '@/lib/brand';
 import { roboto } from '../fonts';
-import { sessionCookie } from '@/lib/session/sessionCookie';
 import { themeCookie } from '../lib/themeCookie';
 
 // https://github.com/node-fetch/node-fetch/issues/1624#issuecomment-1407717012
@@ -15,10 +14,10 @@ dns.setDefaultResultOrder('ipv4first');
 
 import '../styles/globals.css';
 
-// Rendered once per document, and again only when the theme or session changes.
+// Rendered once per document, and again only when the theme cookie changes.
 export const layoutOptions = {
   lifetime: 'document',
-  key: { cookies: [themeCookie, sessionCookie] },
+  key: { cookies: [themeCookie] },
 } satisfies LayoutOptions;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -26,13 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const theme = themeCookie.get();
   const dataTheme = theme === 'light' || theme === 'dark' ? theme : undefined;
   return (
-    <html
-      lang="en"
-      className={roboto.className}
-      data-theme={dataTheme}
-      data-relisten-session={sessionCookie.get() ? '1' : undefined}
-      data-relisten-client-key={process.env.RELISTEN_BROWSER_CLIENT_KEY}
-    >
+    <html lang="en" className={roboto.className} data-theme={dataTheme}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="apple-itunes-app" content="app-id=715886886" />

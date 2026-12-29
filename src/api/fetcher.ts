@@ -1,14 +1,21 @@
-import { fetchCatalog } from '@/lib/catalogFetch';
+import 'server-only';
 
-/**
- * Orval mutator: every generated v4 call goes through here. Paths come in
- * relative (`/api/v4/...`); this adds the API origin (in-cluster on the server)
- * and returns the shape orval's fetch client expects ({ data, status, headers }).
- *
- * No caching here: server callers wrap these in timber's `cache.data`.
- */
-export async function relistenFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetchCatalog(url, init);
+const catalog = new URL(process.env.RELISTEN_API_URL || 'https://api.relisten.net');
+const API_TIMEOUT_MS = 10_000;
+
+/** Orval's v4 transport. Callers own caching and may set a shorter deadline. */
+export async function relistenFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const url = new URL(path, catalog);
+  if (url.origin !== catalog.origin || !url.pathname.startsWith('/api/v4/')) {
+    throw new Error('Expected a v4 catalog request');
+  }
+
+  const headers = new Headers(init.headers);
+  const key = process.env.RELISTEN_SERVER_CLIENT_KEY;
+  if (key) headers.set('X-Relisten-Client-Key', key);
+  const timeout = AbortSignal.timeout(API_TIMEOUT_MS);
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+  const res = await fetch(url.href, { ...init, headers, signal, redirect: 'error' });
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
   const data = body ? JSON.parse(body) : null;
   return { data, status: res.status, headers: res.headers } as T;

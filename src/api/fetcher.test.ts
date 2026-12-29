@@ -30,17 +30,3 @@ it('never forwards a key outside the configured v4 catalog', async () => {
   await expect(relistenFetch('/api/v4/../v3/artists')).rejects.toThrow('v4 catalog');
   expect(fetch).not.toHaveBeenCalled();
 });
-
-it('leaves browser requests unkeyed on deployments without a public key', async () => {
-  vi.stubEnv('RELISTEN_SERVER_CLIENT_KEY', 'server-test');
-  vi.stubGlobal('window', {});
-  vi.stubGlobal('document', { documentElement: { dataset: {} } });
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => new Response('[]'))
-  );
-  await relistenFetch('/api/v4/artists');
-  const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
-  expect(url).toBe('https://api.relisten.net/api/v4/artists');
-  expect(new Headers(init?.headers).has('X-Relisten-Client-Key')).toBe(false);
-});
