@@ -27,18 +27,14 @@ Our Sonos app is on the Sonos store and also open source @ https://github.com/Re
 
 For sign-in and `/account` development, see [docs/browser-session.md](docs/browser-session.md).
 
-### Catalog client keys
+### Catalog client key
 
-Set two runtime environment variables on each deployment. Soundcheck uses the production
-catalog, so register both Soundcheck keys in the production API environment.
+Set `RELISTEN_SERVER_CLIENT_KEY` at runtime for catalog reads and guest plays.
+Soundcheck uses the production catalog, so register its own key there.
+After rotation, restart web and verify the new fingerprint in the catalog logs.
 
-- `RELISTEN_SERVER_CLIENT_KEY` identifies server reads against `RELISTEN_API_URL`.
-- `RELISTEN_BROWSER_CLIENT_KEY` is public in the page HTML. Browsers send it to
-  `https://api.relisten.net` for v4 requests, including plays.
-
-Deploy API CORS support for `X-Relisten-Client-Key` before setting the browser key.
-Unset values omit the header during rollout. To rotate, restart with the new values and
-verify both fingerprints in the API logs. Open tabs keep the previous browser key until reload.
+The player posts to [`/api/live/play`](docs/browser-session.md#testing-playback).
+Keep catalog requests on the server so the key stays out of the page.
 
 ### Commit formatting
 

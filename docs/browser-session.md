@@ -9,8 +9,10 @@ Plain `pnpm dev` needs nothing extra. `/account` there always shows you signed o
 on the one local origin it accepts, `https://web.relisten.localhost:5173`, because
 its cookies are `__Host-` cookies (HTTPS, bound to one origin).
 
-Browser sessions use `/auth/session/*`, `/api/user/v1/csrf` and `/v1/me`. The same
-proxies forward `/v1/history/plays:batch` to the User Service.
+Use `/api/user/v1/` for account resources from the browser and from web's server.
+The User Service checks which resources a browser may use in `BrowserRouteBoundary`.
+Add new resources there and in the caller. The proxies already forward every version
+under `/api/user/`. Sign-in and its registered callbacks stay under `/auth/session/`.
 
 - **Production:** Traefik, in front of relisten.net.
 - **PR previews:** the preview gateway.
@@ -62,15 +64,16 @@ Locally the User Service listens on `https://accounts.relisten.localhost:5443`
 
 ## Testing playback
 
-Before loading the player, intercept `.mp3` and `.flac` requests and both play endpoints,
-even in a signed-in test.
+Intercept `.mp3`, `.flac` and `POST /api/live/play` before loading the player.
+After five seconds of listening, expect one POST to web. A browser test that
+allows it through can write real listening history even if it intercepts catalog requests.
 
-- `POST /v1/history/plays:batch` records signed-in listening history and counts the play toward popularity.
-- `POST /api/v4/live/play` counts guest plays. An expired session also takes this path if the CSRF request returns 401.
-
-After five seconds of listening, expect one play. If the account upload loses its
-reply, expect one retry with the same request body and CSRF token. Neither attempt
-should send a guest play.
+Test the server handler with stubbed upstreams. Guests go to the catalog with
+the server key. With a session cookie, web requests a CSRF token. Only a 401
+at that step falls back to a guest play. Once web attempts the account upload,
+a lost response or 5xx triggers one retry with the same token and body.
+The User Service counts live uploads toward popularity, so a second guest
+report would count the same play twice.
 
 ## Code map
 
@@ -79,7 +82,7 @@ should send a guest play.
 - `scripts/setup-browser-session.mjs` and `scripts/localTlsDir.mjs`: the
   one-time setup and the TLS directory it shares with the dev server.
 - `src/data/session.ts`: `getCurrentUser()` reads `__Host-relisten_session` and
-  asks `/v1/me`, deduped per request. An outage throws `SessionUnavailableError`
+  asks `/api/user/v1/me`, deduped per request. An outage throws `SessionUnavailableError`
   so the error boundary renders it, rather than showing the user as signed out.
   The same file has the CSRF-protected sign-out and switch-account calls, which
   return an outcome (`navigate`, `expired`, `rejected`, `unavailable`) instead of
@@ -90,7 +93,7 @@ should send a guest play.
   only checks that the cookie is present.
 - `src/lib/session/config.ts`: origins and hosts, switched by
   `RELISTEN_WEB_SESSION=1` (set by `dev:session`). Server-side calls go to the local
-  accounts host under `dev:session`, otherwise to relisten.net. Previews set
+  accounts host under `dev:session`. Production and Soundcheck use the in-cluster service. Previews set
   `RELISTEN_USER_SERVICE_URL` to their in-cluster gateway route, which supplies
   the preview's origin. `RELISTEN_WEB_ORIGIN` and `RELISTEN_AUTH_ORIGIN` override
   the others.

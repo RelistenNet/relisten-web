@@ -14,8 +14,6 @@ import {
   CSRF_HEADER,
   USER_SERVICE_TIMEOUT_MS,
   USER_SERVICE_URL,
-  WEB_ORIGIN_HEADER,
-  localSession,
   userServiceRoutingHeaders,
   webOrigin,
 } from '@/lib/session/config';
@@ -60,7 +58,7 @@ export function denyIfSessionUnavailable(err: unknown): never {
 
 /**
  * Forward the browser's session cookies to the User Service. Never cached; times out.
- * `csrf` replaces the browser's CSRF cookie: the one csrfToken() was just issued.
+ * `csrf` replaces the browser's CSRF cookie: the one the token endpoint just issued.
  */
 export async function userServiceFetch(
   path: string,
@@ -79,9 +77,6 @@ export async function userServiceFetch(
   const headers = new Headers(init.headers);
   for (const [name, value] of Object.entries(userServiceRoutingHeaders())) headers.set(name, value);
   headers.set('accept', 'application/json');
-  // Only the local accounts host needs telling which web origin this is. The
-  // preview gateway sets it itself, and relisten.net uses its own host.
-  if (localSession) headers.set(WEB_ORIGIN_HEADER, origin);
   if (cookie) headers.set('cookie', cookie);
   // Cookie-authenticated unsafe requests must carry the exact web origin.
   if (init.method && init.method !== 'GET') headers.set('origin', origin);
@@ -122,10 +117,10 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
 // Keyed on the token so a cookie the request itself replaces gets a fresh lookup.
 const userForSession = cache(async (_token: string): Promise<AccountProfile | null> => {
   try {
-    return await json<AccountProfile>('/v1/me');
+    return await json<AccountProfile>('/api/user/v1/me');
   } catch (err) {
     if (err instanceof UserServiceError && err.status === 401) return null;
-    console.error('[session] /v1/me failed', err);
+    console.error('[session] /api/user/v1/me failed', err);
     throw new SessionUnavailableError(err);
   }
 });
@@ -151,22 +146,29 @@ function failed(status: number, path: string): SessionNavigationResult {
 }
 
 /**
- * An unsafe User Service call with a fresh CSRF token. Actions only. A refused
- * token request comes back as that response; network failures throw.
+ * Call only after verifying the incoming origin. The returned function reuses the
+ * token and antiforgery cookie for each attempt at the same mutation.
+ * Return the refusal itself if token issuance fails, before any write was attempted.
  *
  * The antiforgery cookie lasts a browser session while the web session cookie
  * persists, so after a browser restart the User Service mints a fresh one with the
  * token. It goes straight into the call, never to the browser: no cookie from these
  * responses, or from anything between us and the User Service, reaches the browser.
  */
-async function csrfFetch(path: string, init: RequestInit): Promise<Response> {
-  const csrf = await userServiceFetch('/api/user/v1/csrf');
+export async function prepareCsrfRequest(path: string, init: RequestInit) {
+  const csrf = await userServiceFetch('/api/user/v1/csrf', { redirect: 'error' });
   if (!csrf.ok) return csrf;
-  const { request_token } = (await csrf.json()) as { request_token: string };
+  const { request_token } = await csrf.json();
+  if (!request_token || typeof request_token !== 'string') throw new Error('Missing CSRF token');
   const csrfValue = setCookieValue(csrf.headers, csrfCookie.name) ?? csrfCookie.get();
   const headers = new Headers(init.headers);
   headers.set(CSRF_HEADER, request_token);
-  return userServiceFetch(path, { ...init, headers }, csrfValue);
+  return () => userServiceFetch(path, { ...init, headers, redirect: 'error' }, csrfValue);
+}
+
+async function csrfFetch(path: string, init: RequestInit): Promise<Response> {
+  const request = await prepareCsrfRequest(path, init);
+  return typeof request === 'function' ? request() : request;
 }
 
 /** Drop the session and CSRF cookies: the session has ended, one way or another. */
@@ -212,7 +214,7 @@ export async function changeUsername(
   expectedVersion: number,
   username: string
 ): Promise<UsernameChangeResult> {
-  const path = '/v1/me';
+  const path = '/api/user/v1/me';
   try {
     const res = await csrfFetch(path, {
       method: 'PATCH',
@@ -255,7 +257,7 @@ export async function changeUsername(
  * the session ends now, so its cookies are dropped. Never throws.
  */
 export async function deleteAccount(): Promise<AccountDeletionResult> {
-  const path = '/v1/account-deletions';
+  const path = '/api/user/v1/account-deletions';
   try {
     // An empty JSON body: no Apple code to revoke with, which the User Service allows.
     const res = await csrfFetch(path, {

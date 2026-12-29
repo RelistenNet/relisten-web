@@ -87,7 +87,7 @@ interface PlaylistMetadataWire {
   crossfade_ms?: number;
 }
 
-/** `GET /v1/playlists/{id}/snapshot`: segments and entries come in rank order. */
+/** `GET /api/user/v1/playlists/{id}/snapshot`: segments and entries come in rank order. */
 export interface PlaylistSnapshotWire {
   history_generation: string;
   playlist_id: string;
@@ -101,7 +101,7 @@ export interface PlaylistSnapshotWire {
   taken_down?: boolean;
 }
 
-/** `GET /v1/public-playlists/{code}`. */
+/** `GET /api/user/v1/public-playlists/{code}`. */
 export interface PublicPlaylistSnapshotWire {
   history_generation: string;
   playlist_id: string;
@@ -112,7 +112,7 @@ export interface PublicPlaylistSnapshotWire {
   segments: PlaylistSegmentWire[];
 }
 
-/** One row of `GET /v1/public-playlists`: published, not archived or taken down, from an active owner. */
+/** One row of `GET /api/user/v1/public-playlists`: published, not archived or taken down, from an active owner. */
 interface PublicPlaylistListItemWire {
   playlist_id: string;
   public_code: string;
@@ -132,7 +132,7 @@ interface PublicPlaylistListItemWire {
   artist_ids?: string[];
 }
 
-/** `GET /v1/public-playlists`. A null cursor is the last page. */
+/** `GET /api/user/v1/public-playlists`. A null cursor is the last page. */
 export interface PublicPlaylistListWire {
   contract_version: number;
   playlists: PublicPlaylistListItemWire[];
@@ -253,7 +253,7 @@ interface PlaylistSegmentInputWire {
   description?: string;
 }
 
-/** `POST /v1/playlists`. */
+/** `POST /api/user/v1/playlists`. */
 export interface CreatePlaylistRequestWire {
   contract_version: 1;
   command_id: string;
@@ -319,8 +319,8 @@ export type PlaylistOp = {
 
 export type PlaylistOperationWire = PlaylistOp & { operation_id: string; base_revision: number };
 
-/** `PUT /v1/playlists/{id}/publication`: converges on the state asked for. */
-/** `PUT /v1/playlists/{id}/archive-state`: converges on the state asked for. */
+/** `PUT /api/user/v1/playlists/{id}/publication`: converges on the state asked for. */
+/** `PUT /api/user/v1/playlists/{id}/archive-state`: converges on the state asked for. */
 export interface PlaylistArchivedWire {
   contract_version: 1;
   history_generation: string;
@@ -338,7 +338,7 @@ export interface PlaylistPublicationWire {
   changed: boolean;
 }
 
-/** `POST /v1/playlists/{id}/operations:batch`. */
+/** `POST /api/user/v1/playlists/{id}/operations:batch`. */
 export interface PlaylistBatchRequestWire {
   contract_version: 1;
   operations: PlaylistOperationWire[];

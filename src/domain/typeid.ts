@@ -53,6 +53,6 @@ export function typeIdForUuid(prefix: string, uuid: string): string {
 }
 
 /** Whether `id` is a well-formed TypeID with this prefix (the suffix's alphabet and range). */
-export function isTypeId(id: string, prefix: TypeIdPrefix): boolean {
+export function isTypeId(id: string, prefix: TypeIdPrefix | 'track'): boolean {
   return id.startsWith(`${prefix}_`) && SUFFIX.test(id.slice(prefix.length + 1));
 }
