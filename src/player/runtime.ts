@@ -375,8 +375,12 @@ export function hydratePlayer(): void {
   const saved = storage?.loadQueue() ?? null;
   const position = storage?.loadPosition();
   const page = playerActor.getSnapshot().context.queue;
-  // A `?t=` link picks its own position.
-  const linkedTime = !!page.current && new URLSearchParams(window.location.search).has('t');
+  // A `?t=` link picks its own position, and so does a playlist link
+  // (`?entry=`, whose `t` is left out at 0:00): it starts where it was shared,
+  // not where this listener last was. Reloads carry neither (the playlist page
+  // drops its link's query once it has started).
+  const query = new URLSearchParams(window.location.search);
+  const linkedTime = !!page.current && (query.has('t') || query.has('entry'));
   if (restores(page, saved) && position && !linkedTime && saved.current?.key === position.key) {
     engine?.startAt(position.key, position.time);
     playbackActor.send({
