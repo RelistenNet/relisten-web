@@ -1,5 +1,6 @@
 import { href } from '@timber-js/app/routes';
-import getPosts from '@/lib/blog/getPosts';
+import getPosts, { isNewPost } from '@/lib/blog/getPosts';
+import NewPostBadge from '@/features/blog/NewPostBadge';
 import { getAuthor } from '@/lib/blog/authors';
 import { format, parseISO } from 'date-fns';
 import { Link } from '@timber-js/app/client';
@@ -47,6 +48,7 @@ export default function BlogIndex() {
                   </span>
                 )}
                 {post.title}
+                {isNewPost(post) && <NewPostBadge className="ml-2 align-middle" />}
               </h2>
               <p className="mb-0 text-sm text-foreground-muted">
                 <time dateTime={post.date} title={format(parseISO(post.date), 'MMMM d, yyyy')}>

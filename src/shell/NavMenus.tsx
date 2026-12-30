@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useActionState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
-import BlogNewPostDot from '@/features/blog/BlogNewPostDot';
+import { BlogRowBadge } from '@/features/blog/NewPostNudge';
 import { signOut } from '@/features/account/actions';
 import { SESSION_ERRORS } from '@/features/account/SessionForms';
 import { myPlaylistsHref } from '@/lib/searchParams/publicPlaylistsSearchParams';
@@ -125,7 +125,6 @@ export function SiteMenu({
           <MenuIcon className="xl:hidden" aria-hidden="true" />
           <span className="sr-only xl:hidden">Menu</span>
           <span className="max-xl:hidden">Site</span>
-          <BlogNewPostDot hasNewPost={blogHasNew} className="absolute top-1 right-1" />
           <ChevronDownIcon className="size-3.5 max-xl:hidden" aria-hidden="true" />
         </MenuTrigger>
         <MenuContent align="end">
@@ -142,7 +141,7 @@ export function SiteMenu({
           {sections('more').map((s) => (
             <MenuLinkItem key={s.href} render={<Link href={s.href} prefetch={false} />}>
               {s.label}
-              {s.label === 'Blog' && <BlogNewPostDot hasNewPost={blogHasNew} />}
+              {s.label === 'Blog' && <BlogRowBadge hasNewPost={blogHasNew} />}
             </MenuLinkItem>
           ))}
           <MenuLinkItem

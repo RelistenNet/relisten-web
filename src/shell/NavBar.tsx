@@ -9,7 +9,8 @@ import { CircleUserRoundIcon, SettingsIcon } from 'lucide-react';
 import SettingsPanel from './SettingsPanel';
 import ArtistTabs from './ArtistTabs';
 import { accountSection } from './siteSections';
-import { hasRecentPost } from '@/lib/blog/getPosts';
+import { latestNewPost } from '@/lib/blog/getPosts';
+import { NewPostNudge } from '@/features/blog/NewPostNudge';
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { TOASTER_ID } from '@/player/toasts';
 
@@ -18,7 +19,7 @@ import { TOASTER_ID } from '@/player/toasts';
 // browsing artist (browsingArtistContext). So a 'document' layout renders it
 // once, re-rendered only when the user agent or the session cookie changes.
 export default function NavBar() {
-  const blogHasNew = hasRecentPost();
+  const newPost = latestNewPost();
   const signedIn = sessionCookie.get() !== null;
   const account = accountSection(signedIn);
 
@@ -63,15 +64,18 @@ export default function NavBar() {
 
         <div
           className="
-            flex h-full items-center gap-0.5 justify-self-end text-sm font-medium max-xl:gap-2
+            relative flex h-full items-center gap-0.5 justify-self-end text-sm font-medium
+            max-xl:gap-2
             max-lg:col-start-3 max-lg:row-start-1
           "
         >
+          {/* Only at 2xl: narrower, the player reaches it. The Site menu's Blog row says "New" at every width. */}
+          <NewPostNudge post={newPost} className="right-full mr-3 max-2xl:hidden" />
           <GlobalSearch />
 
           <SiteMenu
             signedIn={signedIn}
-            blogHasNew={blogHasNew}
+            blogHasNew={newPost !== null}
             className="nav-btn cursor-pointer gap-1 max-xl:order-last"
           />
 

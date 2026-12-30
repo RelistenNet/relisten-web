@@ -1,0 +1,110 @@
+'use client';
+
+import { Link, usePathname } from '@timber-js/app/client';
+import { href } from '@timber-js/app/routes';
+import { isBefore, parseISO, subDays } from 'date-fns';
+import { useState } from 'react';
+import { blogSeenCookie } from '@/lib/blogSeenCookie';
+import cn from '@/lib/cn';
+import Tooltip from '@/ui/base/Tooltip';
+import NewPostBadge from './NewPostBadge';
+
+/**
+ * Whether to point the visitor at a new post: there is one (latestNewPost),
+ * and they haven't opened the blog in the last 30 days. blog/middleware.ts
+ * sets the cookie server-side; this hides while on /blog, and the pathname
+ * change on the way out re-reads the fresh cookie.
+ */
+function useUnseenPost(hasNewPost: boolean) {
+  const [seen] = blogSeenCookie.useCookie();
+  const [now] = useState(() => new Date());
+  const onBlog = usePathname().startsWith('/blog');
+  return hasNewPost && !onBlog && (!seen || isBefore(parseISO(seen), subDays(now, 30)));
+}
+
+/**
+ * A folded note peeking up over the nav bar's bottom edge while there's an unread
+ * post; it rises into view on hover. Not a nav item: it sits
+ * just outside the nav's buttons (the parent is relative), clipped at the
+ * edge, and takes no space among them.
+ */
+export function NewPostNudge({
+  post,
+  className,
+}: {
+  post: { slug: string; title: string } | null;
+  className?: string;
+}) {
+  if (!useUnseenPost(post !== null) || !post) return null;
+
+  const label = `New post: ${post.title}`;
+  return (
+    <Tooltip content={label} className={cn('absolute inset-y-0 w-8', className)}>
+      <Link
+        href={href('/blog/[slug]', { slug: post.slug })}
+        prefetch={false}
+        aria-label={label}
+        className="
+          group/nudge relative flex h-full justify-center overflow-hidden
+          focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent
+        "
+      >
+        {/* The label rides on the note: both rise on hover. */}
+        <span
+          className="absolute bottom-0 flex translate-y-[15px] flex-col
+          items-center gap-1
+          text-text-muted transition-[translate,color] duration-300
+          ease-out group-hover/nudge:translate-y-[5px]
+          group-hover/nudge:text-text-primary group-focus-visible/nudge:translate-y-[5px]
+          group-focus-visible/nudge:text-text-primary
+        "
+        >
+          <span
+            className="
+          hidden rounded-full bg-primary p-1 text-[0.6rem] leading-none font-medium
+          tracking-wide whitespace-nowrap text-foreground
+        "
+          >
+            post
+          </span>
+          <Note className="w-6 -rotate-[5deg]" />
+        </span>
+      </Link>
+    </Tooltip>
+  );
+}
+
+/** The Site menu's Blog row: "New" while the nav shows the chip. */
+export function BlogRowBadge({ hasNewPost }: { hasNewPost: boolean }) {
+  if (!useUnseenPost(hasNewPost)) return null;
+  return <NewPostBadge className="ml-auto" />;
+}
+
+/** A hand-drawn sheet: a wobbly outline, a folded corner, and squiggles for writing. */
+function Note({ className }: { className?: string }) {
+  const scribble = (y: number, waves: number) =>
+    `M5.5 ${y}q1.6-1.2 3.2 0` + 't3.2 0'.repeat(waves - 1);
+  return (
+    <svg
+      viewBox="0 0 24 30"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path
+        d="M2.2 2.4C6 2.1 10.5 2.6 15.2 2.2l6.6 6.4c-.3 5.4.3 12.4-.1 19.2-6.7.4-13.7-.2-19.4.2.3-8-.4-18 .1-25.6z"
+        strokeWidth="1.25"
+      />
+      <path d="M15.2 2.2c-.2 2.3.2 4.6-.1 6.6 2.3-.2 4.5.1 6.7-.2" strokeWidth="1.25" />
+      <path d={scribble(8, 2)} strokeWidth="1.5" />
+      <g strokeWidth="1" opacity="0.7">
+        <path d={scribble(14, 4)} />
+        <path d={scribble(18.5, 4)} />
+        <path d={scribble(23, 2)} />
+      </g>
+    </svg>
+  );
+}
