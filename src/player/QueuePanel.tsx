@@ -5,6 +5,7 @@ import {
   ChevronDownIcon,
   CircleAlertIcon,
   GripVerticalIcon,
+  ImageIcon,
   ListMusicIcon,
   ListOrderedIcon,
   XIcon,
@@ -21,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/ui/base/shadcn/popove
 import { jumpTo, moveInQueue, removeFromQueue } from './commands';
 import { useIsPlaying, useQueue, useTrackStatuses } from './hooks';
 import { queueView, type QueueItem } from './queue/model';
+import { shareCurrentAsImage } from './shareImage';
 
 // The queue: a popover off the player bar's queue button, as plain rows like a
 // show's track list. Played, now playing, Next up (drag or arrow keys to
@@ -226,6 +228,18 @@ function QueueContents() {
         )}
         {left > 0 && <span>{durationToHHMMSS(left)} left</span>}
         {upNext.length > 0 && <span className="text-accent">{upNext.length} up next</span>}
+        {/* The moment playing, as a picture with a QR code to it. */}
+        <Tooltip content="Share as Image" align="top" className="-my-1.5 ml-auto flex">
+          <button
+            type="button"
+            onClick={() => void shareCurrentAsImage()}
+            aria-label="Share as Image"
+            className={cn(ICON_BUTTON, 'size-7')}
+          >
+            <ImageIcon size={15} className="shrink-0" aria-hidden />
+            <TouchTarget />
+          </button>
+        </Tooltip>
       </div>
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <ol role="list" className="m-0 list-none p-0">

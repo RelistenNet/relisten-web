@@ -69,7 +69,14 @@ export function playShow({
   if (startTime && startTime > 0) getEngine()?.startAt(start.key, startTime);
   playIntent++;
   playerActor.send({ type: 'PLAY_CONTEXT', ctx, startKey: start.key });
-  if (!play) return;
+  if (play) startFromPageLoad();
+}
+
+/**
+ * Start what a page load queued: only after the visitor has interacted with
+ * the page (canAutoplay); otherwise it stays paused, fetches no audio, and prompts.
+ */
+function startFromPageLoad(): void {
   if (!canAutoplay()) showPlayPrompt({ blockedByBrowser: false, playNow: startPlayback });
   // The browser has said no already: prompt without an attempt, so nothing downloads.
   else if (browserRefusesAutoplay())
@@ -90,6 +97,7 @@ export function playSongRows({
   crossfade,
   startKey,
   startTime,
+  fromLink = false,
 }: {
   items: QueueItem[];
   label: string;
@@ -104,9 +112,15 @@ export function playSongRows({
   startKey: string;
   /** Seconds into the start entry (a playlist's timestamp link). */
   startTime?: number;
+  /**
+   * A page load's link (`?entry=&t=`), not a click: the entry already current
+   * is left as it is, and playback waits for the visitor as playShow's does.
+   */
+  fromLink?: boolean;
 }): void {
   const start = items.find((i) => i.key === startKey);
   if (!start) return;
+  if (fromLink && playerActor.getSnapshot().context.queue.current?.key === startKey) return;
   // The entry isn't loaded yet: start it at `startTime` when the engine makes it current.
   if (startTime && startTime > 0) getEngine()?.startAt(start.key, startTime);
   const ctx = {
@@ -120,7 +134,8 @@ export function playSongRows({
   };
   playIntent++;
   playerActor.send({ type: 'PLAY_CONTEXT', ctx, startKey: start.key });
-  startPlayback();
+  if (fromLink) startFromPageLoad();
+  else startPlayback();
 }
 
 /**
