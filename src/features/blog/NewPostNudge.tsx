@@ -2,6 +2,7 @@
 
 import { Link, usePathname } from '@timber-js/app/client';
 import { href } from '@timber-js/app/routes';
+import { XIcon } from 'lucide-react';
 import { isBefore, parseISO, subDays } from 'date-fns';
 import { useState } from 'react';
 import { blogSeenCookie } from '@/lib/blogSeenCookie';
@@ -16,10 +17,12 @@ import NewPostBadge from './NewPostBadge';
  * change on the way out re-reads the fresh cookie.
  */
 function useUnseenPost(hasNewPost: boolean) {
-  const [seen] = blogSeenCookie.useCookie();
+  const [seen, setSeen] = blogSeenCookie.useCookie();
   const [now] = useState(() => new Date());
   const onBlog = usePathname().startsWith('/blog');
-  return hasNewPost && !onBlog && (!seen || isBefore(parseISO(seen), subDays(now, 30)));
+  const unseen = hasNewPost && !onBlog && (!seen || isBefore(parseISO(seen), subDays(now, 30)));
+  // Dismissing counts as seeing the blog: the note and the menu's badge go.
+  return [unseen, () => setSeen(new Date().toISOString())] as const;
 }
 
 /**
@@ -35,17 +38,18 @@ export function NewPostNudge({
   post: { slug: string; title: string } | null;
   className?: string;
 }) {
-  if (!useUnseenPost(post !== null) || !post) return null;
+  const [unseen, dismiss] = useUnseenPost(post !== null);
+  if (!unseen || !post) return null;
 
   const label = `New post: ${post.title}`;
   return (
-    <Tooltip content={label} className={cn('absolute inset-y-0 w-8', className)}>
+    <Tooltip content={label} className={cn('group/nudge absolute inset-y-0 w-8', className)}>
       <Link
         href={href('/blog/[slug]', { slug: post.slug })}
         prefetch={false}
         aria-label={label}
         className="
-          group/nudge relative flex h-full justify-center overflow-hidden
+          relative flex h-full justify-center overflow-hidden
           focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent
         "
       >
@@ -54,9 +58,9 @@ export function NewPostNudge({
           className="absolute bottom-0 flex translate-y-[15px] flex-col
           items-center gap-1
           text-text-muted transition-[translate,color] duration-300
-          ease-out group-hover/nudge:translate-y-[5px]
-          group-hover/nudge:text-text-primary group-focus-visible/nudge:translate-y-[5px]
-          group-focus-visible/nudge:text-text-primary
+          ease-out group-focus-within/nudge:translate-y-[5px]
+          group-focus-within/nudge:text-text-primary group-hover/nudge:translate-y-[5px]
+          group-hover/nudge:text-text-primary
         "
         >
           <span
@@ -70,13 +74,28 @@ export function NewPostNudge({
           <Note className="w-6 -rotate-[5deg]" />
         </span>
       </Link>
+      {/* On hover, by the raised note's corner. */}
+      <button
+        type="button"
+        aria-label="Dismiss new post"
+        onClick={dismiss}
+        className="
+          absolute top-2.5 -right-2 grid size-5 cursor-pointer place-items-center rounded-full
+          text-text-muted opacity-0 transition-opacity
+          group-focus-within/nudge:opacity-100 group-hover/nudge:opacity-100
+          hover:bg-surface-hover hover:text-text-primary
+          focus-visible:outline-2 focus-visible:outline-accent
+        "
+      >
+        <XIcon className="size-3" aria-hidden="true" />
+      </button>
     </Tooltip>
   );
 }
 
 /** The Site menu's Blog row: "New" while the nav shows the chip. */
 export function BlogRowBadge({ hasNewPost }: { hasNewPost: boolean }) {
-  if (!useUnseenPost(hasNewPost)) return null;
+  if (!useUnseenPost(hasNewPost)[0]) return null;
   return <NewPostBadge className="ml-auto" />;
 }
 
