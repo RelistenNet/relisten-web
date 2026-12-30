@@ -32,6 +32,15 @@ describe('shareLinkHref', () => {
   });
 });
 
+describe('the ?t= codec', () => {
+  it('starts from the beginning for anything that is not a real moment', () => {
+    for (const t of ['1e309', '-5', 'abc', 'NaN', 'Infinity']) {
+      expect(playlistStartSearchParams.parse({ t }).t).toBe(0);
+    }
+    expect(playlistStartSearchParams.parse({ t: '90' }).t).toBe(90);
+  });
+});
+
 describe('publicCodeOf', () => {
   it('finds a share code, never a creator’s own playlist id', () => {
     const code = '7e86bc10ba36ef27286ee5f8806f0c7e';

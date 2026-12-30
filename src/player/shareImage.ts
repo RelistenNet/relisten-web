@@ -7,6 +7,8 @@ import { playingFromContext } from './queue/model';
 import { TOASTER_ID } from './toasts';
 
 const TOAST_ID = 'share-image';
+/** How long the image may take: a stalled request fails, and says so, instead of spinning. */
+const IMAGE_TIMEOUT_MS = 15_000;
 
 /**
  * Share as Image: the playing track at the playhead, as a PNG whose QR code
@@ -48,7 +50,7 @@ export async function shareCurrentAsImage(): Promise<void> {
 
   // Copying can start now, in the click: Safari allows a clipboard write only
   // while the click's activation lasts, and takes the image as a promise.
-  const blob = fetch(imageUrl).then((res) => {
+  const blob = fetch(imageUrl, { signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS) }).then((res) => {
     if (!res.ok) throw new Error(`Share image: ${res.status}`);
     return res.blob();
   });
