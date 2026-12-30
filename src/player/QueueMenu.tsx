@@ -106,8 +106,8 @@ export default function QueueMenu({
             defaultName={item.title}
           />
         )}
-        {item && playing && (
-          // The moment playing, as a picture with a QR code to it.
+        {item && playing && item.trackSlug && (
+          // The moment playing, as a picture with a QR code to it (which needs a track to link).
           <MenuItem onClick={() => void shareCurrentAsImage()} icon={ImageIcon}>
             Share as Image
           </MenuItem>

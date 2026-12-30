@@ -46,6 +46,33 @@ describe('playerTransition', () => {
     expect(s.queue).toBe(playingS1);
   });
 
+  it('keeps a playlist link over the same recording saved from another context', () => {
+    const entry = { ...item('s1'), key: 'playlist_entry_a', entryId: 'playlist_entry_a' };
+    const playingS1 = {
+      ...saved,
+      current: { key: 's1', from: 'context' as const, item: item('s1') },
+    };
+    const linked = { label: 'playlist', items: [entry] };
+    const s = run(
+      { type: 'PLAY_CONTEXT', ctx: linked, startKey: 'playlist_entry_a' },
+      { type: 'HYDRATE', saved: playingS1 }
+    );
+    expect(s.queue.current?.key).toBe('playlist_entry_a');
+    expect(s.queue.context?.label).toBe('playlist');
+
+    // The same entry saved (a reload of the playlist's link) still restores.
+    const savedEntry = {
+      ...saved,
+      context: linked,
+      current: { key: 'playlist_entry_a', from: 'context' as const, item: entry },
+    };
+    const again = run(
+      { type: 'PLAY_CONTEXT', ctx: linked, startKey: 'playlist_entry_a' },
+      { type: 'HYDRATE', saved: savedEntry }
+    );
+    expect(again.queue).toBe(savedEntry);
+  });
+
   it('hydrates once', () => {
     const s = run({ type: 'HYDRATE', saved: null }, { type: 'HYDRATE', saved });
     expect(s.queue).toBe(emptyQueue);

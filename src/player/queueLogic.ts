@@ -57,13 +57,17 @@ export const initialPlayer: PlayerState = { mode: 'booting', queue: emptyQueue }
  * Whether hydrating takes the saved queue over what the page started while
  * booting: when the page started nothing, or started the saved current track
  * (a reload of a track page: the URL follows playback, so it names that track).
+ * A playlist link (`?entry=`) starts one entry: only that same entry restores,
+ * not the same recording playing in another context (its show, say).
  */
 export function restores(page: QueueState, saved: QueueState | null): saved is QueueState {
   if (!saved) return false;
   const started = page.current?.item;
   if (!started) return true;
   const was = saved.current?.item;
-  return !!was && was.trackId === started.trackId && was.sourceId === started.sourceId;
+  if (!was) return false;
+  if (started.entryId) return was.entryId === started.entryId;
+  return was.trackId === started.trackId && was.sourceId === started.sourceId;
 }
 
 export function playerTransition(state: PlayerState, event: PlayerEvent): PlayerState {
