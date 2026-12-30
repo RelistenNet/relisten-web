@@ -4,6 +4,9 @@ import { Buffer } from 'node:buffer';
 import robotoRegular from '@fontsource/roboto/files/roboto-latin-400-normal.woff2?inline';
 import robotoBold from '@fontsource/roboto/files/roboto-latin-700-normal.woff2?inline';
 import robotoBlack from '@fontsource/roboto/files/roboto-latin-900-normal.woff2?inline';
+import interLight from '@fontsource/inter/files/inter-latin-300-normal.woff2?inline';
+import interRegular from '@fontsource/inter/files/inter-latin-400-normal.woff2?inline';
+import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff2?inline';
 
 /**
  * Shared look for generated images (album art, OG cards): navy ground,
@@ -54,6 +57,21 @@ const cardFonts = [
 /** Roboto 400/700/900 in the shape takumi's `fonts` option expects. */
 export async function loadCardFonts() {
   return cardFonts;
+}
+
+const interFonts = [
+  { name: 'Inter', data: fontData(interLight), weight: 300 as const, style: 'normal' as const },
+  { name: 'Inter', data: fontData(interRegular), weight: 400 as const, style: 'normal' as const },
+  { name: 'Inter', data: fontData(interBold), weight: 700 as const, style: 'normal' as const },
+];
+
+/**
+ * Inter 300/400/700, for the Share as Image card: it draws the app's
+ * now-playing screen, which is set in the system font, and Inter is the
+ * nearest one we can ship.
+ */
+export async function loadInterFonts() {
+  return interFonts;
 }
 
 /** A spaced uppercase label flanked by hairline rules. */

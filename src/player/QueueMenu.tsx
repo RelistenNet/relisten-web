@@ -3,6 +3,7 @@
 import { Link } from '@timber-js/app/client';
 import {
   EllipsisVerticalIcon,
+  ImageIcon,
   ListEndIcon,
   ListStartIcon,
   MusicIcon,
@@ -13,6 +14,7 @@ import { toast } from 'sonner';
 import { AddToPlaylistSubmenu, type PlaylistTracks } from './AddToPlaylist';
 import { addToQueue, playFullTrack, playNext, queueShow, showTrackIds } from './commands';
 import { readPlayback, useQueue } from './hooks';
+import { shareCurrentAsImage } from './shareImage';
 import { useSongQueue } from './SongQueue';
 import { TOASTER_ID } from './toasts';
 import type { QueueTarget } from './QueueButtons';
@@ -103,6 +105,12 @@ export default function QueueMenu({
             })}
             defaultName={item.title}
           />
+        )}
+        {item && playing && item.trackSlug && (
+          // The moment playing, as a picture with a QR code to it (which needs a track to link).
+          <MenuItem onClick={() => void shareCurrentAsImage()} icon={ImageIcon}>
+            Share as Image
+          </MenuItem>
         )}
         {!!links?.length && <MenuSeparator />}
         {links?.map((link) => (

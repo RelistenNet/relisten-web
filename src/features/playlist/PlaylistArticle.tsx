@@ -18,6 +18,7 @@ import type { GuideBlock } from '@/lib/guideMarkdown/types';
 import { durationToHHMMSS, numberFormat } from '@/lib/utils';
 import { ShowQueueActions } from '@/player/QueueButtons';
 import { SongQueueProvider } from '@/player/SongQueue';
+import PlaylistLinkStart from './PlaylistLinkStart';
 import { songRowItem } from '@/player/queue/items';
 import { formatShowDate } from '@/ui/shows/stats';
 import { playlistBlocks, type PlaylistTrackGroupRow } from './blocks';
@@ -195,6 +196,8 @@ export default function PlaylistArticle({
       playlist={view.playlistId}
       href={pageHref ?? href('/playlists/[playlist]', { playlist: view.playlistId })}
     >
+      {/* A link into the playlist (?entry=&t=) plays from there; not in the editor. */}
+      {!slots && <PlaylistLinkStart />}
       {/* Full text or ?text=compact, read on the client: switching renders nothing on the server. */}
       <FullTextScope>
         {/* The detail pages' full width, so nothing moves sideways between the listing and a

@@ -25,6 +25,7 @@
     "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.3",
     "@base-ui/react": "^1.10.0",
     "@date-fns/tz": "^1.5.0",
+    "@fontsource/inter": "^6.0.2",
     "@fontsource/roboto": "5.3.0",
     "@mediabunny/mp3-encoder": "^1.66.8",
     "@nozbe/microfuzz": "^1.0.0",
@@ -59,6 +60,7 @@
     "tailwind-merge": "^3.7.3",
     "takumi-js": "^2.24.2",
     "tw-animate-css": "^1.5.0",
+    "uqr": "^0.1.3",
     "xstate": "^5.33.5",
     "zod": "^4.6.7"
   },

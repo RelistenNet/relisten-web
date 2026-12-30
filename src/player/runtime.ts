@@ -34,7 +34,9 @@ import {
 import { diagnose, diagnoseStall, hasLoaded, parseGaplessError } from './failure';
 import { rememberListener } from './autoplay';
 import { savedVolume } from './volume';
+import { playlistStartSearchParams } from '@/lib/searchParams/playlistStartSearchParams';
 import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
+import { tSearchParamsLoader } from '@/lib/searchParams/tSearchParam';
 import { showPageRoute, trackHref } from '@/ui/shows/trackHref';
 import { splitShowDate } from '@/lib/utils';
 import { browserStorage } from '@/lib/browserStorage';
@@ -375,8 +377,14 @@ export function hydratePlayer(): void {
   const saved = storage?.loadQueue() ?? null;
   const position = storage?.loadPosition();
   const page = playerActor.getSnapshot().context.queue;
-  // A `?t=` link picks its own position.
-  const linkedTime = !!page.current && new URLSearchParams(window.location.search).has('t');
+  // A `?t=` link picks its own position, and so does a playlist link
+  // (`?entry=`, whose `t` is left out at 0:00): it starts where it was shared,
+  // not where this listener last was. Reloads carry neither (the playlist page
+  // drops its link's query once it has started).
+  const query = new URLSearchParams(window.location.search);
+  const { t } = tSearchParamsLoader.parse(query);
+  const { entry } = playlistStartSearchParams.parse(query);
+  const linkedTime = !!page.current && (t > 0 || !!entry);
   if (restores(page, saved) && position && !linkedTime && saved.current?.key === position.key) {
     engine?.startAt(position.key, position.time);
     playbackActor.send({
