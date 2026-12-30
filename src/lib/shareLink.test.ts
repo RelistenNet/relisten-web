@@ -34,10 +34,11 @@ describe('shareLinkHref', () => {
 
 describe('the ?t= codec', () => {
   it('starts from the beginning for anything that is not a real moment', () => {
-    for (const t of ['1e309', '-5', 'abc', 'NaN', 'Infinity']) {
+    for (const t of ['1e309', '1e308', '90000', '-5', 'abc', 'NaN', 'Infinity']) {
       expect(playlistStartSearchParams.parse({ t }).t).toBe(0);
     }
     expect(playlistStartSearchParams.parse({ t: '90' }).t).toBe(90);
+    expect(playlistStartSearchParams.parse({ t: '3h2m' }).t).toBe(10920);
   });
 });
 
