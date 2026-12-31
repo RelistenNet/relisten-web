@@ -123,7 +123,8 @@ export default async function SongDetail({
             ...(song.imported ? [] : [playColumn]),
             showColumns.show,
             ...(song.imported ? [] : [showColumns.length]),
-            showColumns.tapes,
+            // Phones: no tape counts, so the show column has room beside Length.
+            { ...showColumns.tapes, hideBelow: 'sm' },
             showColumns.plays,
             ...(song.imported ? [] : [queueColumn]),
           ]}
