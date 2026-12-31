@@ -56,7 +56,8 @@ export const showColumns = {
   /** Song and show pages: a track's length. */
   length: {
     id: 'length',
-    width: 'w-24',
+    // "40:42" (or "~1:02:13") needs less on a phone, where the show column needs the room.
+    width: 'w-20 sm:w-24',
     label: 'Length',
     sortable: true,
     firstDir: 'desc',
