@@ -146,7 +146,7 @@ export default function PlaylistArticle({
   /** At the right of the play row, the main one first (Edit, Done, Follow). */
   actions?: ReactNode;
   slots?: ArticleSlots;
-  /** Set on the public page only: plays started here are credited to the playlist. */
+  /** Set while it's published, outside the editor: plays started here are credited to the playlist. */
   publicPlaylistId?: string;
   /** Above the title: the lists the playlist is in ("All Playlists › My Playlists ›"). */
   crumbs?: Crumb[];

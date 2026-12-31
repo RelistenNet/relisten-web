@@ -20,7 +20,7 @@ export default async function PlaylistDetail({
   byline?: ReactNode[];
   /** At the top right (the owner's Edit). */
   actions?: ReactNode;
-  /** The public page's: plays started there are credited to the playlist. */
+  /** Set while it's published (anyone's view, its creator's too): plays started there are credited to it. */
   publicPlaylistId?: string;
   crumbs?: Crumb[];
   /** The owner's own, unarchived: a pencil on each block of text opens the editor there. */

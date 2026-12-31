@@ -67,8 +67,8 @@ export type QueueContext = {
   items: QueueItem[];
   /**
    * The public playlist the context was played from (its `playlist_…` id): its
-   * entries' plays are credited to it. Unset for every other context, a
-   * listener's own playlist page included.
+   * entries' plays are credited to it, its creator's included. Unset for every
+   * other context: a private playlist, and plays started in the editor.
    */
   playlistId?: string;
   /**

@@ -33,13 +33,17 @@ export default async function OwnPlaylist({
   if (result.kind === 'missing') deny(404);
   const { playlist, archived, publicCode, takenDown } = result;
   // Archived and taken-down playlists have no public page (PublicPlaylist's 404s).
-  if (!atPublicUrl && publicCode && !archived && !takenDown) {
+  const published = !!publicCode && !archived && !takenDown;
+  if (!atPublicUrl && published) {
     redirect(href('/playlists/[playlist]', { playlist: publicCode }));
   }
 
   return (
     <PlaylistDetail
       playlist={playlist}
+      // Its creator's listening counts too, as anyone else's does while it's
+      // public; only plays started in the editor don't.
+      publicPlaylistId={published ? playlist.playlistId : undefined}
       crumbs={OWN_PLAYLISTS_CRUMBS}
       // Archived, it can't be edited: no pencils.
       editable={!archived}
