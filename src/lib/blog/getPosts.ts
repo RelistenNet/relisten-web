@@ -27,11 +27,18 @@ export function getPost(slug: string, showDrafts?: boolean) {
   return posts.find((p) => p.slug === slug) ?? null;
 }
 
-export function hasRecentPost(): boolean {
-  const posts = getPosts();
-  if (!posts.length) return false;
-  const latest = new Date(posts[0].date);
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  return latest > thirtyDaysAgo;
+const NEW_POST_DAYS = 30;
+
+/** A post published in the last 30 days: badged "New" on the blog index and in the nav. */
+export function isNewPost(post: { date: string; is_draft?: boolean }): boolean {
+  if (post.is_draft) return false;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - NEW_POST_DAYS);
+  return new Date(post.date) > cutoff;
+}
+
+/** The newest published post, if it's new: the nav points visitors to it. */
+export function latestNewPost(): { slug: string; title: string } | null {
+  const latest = getPosts().find((p) => !p.is_draft);
+  return latest && isNewPost(latest) ? { slug: latest.slug, title: latest.title } : null;
 }
