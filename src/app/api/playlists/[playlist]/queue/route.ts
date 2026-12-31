@@ -36,9 +36,14 @@ export async function GET() {
       const own = await getOwnPlaylist(playlist);
       if (own.kind !== 'found')
         return new Response('Not found', { status: 404, headers: NO_STORE });
-      return Response.json(await queueFor(own.playlist), {
-        headers: { 'Cache-Control': 'private, no-cache' },
-      });
+      // Published, its creator's plays count for it too (only the editor's don't).
+      const published = !!own.publicCode && !own.archived && !own.takenDown;
+      return Response.json(
+        await queueFor(own.playlist, published ? own.playlist.playlistId : undefined),
+        {
+          headers: { 'Cache-Control': 'private, no-cache' },
+        }
+      );
     }
     const published = await getPublicPlaylist(playlist);
     if (!published) return new Response('Not found', { status: 404, headers: NO_STORE });
