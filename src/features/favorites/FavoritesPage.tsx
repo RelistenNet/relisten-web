@@ -136,7 +136,9 @@ function Section<T>({
       </h2>
       <ul className="divide-y divide-hairline rounded-lg border border-hairline">
         {items.map((item, i) => (
-          <li key={i}>{children(item)}</li>
+          <li key={i} className="ml-0 list-none">
+            {children(item)}
+          </li>
         ))}
       </ul>
     </section>
@@ -208,7 +210,7 @@ function ShowItem({ show: s }: { show: LibraryShow }) {
       {s.tracks.length > 0 && (
         <ul className="pb-2 pl-6">
           {s.tracks.map((t) => (
-            <li key={t.target.id}>
+            <li key={t.target.id} className="ml-0 list-none">
               <Item
                 target={t.target}
                 name={t.name ?? 'this track'}
