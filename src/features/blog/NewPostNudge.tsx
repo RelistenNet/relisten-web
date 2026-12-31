@@ -39,15 +39,22 @@ export function NewPostNudge({
   className?: string;
 }) {
   const [unseen, dismiss] = useUnseenPost(post !== null);
-  if (!unseen || !post) return null;
+  if (!post) return null;
 
+  // Stays mounted once read or dismissed, so the note can sink back below the
+  // nav's edge rather than vanish; inert keeps it out of reach meanwhile. The
+  // tooltip is a light-dismiss popover, so the click that hides it closes it.
   const label = `New post: ${post.title}`;
   return (
-    <Tooltip content={label} className={cn('group/nudge absolute inset-y-0 w-8', className)}>
+    <Tooltip
+      content={unseen ? label : null}
+      className={cn('group/nudge absolute inset-y-0 w-8', className)}
+    >
       <Link
         href={href('/blog/[slug]', { slug: post.slug })}
         prefetch={false}
         aria-label={label}
+        inert={!unseen}
         className="
           relative flex h-full justify-center overflow-hidden
           focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent
@@ -55,13 +62,17 @@ export function NewPostNudge({
       >
         {/* The label rides on the note: both rise on hover. */}
         <span
-          className="absolute bottom-0 flex translate-y-[15px] flex-col
-          items-center gap-1
-          text-text-muted transition-[translate,color] duration-300
-          ease-out group-focus-within/nudge:translate-y-[5px]
-          group-focus-within/nudge:text-text-primary group-hover/nudge:translate-y-[5px]
-          group-hover/nudge:text-text-primary
-        "
+          className={cn(
+            `
+            absolute bottom-0 flex translate-y-[15px] flex-col items-center gap-1 text-text-muted
+            transition-[translate,color,opacity] duration-300 ease-out
+            group-focus-within/nudge:translate-y-[5px] group-focus-within/nudge:text-text-primary
+            group-hover/nudge:translate-y-[5px] group-hover/nudge:text-text-primary
+            motion-reduce:transition-none
+          `,
+            // Beats the hover lift: the pointer is still over it after the click.
+            !unseen && 'translate-y-full! opacity-0'
+          )}
         >
           <span
             className="
@@ -79,13 +90,17 @@ export function NewPostNudge({
         type="button"
         aria-label="Dismiss new post"
         onClick={dismiss}
-        className="
-          absolute top-2.5 -right-2 grid size-5 cursor-pointer place-items-center rounded-full
-          text-text-muted opacity-0 transition-opacity
-          group-focus-within/nudge:opacity-100 group-hover/nudge:opacity-100
-          hover:bg-surface-hover hover:text-text-primary
-          focus-visible:outline-2 focus-visible:outline-accent
-        "
+        inert={!unseen}
+        className={cn(
+          `
+            absolute top-2.5 -right-2 grid size-5 cursor-pointer place-items-center rounded-full
+            text-text-muted opacity-0 transition-opacity
+            group-focus-within/nudge:opacity-100 group-hover/nudge:opacity-100
+            hover:bg-surface-hover hover:text-text-primary
+            focus-visible:outline-2 focus-visible:outline-accent
+          `,
+          !unseen && 'opacity-0!'
+        )}
       >
         <XIcon className="size-3" aria-hidden="true" />
       </button>
