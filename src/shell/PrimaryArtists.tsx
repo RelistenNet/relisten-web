@@ -14,7 +14,7 @@ import { PrimaryArtistsProvider } from './primaryArtistsContext';
  * rarely.
  */
 export default async function PrimaryArtists({ children }: { children: React.ReactNode }) {
-  const [{ primary }, collectionRows] = await Promise.all([
+  const [{ primary, archiveCount }, collectionRows] = await Promise.all([
     getArtistColumnRows(),
     // Without them (the API down), the lists show artists alone.
     collections
@@ -31,7 +31,7 @@ export default async function PrimaryArtists({ children }: { children: React.Rea
       .catch(() => []),
   ]);
   return (
-    <PrimaryArtistsProvider rows={primary} collections={collectionRows}>
+    <PrimaryArtistsProvider rows={primary} archiveCount={archiveCount} collections={collectionRows}>
       {children}
     </PrimaryArtistsProvider>
   );

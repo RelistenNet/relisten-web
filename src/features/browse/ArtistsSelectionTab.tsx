@@ -1,12 +1,10 @@
 'use client';
 
 import cn from '@/lib/cn';
-import { useCollections, usePrimaryArtists } from '@/shell/primaryArtistsContext';
-import { loadArchive } from '@/lib/archiveArtists';
+import { useArchiveCount, useCollections, usePrimaryArtists } from '@/shell/primaryArtistsContext';
 import { collectionListItems } from '@/lib/artistRows';
 import { X } from 'lucide-react';
-import { Suspense, use, useMemo, useRef, useState, useTransition } from 'react';
-import { browser } from 'react-dom';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import ArtistsColumnWithControls, {
   type ArtistLinks,
   type ArtistsTab,
@@ -24,10 +22,10 @@ type ArtistsSelectionTabProps = ArtistLinks & {
  * Every artist list: the browse view's artists column, and (compact) the
  * artist picker's popover.
  *
- * The archive list is fetched and rendered in the browser only. The two
- * things that need it, the artist list and the archive tab's count, each read
- * it under their own Suspense boundary, whose fallback (what the server
- * renders) uses the primary artists alone. Everything interactive (the tabs,
+ * The archive list is fetched and rendered in the browser only. The artist
+ * list reads it under a Suspense boundary, whose fallback (what the server
+ * renders) uses the primary artists alone; the archive tab's count comes with
+ * the primary artists, so the server renders it. Everything interactive (the tabs,
  * the search input, the sort toggles and the scroll container) sits outside
  * those boundaries, so the archive arriving never remounts it: focus, caret
  * and scroll position are kept.
@@ -38,6 +36,7 @@ const ArtistsSelectionTab = ({
   compact = false,
 }: ArtistsSelectionTabProps) => {
   const artists = usePrimaryArtists();
+  const archiveCount = useArchiveCount();
   const collections = useCollections();
   // Collections are listed as artists, tagged (docs/collections.md).
   const primaryArtists = useMemo(
@@ -65,23 +64,9 @@ const ArtistsSelectionTab = ({
     if (isArchiveSlug(artistSlug)) setTab('all');
   }
 
-  const tabs: { value: ArtistsTab; label: React.ReactNode }[] = [
+  const tabs: { value: ArtistsTab; label: string }[] = [
     { value: 'primary', label: `Primary Artists (${primaryArtists.length})` },
-    {
-      value: 'all',
-      label: (
-        <>
-          Archive Artists (
-          {/* Four digits wide whatever it holds, so the label doesn't shift when the count arrives. */}
-          <span className="inline-block min-w-[4ch] text-center tabular-nums">
-            <Suspense fallback="…">
-              <ArchiveCount />
-            </Suspense>
-          </span>
-          )
-        </>
-      ),
-    },
+    { value: 'all', label: `Archive Artists (${archiveCount})` },
   ];
 
   const subHeader = (
@@ -168,11 +153,5 @@ const ArtistsSelectionTab = ({
 
   return <div onKeyDown={onKeyDown}>{column}</div>;
 };
-
-function ArchiveCount() {
-  use(browser());
-  // Loading is the Suspense fallback's "…"; a failed load has no count.
-  return use(loadArchive())?.length ?? '–';
-}
 
 export default ArtistsSelectionTab;

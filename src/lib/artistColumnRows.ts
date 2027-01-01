@@ -6,6 +6,8 @@ import type { Artist } from '@/domain/types';
 
 type ArtistColumnRows = {
   primary: ArtistRow[];
+  /** How many archive rows there are, so pages can show it before the list loads. */
+  archiveCount: number;
   /** The archive rows, already serialized: the route sends this string as-is. */
   archiveJson: string;
 };
@@ -24,7 +26,7 @@ export async function getArtistColumnRows(): Promise<ArtistColumnRows> {
     for (const artist of artists) {
       (isPrimaryArtist(artist) ? primary : archive).push(toArtistRow(artist));
     }
-    rows = { primary, archiveJson: JSON.stringify(archive) };
+    rows = { primary, archiveCount: archive.length, archiveJson: JSON.stringify(archive) };
     rowsByList.set(artists, rows);
   }
   return rows;
