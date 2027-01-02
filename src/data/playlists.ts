@@ -8,7 +8,6 @@ import { postApiV4CatalogResolve } from '@/api/generated/client';
 import type { PlayableTrack, ShowSummary } from '@/domain/types';
 import {
   type FollowedPlaylistHeadWire,
-  type LibrarySnapshotWire,
   type PlaylistContent,
   type PlaylistSnapshotWire,
   type PlaylistPopularityWire,
@@ -23,8 +22,14 @@ import { userServicePlaylistParams } from '@/lib/searchParams/userServiceSearchP
 import { sessionCookie } from '@/lib/session/sessionCookie';
 import { toTrack } from './adapters';
 import { artistsById } from './artists';
+import { getLibrarySnapshot } from './library';
 import { MINUTES } from './resource';
-import { publicUserServiceFetch, UserServiceError, userServiceFetch } from './session';
+import {
+  isUserServiceOutage,
+  publicUserServiceFetch,
+  UserServiceError,
+  userServiceFetch,
+} from './session';
 import { toShowSummary } from './summaries';
 
 // Playlists live in the User Service (docs/browser-session.md). A listener's own
@@ -47,29 +52,17 @@ export type PlaylistLibrary = {
   followed: FollowedPlaylistHeadWire[];
 };
 
-// Keyed on the token, as getCurrentUser is.
-const libraryForSession = requestCache(async (_token: string): Promise<PlaylistLibrary | null> => {
-  try {
-    const snapshot = await userServiceJson<LibrarySnapshotWire>('/api/user/v1/library/snapshot');
-    return {
-      owned: [...(snapshot.playlists ?? [])].sort((a, b) =>
-        b.updated_at.localeCompare(a.updated_at)
-      ),
-      followed: snapshot.followed_playlists ?? [],
-    };
-  } catch (err) {
-    if (err instanceof UserServiceError && err.status === 401) return null;
-    throw err;
-  }
-});
-
 /**
  * The signed-in listener's playlists, or null when signed out. Throws when the
  * User Service is down or erroring.
  */
 export async function getPlaylistLibrary(): Promise<PlaylistLibrary | null> {
-  const token = sessionCookie.get();
-  return token ? libraryForSession(token) : null;
+  const snapshot = await getLibrarySnapshot();
+  if (!snapshot) return null;
+  return {
+    owned: [...(snapshot.playlists ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+    followed: snapshot.followed_playlists ?? [],
+  };
 }
 
 export type OwnPlaylist =
@@ -115,24 +108,12 @@ export const getOwnPlaylist = requestCache(async (playlistId: string): Promise<O
 });
 
 /**
- * The User Service couldn't answer: unreachable or timed out (fetch rejects) or
- * failing (5xx). Not a refusal (4xx), which means something about the request.
- */
-function isOutage(err: unknown): boolean {
-  if (err instanceof UserServiceError) return err.status >= 500;
-  return (
-    err instanceof TypeError ||
-    (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError'))
-  );
-}
-
-/**
  * For a page's read's `.catch`: a User Service outage is a 503, with the page's
  * shell and a way to try again (`(content)/503.tsx`), not a 500. Anything else
  * is rethrown as it was.
  */
 export function denyIfUnavailable(err: unknown): never {
-  if (isOutage(err))
+  if (isUserServiceOutage(err))
     deny(503, { dangerouslyPassData: { title: 'Playlists aren’t available right now' } });
   throw err;
 }

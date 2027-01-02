@@ -10,6 +10,8 @@ import { fromSourceParam } from '@/lib/sourceParam';
 import { tapeQuery } from '@/lib/searchParams/sourceSearchParam';
 import { splitShowDate } from '@/lib/utils';
 import { showLabel, songRowItem } from '@/player/queue/items';
+import { showFavorite } from '@/domain/favorites';
+import FavoriteButton from '@/favorites/FavoriteButton';
 import ArtistCover from '@/ui/base/ArtistCover';
 import PageHeader from '@/ui/base/PageHeader';
 import { artistListCrumbs } from '@/ui/base/crumbs';
@@ -65,7 +67,18 @@ export default async function ShowDetail({
         cover={<ArtistCover artist={artist} />}
         title={formatShowDate(show.date)}
         meta={[venue?.name && <VenuePill key="venue" artistSlug={artistSlug} venue={venue} />]}
-        actions={source && <ExternalLinks links={source.links} />}
+        actions={
+          source && (
+            <>
+              <FavoriteButton
+                {...showFavorite(show.id, source.id, sources)}
+                name={showLabel(row.artistName, show.date)}
+                variant="action"
+              />
+              <ExternalLinks links={source.links} />
+            </>
+          )
+        }
       />
 
       {/* The tracks, with the show's tapes beside them as in the browse view; stacked below lg. */}

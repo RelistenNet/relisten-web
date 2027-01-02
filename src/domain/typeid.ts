@@ -9,7 +9,9 @@ export type TypeIdPrefix =
   | 'playlist_segment'
   | 'playlist_entry'
   | 'playlist_operation'
-  | 'command';
+  | 'command'
+  | 'favorite'
+  | 'mutation';
 
 const ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
 const SUFFIX = /^[0-7][0-9a-hjkmnp-tv-z]{25}$/;

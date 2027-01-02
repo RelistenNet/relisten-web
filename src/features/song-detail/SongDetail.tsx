@@ -1,4 +1,6 @@
 import { href } from '@timber-js/app/routes';
+import { favoriteTargetFor } from '@/domain/favorites';
+import FavoriteButton from '@/favorites/FavoriteButton';
 import { loadSong } from './load';
 import { findArtistBySlug } from '@/data/artists';
 import { playColumn, queueColumn } from './columns';
@@ -42,6 +44,7 @@ export default async function SongDetail({
     });
   }
 
+  const songTarget = favoriteTargetFor(song.id);
   const result = queryTable(song.rows, songSpec, toTableState(params, SONG_FILTER_IDS));
   // A row's play button queues the performances on screen, in table order.
   const visibleItems = result.rows.flatMap((row) => songRowItem(row) ?? []);
@@ -104,6 +107,9 @@ export default async function SongDetail({
           song.imported && 'Known from setlists only: no recordings are matched to this song yet',
         ]}
         stats={statItems}
+        actions={
+          songTarget && <FavoriteButton target={songTarget} name={song.name} variant="action" />
+        }
       >
         <YearChart
           counts={stats.byYear}

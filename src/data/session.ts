@@ -36,6 +36,18 @@ export class UserServiceError extends Error {
   }
 }
 
+/**
+ * The User Service couldn't answer: unreachable or timed out (fetch rejects) or
+ * failing (5xx). Not a refusal (4xx), which means something about the request.
+ */
+export function isUserServiceOutage(err: unknown): boolean {
+  if (err instanceof UserServiceError) return err.status >= 500;
+  return (
+    err instanceof TypeError ||
+    (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError'))
+  );
+}
+
 /** Thrown when the User Service is down/erroring for a request that carries a session cookie. */
 class SessionUnavailableError extends Error {
   constructor(cause: unknown) {

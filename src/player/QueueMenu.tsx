@@ -17,6 +17,7 @@ import { readPlayback, useQueue } from './hooks';
 import { shareCurrentAsImage } from './shareImage';
 import { useSongQueue } from './SongQueue';
 import { TOASTER_ID } from './toasts';
+import { FavoriteMenuItem } from '@/favorites/FavoriteButton';
 import type { QueueTarget } from './QueueButtons';
 import {
   MenuContent,
@@ -111,6 +112,11 @@ export default function QueueMenu({
           <MenuItem onClick={() => void shareCurrentAsImage()} icon={ImageIcon}>
             Share as Image
           </MenuItem>
+        )}
+        {item ? (
+          <FavoriteMenuItem target={{ kind: 'track', id: item.trackId }} name={name} />
+        ) : (
+          showId && <FavoriteMenuItem target={{ kind: 'show', id: showId }} name={name} />
         )}
         {!!links?.length && <MenuSeparator />}
         {links?.map((link) => (
